@@ -47,7 +47,7 @@ class LoginPageTests(TestCase):
     def test_standalone_page_ignores_the_theme_and_loads_only_local_files(self):
         html = self.page()
         self.assertNotIn("css/app.css", html)  # the dark-mode stylesheet is never loaded here
-        self.assertNotIn("data-theme", html)
+        self.assertIn('<html lang="en" data-theme="light">', html)  # fixed, never the user's setting
         urls = re.findall(r'(?:src|href)="([^"]+)"', html) + re.findall(r'url\("([^"]+)"\)', html)
         for u in urls:
             self.assertFalse(u.startswith(("http://", "https://", "//")), u)
