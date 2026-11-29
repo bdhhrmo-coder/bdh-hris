@@ -21,7 +21,7 @@ from orgstructure.models import Section
 from .test_batch import emp
 
 # Import name -> package name in requirements.txt, where they differ.
-PACKAGE_FOR = {"docx": "python-docx", "psycopg2": "psycopg2-binary", "django": "Django"}
+PACKAGE_FOR = {"docx": "python-docx", "psycopg2": "psycopg2-binary", "django": "Django", "PIL": "Pillow"}
 
 
 class FormsOpenWithoutPrintLibraryTests(TestCase):
