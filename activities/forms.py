@@ -54,6 +54,8 @@ class ActivityForm(forms.ModelForm):
             self.fields[f"{prefix}_people"].queryset = people
         for f in ("req_sections", "opt_sections"):
             self.fields[f].label_from_instance = lambda s: s.display_name
+        for f in ("req_units", "opt_units"):
+            self.fields[f].label_from_instance = lambda u: u.name
         for f in ("req_people", "opt_people"):
             self.fields[f].label_from_instance = lambda e: e.full_name
         venue_qs = Venue.objects.filter(is_active=True)
@@ -73,6 +75,13 @@ class ActivityForm(forms.ModelForm):
                 self.initial[f"{prefix}_sections"] = [ln.section_id for ln in mine if ln.section_id]
                 self.initial[f"{prefix}_units"] = [ln.unit_id for ln in mine if ln.unit_id]
                 self.initial[f"{prefix}_people"] = [ln.employee_id for ln in mine if ln.employee_id]
+
+    @property
+    def has_optional(self):
+        """Open the Optional block when it holds something (or has an error)."""
+        if self.is_bound:
+            return any(self.data.getlist(f) for f in ("opt_sections", "opt_units", "opt_people"))
+        return any(self.initial.get(f) for f in ("opt_sections", "opt_units", "opt_people"))
 
     def clean(self):
         c = super().clean()

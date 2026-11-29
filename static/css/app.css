@@ -1337,3 +1337,4 @@ html[data-theme="dark"] .theme-icon-moon { display: none; }
   .week-sheet { border: 0; box-shadow: none; padding: 0; }
   .week-sheet th, .week-sheet td { border-color: #999; }
 }
+details.invite-set > summary { cursor: pointer; }

@@ -23,13 +23,13 @@
       <label class="field-title" for="{{ form.req_people.id_for_label }}">People</label>{{ form.req_people }}
       <p class="field-help">Hold Ctrl (or Cmd) to pick more than one person.</p>
     </fieldset>
-    <fieldset class="field-block invite-set">
-      <legend class="field-title">Optional</legend>
+    <details class="field-block invite-set"{% if form.has_optional %} open{% endif %}>
+      <summary class="field-title">Optional (invite without requiring attendance)</summary>
       <span class="field-title">Sections</span><div class="choice-columns">{{ form.opt_sections }}</div>
       <span class="field-title">Units</span><div class="choice-columns">{{ form.opt_units }}</div>
       <label class="field-title" for="{{ form.opt_people.id_for_label }}">People</label>{{ form.opt_people }}
       <p class="field-help">Anyone picked as both Required and Optional counts as Required.</p>
-    </fieldset>
+    </details>
     <div class="field-block">
       <p class="field-help">Saving notifies everyone invited in the HRMS. Warnings (leave, duty, another activity, venue) show on the activity page after saving; they never stop you.</p>
       <button type="submit">{% if a %}Save changes{% else %}Save and notify{% endif %}</button>
