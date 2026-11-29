@@ -552,3 +552,23 @@ class AssignmentAction(models.Model):
     @property
     def label(self):
         return self.LABELS.get(self.action, self.action)
+
+
+def photo_upload_path(instance, filename):
+    """Part 1d: random name in its own folder; the original name is never kept."""
+    import uuid
+
+    return f"photos/{uuid.uuid4().hex}.jpg"
+
+
+class EmployeePhoto(models.Model):
+    """Optional profile photo (Part 1d, owner plan 2026-11-29). See employees/photos.py."""
+
+    employee = models.OneToOneField(Employee, on_delete=models.CASCADE, related_name="photo")
+    file = models.FileField(upload_to=photo_upload_path, max_length=200)
+    uploaded_at = models.DateTimeField(auto_now=True)
+    uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                    related_name="+")
+
+    def __str__(self):
+        return f"Photo of {self.employee}"

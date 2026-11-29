@@ -279,6 +279,10 @@ SCHEDULE_LEAVE_CODES = ("LV", "CTO")  # (code for a leave day, code for a CTO da
 # keyed by Section.code. Display only; the stored name stays as it is.
 SECTION_DISPLAY_LABELS = {"HRM": "HR"}
 
+# Part 1d: optional profile photo (employees/photos.py).
+PROFILE_PHOTO_MAX_MB = 2
+PROFILE_PHOTO_SIZE = 256  # pixels, square
+
 # Out-on-Pass start date (owner decision 2026-11-24, Option B): before it the
 # module's menu items are hidden and its pages say "not yet in use"; Setup stays
 # open for HR Administrators. YYYY-MM-DD; blank = in use now.

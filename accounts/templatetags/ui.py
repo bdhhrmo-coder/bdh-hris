@@ -8,6 +8,7 @@ Icons are always decorative (aria-hidden): every icon sits next to a text label.
 
 from django import template
 from django.utils.html import format_html
+from django.urls import reverse
 
 register = template.Library()
 
@@ -106,3 +107,24 @@ def last_action(obj):
     who = describe(row)
     when = timezone.localtime(row.acted_at).strftime("%b %d, %I:%M %p")
     return f"Last action: {who} · {when}" if who else f"Last action: {when}"
+
+
+# -- Profile photo (Part 1d, owner plan 2026-11-29) ---------------------------------------
+@register.simple_tag(takes_context=True)
+def avatar(context, employee, size="md"):
+    """The employee's photo if they have one and the viewer may see it
+    (employees/photos.py may_view); otherwise their initials."""
+    from employees import photos
+    from employees.models import EmployeePhoto
+    from employees.permissions import get_acting_employee
+
+    if employee is None:
+        return ""
+    request = context.get("request")
+    acting = get_acting_employee(request.user) if request is not None else None
+    if photos.may_view(acting, employee) and EmployeePhoto.objects.filter(employee=employee).exists():
+        url = reverse("employees:photo_image", args=[employee.pk])
+        return format_html('<img class="avatar avatar-{}" src="{}?v={}" alt="Photo of {}">', size, url,
+                           int(employee.photo.uploaded_at.timestamp()), employee.full_name)
+    return format_html('<span class="avatar avatar-{} avatar-initials" aria-hidden="true">{}</span>', size,
+                       photos.initials(employee))

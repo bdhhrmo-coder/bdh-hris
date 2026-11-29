@@ -13,7 +13,9 @@ from django.utils import timezone
 
 from .forms import EmployeeCreateForm, EmployeeForm, SelfServiceProfileForm
 from . import archive as archive_rules
-from .models import EducationHistory, Employee, EmployeeEditHistory, EmployeeProfileEditRequest
+from .models import EducationHistory, Employee, EmployeeEditHistory, EmployeePhoto, EmployeeProfileEditRequest
+from . import photos as photo_rules
+from django.conf import settings
 from .permissions import (
     can_create_employee,
     can_list_employees,
@@ -142,6 +144,9 @@ def employee_detail(request, pk):
             "history": employee.edit_history.select_related("changed_by")[:50],
             "can_archive": archive_rules.can_archive(acting_employee, employee),
             "education_history": employee.education_history.all(),
+            # Part 1d: an HR Administrator may remove anyone's photo.
+            "can_remove_photo": EmployeePhoto.objects.filter(employee=employee).exists()
+            and photo_rules.may_remove(acting_employee, employee),
         },
     )
 
@@ -261,6 +266,9 @@ def my_profile_edit_request(request):
             "recent": recent,
             # Pilot Item 3: the employee sees their own salary (read-only).
             "monthly_salary": acting_employee.monthly_salary,
+            # Part 1d: profile photo.
+            "has_photo": EmployeePhoto.objects.filter(employee=acting_employee).exists(),
+            "photo_max_mb": getattr(settings, "PROFILE_PHOTO_MAX_MB", 2),
         },
     )
 

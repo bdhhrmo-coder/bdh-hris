@@ -54,6 +54,7 @@
                 {% if not unread_notification_count %}style="display:none"{% endif %}>{{ unread_notification_label }}</span>
         </a>
         <div class="user-chip">
+          {% if user.employee %}{% avatar user.employee "sm" %}{% endif %}
           <span class="user-name">{{ header_greeting }}, {% if user.employee %}{{ user.employee.first_name }}{% else %}{{ user.username }}{% endif %}
             <small class="header-date">{{ header_today|date:"D, M j, Y" }}</small>
           &middot;</span>

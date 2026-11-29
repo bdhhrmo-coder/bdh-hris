@@ -1,8 +1,14 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}{{ employee.full_name }} — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'employees:employee_list' %}">&larr; Employees</a></p>
-<h1>{{ employee.full_name }} ({{ employee.employee_id }})</h1>
+<div class="avatar-heading">{% avatar employee "lg" %}<h1>{{ employee.full_name }} ({{ employee.employee_id }})</h1></div>
+{% if can_remove_photo %}
+<form method="post" action="{% url 'employees:photo_remove' employee.pk %}" class="inline-form">{% csrf_token %}
+  <button type="submit" class="btn-sm btn-secondary">Remove photo</button>
+</form>
+{% endif %}
 
 {% if employee.archived_at %}
   <div class="msg warning" role="status">

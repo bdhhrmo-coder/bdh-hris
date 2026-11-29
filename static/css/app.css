@@ -1138,3 +1138,18 @@ button.btn-tap[disabled] { opacity: 0.5; cursor: not-allowed; }
 .quick-actions a:hover, .quick-actions a:focus-visible { border-color: var(--navy-700); text-decoration: none; }
 .quick-actions .icon { width: 16px; height: 16px; color: var(--navy-700); }
 @media print { .quick-actions, .menu-card-open { display: none; } }
+
+/* Part 1d: profile photo / initials. */
+.avatar { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; vertical-align: middle; flex: none; }
+.avatar-sm { width: 28px; height: 28px; font-size: 0.72rem; }
+.avatar-md { width: 40px; height: 40px; font-size: 0.9rem; }
+.avatar-lg { width: 96px; height: 96px; font-size: 1.8rem; }
+.avatar-initials { background: var(--gray-100); color: var(--navy-700); font-weight: 700; letter-spacing: 0.02em; }
+.app-topbar .avatar-initials { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.avatar-heading { display: flex; align-items: center; gap: 1rem; }
+.avatar-heading h1 { margin: 0; }
+.photo-card { display: flex; gap: 1.2rem; align-items: flex-start; margin-bottom: var(--space-3); }
+.photo-card input[type=file] { max-width: 100%; }
+@media (max-width: 600px) { .photo-card { flex-direction: column; } }
+@media print { .avatar, .photo-card { display: none !important; } }
+.inline-form { display: inline-block; margin: 0.4rem 0; }

@@ -1,8 +1,25 @@
 {% extends "base.html" %}
-{% load badges %}
+{% load badges ui %}
 {% block title %}Update my profile — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Update my profile</h1>
+<div class="card photo-card">
+  {% avatar request.user.employee "lg" %}
+  <div>
+    <h2 class="mt-0">My photo</h2>
+    <p class="muted">Optional. JPG or PNG, up to {{ photo_max_mb }} MB. It is cropped square and shown only to you, HR, the AO, the COH and your supervisors. Never on printed forms.</p>
+    <form method="post" action="{% url 'employees:my_photo' %}" enctype="multipart/form-data" class="row-actions">{% csrf_token %}
+      <label class="sr-only" for="id_photo">Photo</label>
+      <input type="file" id="id_photo" name="photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+      <button type="submit" class="btn-primary">{% if has_photo %}Change photo{% else %}Save photo{% endif %}</button>
+    </form>
+    {% if has_photo %}
+    <form method="post" action="{% url 'employees:my_photo' %}" class="inline-form">{% csrf_token %}
+      <input type="hidden" name="remove" value="1"><button type="submit" class="btn-sm btn-secondary">Remove my photo</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
 <p class="muted">Changes here are held for HR Administrator approval before they take effect.</p>
 <p><a href="{% url 'employees:employee_assignments' request.user.employee.pk %}">My assignment history (personnel actions)</a> · <a href="{% url 'employees:holidays' %}">Holiday list</a></p>
 
