@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ group.label }} — BDH HRMS{% endblock %}
+{% block content %}
+{% comment %}Part 1b (owner plan 2026-11-29): one card per page the person may open, from employees/navigation.py.{% endcomment %}
+<h1 class="menu-title">{% icon group.icon %} {{ group.label }}</h1>
+<p class="muted">{{ group.desc }}</p>
+{% for row in rows %}
+<section class="menu-row" aria-label="{{ row.label|default:group.label }}">
+  {% if row.label %}<h2 class="menu-row-title">{{ row.label }}</h2>{% endif %}
+  <div class="menu-cards">
+    {% for item in row.items %}
+    <a class="menu-card" href="{{ item.url }}">
+      <span class="menu-card-icon">{% icon item.icon %}</span>
+      <span class="menu-card-body">
+        <span class="menu-card-title">{{ item.label }}{% if item.count %} <span class="count" title="Waiting for your action">{{ item.count }}</span>{% endif %}</span>
+        <span class="menu-card-desc">{{ item.desc }}</span>
+      </span>
+      <span class="menu-card-open">Open {% icon "arrow-right" %}</span>
+    </a>
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+{% endblock %}

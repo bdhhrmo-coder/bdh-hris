@@ -7,7 +7,12 @@ decides whether the person SEES it; every page still checks permission on
 the server - hiding a link is never the security.
 
 Groups (in this order; a group is shown only if the person has an item in it):
-  Home | My Requests | Performance | Approvals | Workforce | Reports | HR Records | HR Settings
+  Home | My Requests | Approvals | Duty Schedule | Performance | Reports | HR Admin
+
+Part 1b (owner plan 2026-11-29): the sidebar shows one link per group. Home
+opens the home page; a group with one page opens it; any other group opens
+its card page (/hris/menu/<key>/, employees/menu_views.py), built from the
+same list, so visibility and counts never differ.
 
 Notifications are reached from the bell in the header (no duplicate menu
 item). "File for a Group" stays under My Requests (owner decision, Batch 2).
@@ -30,78 +35,108 @@ from cto.separation import can_set_separation
 from .context_processors import nav_links
 from .permissions import can_review_profile_requests, get_acting_employee
 
-# (group key, group label, group icon, [ (label, url name, icon, flag) ])
-# flag: "all", or a key of the flags dict built in _flags().
+# Short sidebar + card pages (Part 1b, owner plan 2026-11-29).
+# MENU: (group key, group label, group icon, description, [ items ]).
+# Item: (label, url name, icon, flag, one-line description, row).
+# flag: "all", or a key of the flags dict built in _flags(). row: a heading that
+# groups cards on the card page (only HR Admin uses it: "Records" / "Settings").
 MENU = [
-    ("home", "Home", "house", [
-        ("Home", "homepage:home", "house", "all"),
-        ("Announcements", "announcements:list", "megaphone", "all"),
+    ("home", "Home", "house", "Your summary, quick actions and announcements.", [
+        ("Home", "homepage:home", "house", "all", "Your summary and the figures for your role.", ""),
+        ("Announcements", "announcements:list", "megaphone", "all", "Office Orders, policies and activities.", ""),
     ]),
-    ("mine", "My Requests", "folder-open", [
-        ("Leave", "leave:my_applications", "file-text", "all"),
-        ("CTO", "cto:my_cto", "clock-3", "cto_eligible"),
-        ("Exchange of Duty", "exchange:my_exchanges", "repeat", "all"),
-        ("Attendance", "attendance:my_attendance", "fingerprint", "all"),
-        ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all"),
-        ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine"),
-        ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch"),
-        ("My Schedule", "schedules:mine", "calendar-days", "all"),
-        ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee"),
+    ("mine", "My Requests", "folder-open", "File and follow your own requests.", [
+        ("Leave", "leave:my_applications", "file-text", "all", "File leave and follow your applications.", ""),
+        ("CTO", "cto:my_cto", "clock-3", "cto_eligible", "Claim CTO credit and use it.", ""),
+        ("Exchange of Duty", "exchange:my_exchanges", "repeat", "all", "Swap a duty with a colleague.", ""),
+        ("Attendance", "attendance:my_attendance", "fingerprint", "all",
+         "Your attendance and missed-log corrections.", ""),
+        ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all",
+         "Travel Orders, local errands and OT.", ""),
+        ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine", "Personal pass slips.", ""),
+        ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch",
+         "OT, errands or Travel Orders for several staff at once.", ""),
+        ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee",
+         "Your record; ask for changes to your contact details.", ""),
     ]),
-    ("performance", "Performance", "award", [
-        ("My Rating Tasks", "performance:tasks", "clipboard-check", "has_employee"),
-        ("My Performance Results", "performance:my_results", "chart-column", "has_employee"),
-        ("Development Plans", "performance:plans", "file-text", "has_employee"),
-        ("Performance Incidents", "performance:incidents", "shield-check", "has_employee"),
-        ("Performance Monitoring", "performance:monitoring", "chart-column", "is_hr"),
-        ("Performance Setup", "performance:setup", "settings", "is_hr"),
+    ("approvals", "Approvals", "inbox", "Requests waiting for your action.", [
+        ("Leave", "leave:leave_queue", "file-text", "approver", "Leave applications to act on.", ""),
+        ("CTO", "cto:cto_queue", "clock-3", "approver", "CTO claims and CTO use to act on.", ""),
+        ("Exchange of Duty", "exchange:exchange_queue", "repeat", "approver", "Duty swaps to act on.", ""),
+        ("Attendance Correction", "attendance:correction_queue", "fingerprint", "correction_validator",
+         "Missed-log corrections to validate.", ""),
+        ("Official Business / Errand / OT", "official_requests:request_queue", "briefcase", "approver",
+         "Travel Orders, errands and OT to act on.", ""),
+        ("Out-on-Pass", "outonpass:queue", "door-open", "oop_approver", "Pass slips to act on.", ""),
+        ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
+         "Performance results to review and contests to decide.", ""),
+        ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
+         "Staff requests to change their records.", ""),
+        ("Officer-in-Charge (OIC)", "oic_home", "calendar-clock", "can_designate_oic",
+         "Name an OIC while you are away.", ""),
+        ("CTO Year-end Carry-over", "cto:carry_over", "calendar-days", "approver",
+         "Reasons to keep CTO credit past Dec 15.", ""),
     ]),
-    ("approvals", "Approvals", "inbox", [
-        ("Leave", "leave:leave_queue", "file-text", "approver"),
-        ("CTO", "cto:cto_queue", "clock-3", "approver"),
-        ("Exchange of Duty", "exchange:exchange_queue", "repeat", "approver"),
-        ("Attendance Correction", "attendance:correction_queue", "fingerprint", "correction_validator"),
-        ("Official Business / Errand / OT", "official_requests:request_queue", "briefcase", "approver"),
-        ("Out-on-Pass", "outonpass:queue", "door-open", "oop_approver"),
-        ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer"),
-        ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests"),
-        ("Officer-in-Charge (OIC)", "oic_home", "calendar-clock", "can_designate_oic"),
-        ("CTO Year-end Carry-over", "cto:carry_over", "calendar-days", "approver"),
+    ("schedule", "Duty Schedule", "calendar-range", "Duty schedules and approved swaps.", [
+        ("My Schedule", "schedules:mine", "calendar-days", "all", "Your duties for the month.", ""),
+        ("Duty Schedules", "schedules:list", "calendar-range", "can_view_schedules",
+         "Prepare and review section and unit schedules.", ""),
+        ("Approved Exchanges of Duty", "exchange:approved_exchanges", "repeat", "can_view_schedules",
+         "Swaps already approved, by month.", ""),
+        ("Gate: Out-on-Pass", "outonpass:gate", "door-open", "oop_gate", "Today's passes at the gate.", ""),
     ]),
-    ("workforce", "Workforce", "users", [
-        ("Employees", "employees:employee_list", "user-round", "can_list_employees"),
-        ("Duty Schedules", "schedules:list", "calendar-range", "can_view_schedules"),
-        ("Approved Exchanges of Duty", "exchange:approved_exchanges", "repeat", "can_view_schedules"),
-        ("Gate: Out-on-Pass", "outonpass:gate", "door-open", "oop_gate"),
+    ("performance", "Performance", "award", "Ratings, results and development plans.", [
+        ("My Rating Tasks", "performance:tasks", "clipboard-check", "has_employee", "Forms waiting for you to rate.", ""),
+        ("My Performance Results", "performance:my_results", "chart-column", "has_employee",
+         "Your score sheet and feedback report.", ""),
+        ("Development Plans", "performance:plans", "file-text", "has_employee", "Your two development commitments.", ""),
+        ("Performance Incidents", "performance:incidents", "shield-check", "has_employee",
+         "Deduction incidents filed or about you.", ""),
+        ("Performance Monitoring", "performance:monitoring", "chart-column", "is_hr",
+         "What is waiting, completion and rating time.", ""),
+        ("Performance Setup", "performance:setup", "settings", "is_hr", "Settings, forms, periods and criteria.", ""),
     ]),
-    ("reports", "Reports", "chart-column", [
-        ("Dashboard", "dashboard:dashboard_home", "chart-column", "can_view_dashboard"),
-        ("Out-on-Pass Monthly Report", "outonpass:report", "door-open", "oop_report"),
-        ("Performance Report", "performance:report", "award", "pm_report"),
-        ("Audit Log", "auditlog:audit_log", "shield-check", "can_view_audit_log"),
+    ("reports", "Reports", "chart-column", "The Dashboard and monthly reports.", [
+        ("Dashboard", "dashboard:dashboard_home", "chart-column", "can_view_dashboard",
+         "Headcount, leave, CTO and applications at a glance.", ""),
+        ("Out-on-Pass Monthly Report", "outonpass:report", "door-open", "oop_report", "Hours, exceptions and balances.", ""),
+        ("Performance Report", "performance:report", "award", "pm_report", "Results by unit, no individual data.", ""),
+        ("Audit Log", "auditlog:audit_log", "shield-check", "can_view_audit_log", "Who did what, and when.", ""),
     ]),
-    # HR Administration split in two (menu plan approved 2026-11-25, Option B); item names unchanged.
-    ("hr_records", "HR Records", "folder-open", [
-        ("Data Import", "dataimport:home", "upload", "can_import_data"),
-        ("Assignment History", "employees:assignments", "user-round", "is_hr"),
-        ("Import Biometric Attendance", "attendance:biometric_import", "fingerprint", "is_hr"),
-        ("Minor Attendance Correction", "attendance:minor_correction_create", "clipboard-check", "is_hr"),
-        ("CTO Opening Balances", "cto:opening_balances", "clock-3", "can_enter_opening"),
-        ("Exception CTO Claim", "cto:exception_claim_new", "clock-3", "can_file_exception"),
-        ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation"),
-    ]),
-    ("admin", "HR Settings", "settings", [
-        ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic"),
-        ("Manage Announcements", "announcements:manage", "megaphone", "can_manage_announcements"),
-        ("Out-on-Pass Setup", "outonpass:setup", "door-open", "is_hr_admin"),
-        ("Shift Codes", "schedules:shift_codes", "list", "can_manage_announcements"),
-        ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr"),
-        ("Holidays", "employees:holidays", "calendar-days", "is_hr_admin"),
-        ("Positions and Exchange Groups", "exchange:positions", "repeat", "is_hr_admin"),
-        ("Exchange of Duty Rules", "exchange:rules", "repeat", "is_hr_admin"),
-        ("User Accounts and Roles", "admin:index", "user-cog", "is_system_admin"),
+    ("admin", "HR Admin", "settings", "HR records and settings.", [
+        ("Employees", "employees:employee_list", "user-round", "can_list_employees", "Employee records.", "Records"),
+        ("Data Import", "dataimport:home", "upload", "can_import_data", "Load employees and balances from Excel.", "Records"),
+        ("Assignment History", "employees:assignments", "user-round", "is_hr",
+         "Dated personnel actions and assignments.", "Records"),
+        ("Import Biometric Attendance", "attendance:biometric_import", "fingerprint", "is_hr",
+         "Load the biometric file.", "Records"),
+        ("Minor Attendance Correction", "attendance:minor_correction_create", "clipboard-check", "is_hr",
+         "Encode undertime and small corrections.", "Records"),
+        ("CTO Opening Balances", "cto:opening_balances", "clock-3", "can_enter_opening",
+         "CTO credit earned before the system.", "Records"),
+        ("Exception CTO Claim", "cto:exception_claim_new", "clock-3", "can_file_exception",
+         "CTO credit outside the normal claim.", "Records"),
+        ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
+         "Separating staff and their last day.", "Records"),
+        ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic",
+         "Record an OIC from a signed designation.", "Settings"),
+        ("Manage Announcements", "announcements:manage", "megaphone", "can_manage_announcements",
+         "Draft, publish and archive announcements.", "Settings"),
+        ("Out-on-Pass Setup", "outonpass:setup", "door-open", "is_hr_admin", "Contract periods and opening hours.", "Settings"),
+        ("Shift Codes", "schedules:shift_codes", "list", "can_manage_announcements", "Codes used on duty schedules.", "Settings"),
+        ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr",
+         "Monthly cut-off for schedules and swaps.", "Settings"),
+        ("Holidays", "employees:holidays", "calendar-days", "is_hr_admin", "The holiday list.", "Settings"),
+        ("Positions and Exchange Groups", "exchange:positions", "repeat", "is_hr_admin",
+         "Which positions may swap duties.", "Settings"),
+        ("Exchange of Duty Rules", "exchange:rules", "repeat", "is_hr_admin", "Rest and duty-day limits.", "Settings"),
+        ("User Accounts and Roles", "admin:index", "user-cog", "is_system_admin",
+         "Accounts and role lines (System Administration).", "Settings"),
     ]),
 ]
+
+# Groups whose sidebar link always opens one page instead of a card page.
+DIRECT = {"home": "homepage:home"}
 
 # Pages that light up another item (tabs of one page): Performance Setup.
 ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduction_criteria"]}
@@ -172,7 +207,8 @@ def _queue_counts(acting, user):
 
 
 def sidebar_menu(request):
-    """Context processor: `nav_groups` for base.html."""
+    """Context processor: `nav_groups` (sidebar and card pages), `nav_pages`
+    (the page jump) and `quick_actions` (Home)."""
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
         return {}
@@ -182,23 +218,31 @@ def sidebar_menu(request):
     path = request.path
 
     groups, best = [], (None, -1)
-    for key, label, icon, entries in MENU:
+    for key, label, icon, desc, entries in MENU:
         items = []
-        for item_label, url_name, item_icon, flag in entries:
+        for item_label, url_name, item_icon, flag, item_desc, row in entries:
             if not flags.get(flag):
                 continue
             url = reverse(url_name)
             item = {"label": item_label, "url": url, "icon": item_icon, "count": counts.get(url_name, 0),
-                    "current": False}
+                    "current": False, "desc": item_desc, "row": row}
             items.append(item)
             for u in [url] + [reverse(n) for n in ALSO_CURRENT.get(url_name, [])]:
                 if u != "/" and path.startswith(u) and len(u) > best[1]:
                     best = (item, len(u))
         if items:
-            groups.append({"key": key, "label": label, "icon": icon, "items": items, "open": False,
+            card_url = reverse("menu_group", args=[key])
+            if key in DIRECT:
+                url = reverse(DIRECT[key])
+            elif len(items) == 1:
+                url = items[0]["url"]
+            else:
+                url = card_url
+            groups.append({"key": key, "label": label, "icon": icon, "desc": desc, "items": items, "url": url,
+                           "card_url": card_url, "open": path == card_url, "current": path == card_url,
                            "count": sum(i["count"] for i in items)})
-    if best[0] is None:  # e.g. /leave/apply/ -> the Leave item of the same module
-        seg = "/" + path.strip("/").split("/")[0] + "/"
+    if best[0] is None and not any(g["current"] for g in groups):
+        seg = "/" + path.strip("/").split("/")[0] + "/"  # e.g. /leave/apply/ -> Leave of the same module
         for g in groups:
             for item in g["items"]:
                 if seg != "/" and item["url"].startswith(seg):
@@ -206,11 +250,26 @@ def sidebar_menu(request):
                     break
             if best[0] is not None:
                 break
-    if best[0] is not None:
+    if best[0] is not None and not any(g["current"] for g in groups):
         best[0]["current"] = True
         for g in groups:
             if best[0] in g["items"]:
-                g["open"] = True
-    if groups and not any(g["open"] for g in groups):
-        groups[0]["open"] = True
-    return {"nav_groups": groups}
+                g["open"] = g["current"] = True
+    pages = [{"label": i["label"] if g["key"] in ("home",) else f"{g['label']}: {i['label']}", "url": i["url"]}
+             for g in groups for i in g["items"]]
+    return {"nav_groups": groups, "nav_pages": pages, "quick_actions": _quick_actions(flags)}
+
+
+def _quick_actions(flags):
+    """Home's Quick actions row (Part 1b; replaces the old Quick links card):
+    the everyday pages, one click away, each shown only if the person may use it."""
+    acts = [("File leave", "leave:leave_apply", "file-text", "all"),
+            ("CTO", "cto:my_cto", "clock-3", "cto_eligible"),
+            ("My requests", None, "folder-open", "all"),
+            ("My schedule", "schedules:mine", "calendar-days", "all"),
+            ("Attendance correction", "attendance:formal_correction_apply", "fingerprint", "all"),
+            ("File for a group", "official_requests:batch_file", "users-round", "can_file_batch"),
+            ("Dashboard", "dashboard:dashboard_home", "chart-column", "can_view_dashboard"),
+            ("Announcements", "announcements:list", "megaphone", "all")]
+    return [{"label": a, "url": reverse(n) if n else reverse("menu_group", args=["mine"]), "icon": i}
+            for a, n, i, f in acts if flags.get(f)]

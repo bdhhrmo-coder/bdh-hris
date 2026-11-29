@@ -157,7 +157,7 @@ class MenuAndHomeTests(PlanBase):
     def test_menu_groups_and_tabs(self):
         self.client.force_login(self.hra.user)
         r = self.client.get(reverse("performance:periods"))
-        for text in (">Performance<", "HR Records", "HR Settings", "Performance Report", "Assignment History",
+        for text in (">Performance<", ">HR Admin<", "Performance Report", "Assignment History",
                      "Performance Reviews and Contests"):
             self.assertContains(r, text)
         self.assertNotContains(r, ">HR Administration<")

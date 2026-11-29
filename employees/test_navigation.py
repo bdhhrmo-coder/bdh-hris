@@ -29,40 +29,40 @@ class MenuTests(TestCase):
 
     def test_employee_sees_only_home_and_my_requests(self):
         menu, _ = self.menu(person("navemp"))
-        self.assertEqual(list(menu), ["Home", "My Requests", "Performance"])  # menu plan 2026-11-25
+        self.assertEqual(list(menu), ["Home", "My Requests", "Duty Schedule", "Performance"])  # Part 1b
         self.assertNotIn("File for a Group", menu["My Requests"])
-        self.assertIn("My Schedule", menu["My Requests"])
+        self.assertEqual(menu["Duty Schedule"], ["My Schedule"])
 
     def test_no_duplicate_links_and_notifications_only_on_bell(self):
         menu, groups = self.menu(person("navhr", R.HR_ADMINISTRATOR))
         urls = [i["url"] for g in groups for i in g["items"]]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertNotIn(reverse("notifications:notification_list"), urls)
-        self.assertEqual(list(menu), ["Home", "My Requests", "Performance", "Approvals", "Workforce", "Reports",
-                                      "HR Records", "HR Settings"])
+        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Performance", "Reports",
+                                      "HR Admin"])  # Part 1b: seven sidebar links
 
     def test_ictu_sees_only_the_correction_queue(self):
         menu, _ = self.menu(person("navictu", R.ICTU_STAFF))
         self.assertEqual(menu["Approvals"], ["Attendance Correction"])
-        self.assertNotIn("Workforce", menu)
+        self.assertEqual(menu["Duty Schedule"], ["My Schedule"])
 
     def test_system_admin_gets_accounts_link_but_no_approvals(self):
         menu, _ = self.menu(person("navsys", R.SYSTEM_ADMINISTRATOR))
-        self.assertIn("User Accounts and Roles", menu["HR Settings"])
+        self.assertIn("User Accounts and Roles", menu["HR Admin"])
         self.assertNotIn("Approvals", menu)
 
     def test_supervisor_has_group_filing_and_schedules(self):
         lab = Section.objects.get(name="Laboratory Section")
         menu, _ = self.menu(person("navsup", R.SUPERVISOR, section=lab))
         self.assertIn("File for a Group", menu["My Requests"])
-        self.assertEqual(menu["Workforce"], ["Duty Schedules", "Approved Exchanges of Duty"])
-        self.assertNotIn("HR Settings", menu)
-        self.assertNotIn("HR Records", menu)
+        self.assertEqual(menu["Duty Schedule"], ["My Schedule", "Duty Schedules", "Approved Exchanges of Duty"])
+        self.assertNotIn("HR Admin", menu)
 
     def test_current_page_marked_and_its_group_open(self):
         _, groups = self.menu(person("navcur"), path=reverse("leave:leave_apply"))
         mine = next(g for g in groups if g["key"] == "mine")
-        self.assertTrue(mine["open"])
+        self.assertTrue(mine["current"])
+        self.assertEqual([g["key"] for g in groups if g["current"]], ["mine"])
         self.assertEqual([i["label"] for i in mine["items"] if i["current"]], ["Leave"])
 
     def test_every_menu_link_opens_for_that_role(self):
@@ -137,20 +137,75 @@ class DirectUrlStillDeniedTests(TestCase):
 
 
 class MenuLookTests(TestCase):
-    """Pilot issue 1 (2026-11-18): group headers vs indented sub-items, one current marker."""
+    """Part 1b (owner plan 2026-11-29): one sidebar link per group, card pages, quick actions."""
 
-    def page(self, path):
-        self.client.force_login(person("looksup", R.HR_ADMINISTRATOR).user)
-        return self.client.get(path).content.decode()
+    def login(self, role=R.HR_ADMINISTRATOR, name="looksup"):
+        self.client.force_login(person(name, role).user)
 
-    def test_sub_items_sit_in_an_indented_block_and_only_one_link_is_current(self):
-        html = self.page(reverse("leave:leave_queue"))
-        self.assertIn('class="nav-sub"', html)
-        self.assertEqual(html.count('aria-current="page"'), 1)
-        # the group header (summary) never carries the current-page marker
-        summary = html.split("<summary>")[1].split("</summary>")[0]
-        self.assertNotIn("is-current", summary)
+    def test_sidebar_has_one_link_per_group_and_one_current(self):
+        self.login()
+        html = self.client.get(reverse("leave:leave_queue")).content.decode()
+        nav = html.split("<nav>")[1].split("</nav>")[0]
+        self.assertEqual(nav.count('class="nav-top-link'), 7)
+        self.assertEqual(nav.count('aria-current="page"'), 1)
+        self.assertIn('data-group="approvals"', nav.split('aria-current="page"')[0].rsplit("<a ", 1)[1])
+        self.assertNotIn("nav-sub", html)
 
-    def test_home_with_announcements_stays_a_group_but_a_lone_page_is_a_plain_link(self):
-        html = self.page(reverse("homepage:home"))
-        self.assertIn('data-group="home"', html)  # Home + Announcements: a real group, order unchanged
+    def test_home_link_opens_home_and_groups_open_card_pages(self):
+        self.login()
+        groups = self.client.get("/hris/home/").context["nav_groups"]
+        urls = {g["key"]: g["url"] for g in groups}
+        self.assertEqual(urls["home"], reverse("homepage:home"))
+        self.assertEqual(urls["admin"], reverse("menu_group", args=["admin"]))
+
+    def test_group_with_one_page_opens_it(self):
+        self.client.force_login(person("lookictu", R.ICTU_STAFF).user)
+        groups = self.client.get("/hris/home/").context["nav_groups"]
+        approvals = next(g for g in groups if g["key"] == "approvals")
+        self.assertEqual(approvals["url"], reverse("attendance:correction_queue"))
+
+    def test_card_page_lists_only_allowed_pages_with_rows(self):
+        self.login()
+        page = self.client.get(reverse("menu_group", args=["admin"]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, ">Records<")
+        self.assertContains(page, ">Settings<")
+        self.assertContains(page, reverse("employees:holidays"))
+        self.assertNotContains(page, "User Accounts and Roles")  # System Administrator only
+        self.assertEqual(page.context["group"]["current"], True)
+
+    def test_card_page_refused_for_a_group_the_person_does_not_have(self):
+        self.client.force_login(person("lookemp").user)
+        self.assertEqual(self.client.get(reverse("menu_group", args=["admin"])).status_code, 404)
+        self.assertEqual(self.client.get(reverse("menu_group", args=["nonsense"])).status_code, 404)
+
+    def test_card_page_needs_login(self):
+        self.assertEqual(self.client.get(reverse("menu_group", args=["mine"])).status_code, 302)
+
+    def test_card_counts_match_the_sidebar(self):
+        self.login()
+        groups = self.client.get("/hris/home/").context["nav_groups"]
+        for g in groups:
+            self.assertEqual(g["count"], sum(i["count"] for i in g["items"]))
+
+    def test_page_jump_lists_only_visible_pages(self):
+        self.client.force_login(person("lookjump").user)
+        html = self.client.get("/hris/home/").content.decode()
+        self.assertIn('id="nav-jump-list"', html)
+        self.assertIn(reverse("leave:my_applications"), html)
+        self.assertNotIn(reverse("dashboard:dashboard_home"), html)
+
+    def test_quick_actions_on_home(self):
+        self.client.force_login(person("lookquick").user)
+        page = self.client.get("/hris/home/")
+        self.assertContains(page, 'aria-label="Quick actions"')
+        self.assertContains(page, reverse("leave:leave_apply"))
+        self.assertContains(page, reverse("menu_group", args=["mine"]))
+        self.assertNotContains(page, ">Quick links<")  # the old card is gone (no duplicate list)
+        self.assertNotContains(page, reverse("dashboard:dashboard_home"))
+
+    def test_coh_quick_actions_have_no_cto(self):
+        self.client.force_login(person("lookcoh", R.CHIEF_OF_HOSPITAL).user)
+        labels = [q["label"] for q in self.client.get("/hris/home/").context["quick_actions"]]
+        self.assertNotIn("CTO", labels)
+        self.assertIn("Dashboard", labels)
