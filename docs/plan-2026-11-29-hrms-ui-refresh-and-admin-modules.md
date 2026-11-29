@@ -63,7 +63,7 @@ The rename always ships.
   - Sec. 9(b): no request is returned without action. A return already needs a remark (existing rule).
   - Force majeure or calamity suspends the clock. HR may mark a job "Clock suspended (force majeure)" with a reason.
   - **Not built:** Sec. 10 "deemed approved" (automatic approval). It is meant for client applications, and an internal job order should never approve itself.
-  - The Act does not define working days. The HRMS uses Mon–Fri minus the holiday table. *To be confirmed against the IRR.*
+  - The Act does not define working days. Owner (Nov 29): days the acting office is regularly scheduled to work; the HRMS uses Mon–Fri minus the holiday table for the approving office. *To be confirmed against the ARTA IRR.*
   - **Sparring point:** RA 11032 governs services to applicants and requesting parties. A job order between BDH offices is internal, so applying the 3-day standard is BDH's own choice, not an ARTA requirement. Present it that way in the Citizen's Charter and the report.
 - **B8.** Drivers' vehicle schedule: the existing F50 duty schedule, using vehicle shift codes (for example SV 8-5, AMB 7A-7P). The GSU supervisor prepares it (Option A).
 
@@ -497,11 +497,12 @@ Links in emails open only inside the hospital network.
 
 1. **D8.** Trips never create OT or CTO, including late, overnight and long trips (under review).
 2. **G3.** The management one-stop dashboard (under review).
-3. **Working days under RA 11032:** the Act does not define them. The HRMS uses Mon–Fri minus the holiday table. *To be confirmed against the IRR.*
+3. **Working days under RA 11032:** the Act does not define them. Owner (Nov 29): a working day is a day the person or office is regularly scheduled to work. For the ARTA clock the days that count are those of the **office acting on the request** (the approver's office, Mon–Fri minus the holiday table); a 24/7 duty schedule of the requester does not lengthen or shorten it. *To be confirmed against the ARTA IRR.*
 4. **PICTO email details** (§9).
 5. **Form codes and effective dates** for the Vehicle Request slip and 01F59 Rev 1, plus the **current 01F47 file** for Rev 2. *Left for now; the owner will give the codes once the coding is final.*
 
 ### Settled on Nov 29 (owner update)
+- Phase 0 started Nov 29 (branches p1-rename, p1-menu-cards, p1-photo, p1-dark-mode, each from the one before, starting at test-parts-abc).
 - B7: ARTA reading confirmed against RA 11032 (see B7 above).
 - Fuel: included on the Vehicle Request (litres and reference).
 - Dental: no section head; requests go up to the AO.
