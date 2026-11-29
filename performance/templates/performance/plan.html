@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Development plan — BDH HRIS{% endblock %}
+{% block title %}Development plan — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'performance:plans' %}">&larr; Development Plans</a>{% if is_employee or is_supervisor %} · <a href="{% url 'performance:result' period.pk %}">Result and feedback</a>{% endif %}</p>
 <h1>Development plan{% if not is_employee %}: {{ period.employee.full_name }}{% endif %}</h1>

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Leave Balance Report — BDH HRIS{% endblock %}
+{% block title %}Leave Balance Report — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Leave Balance Report</h1>
 
@@ -9,7 +9,7 @@
       <select name="section">
         <option value="">All departments</option>
         {% for s in sections %}
-          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.display_name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -32,7 +32,7 @@
   <tr>
     <td>{{ row.employee.employee_id }}</td>
     <td>{{ row.employee }}</td>
-    <td>{% for s in row.employee.sections.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+    <td>{% for s in row.employee.sections.all %}{{ s.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
     {% for balance in row.balances %}<td>{{ balance|default:"—" }}</td>{% endfor %}
   </tr>
   {% empty %}

@@ -18,7 +18,7 @@ HEADER_FONT = Font(bold=True, color="FFFFFF", name="Arial", size=10)
 THIN = Side(style="thin", color="999999")
 
 INSTRUCTIONS = [
-    ("BDH HRIS — Data Import Template", True),
+    ("BDH HRMS — Data Import Template", True),
     ("", False),
     ("1. EMPLOYEES sheet — one row per employee.", True),
     ("• Columns marked * are required for a NEW employee. Red headers = required.", False),
@@ -135,7 +135,7 @@ def build_password_slips(credentials, login_url):
     credentials = sorted(credentials, key=lambda c: c["name"].lower())  # alphabetical, for handing out
     for i, c in enumerate(credentials):
         lines = [
-            ("BDH HRIS — YOUR LOGIN (CONFIDENTIAL)", ""),
+            ("BDH HRMS — YOUR LOGIN (CONFIDENTIAL)", ""),
             ("Name:", c["name"]),
             ("Employee ID:", c["employee_id"]),
             ("Username:", c["username"]),

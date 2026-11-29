@@ -705,3 +705,14 @@ All six are combined on branch **`test-six-items`** for the test PC (backup on G
 - **Lists:** My Requests rows show one small line "Last action: J. Dela Paz · Nov 20, 10:15 AM" (only the date when the AO / COH acted personally); approval queues are unchanged apart from short "Filed by" / "Prepared by" names.
 - **Performance module excluded** (no tag used there; tested). Tests: `accounts/test_processors.py` (made-up names).
 
+
+---
+
+## 17. Part 1 — UI refresh before go-live (owner plan of 2026-11-29; branches `p1-*`, from `test-parts-abc`, not merged)
+
+Plan: `docs/plan-2026-11-29-hrms-ui-refresh-and-admin-modules.md` (branch `plan-hrms-refresh-admin-modules`). The `p1-*` branches start from `test-parts-abc` (not main) so they don't clash with the pending merge; they go to main only after `test-parts-abc` does, on the owner's say-so.
+
+### 1a – Name on screen: "BDH HRMS" (branch `p1-rename`)
+- **Display only.** Every page title, the header, the login page ("HRMS", "Human Resource Management System"), System Administration, PDF/Excel report titles, download file names (`BDH-HRMS_...`), the printed-form footer ("processed electronically through the BDH Human Resource Management System (HRMS)") and visible messages say HRMS. **Unchanged on purpose:** the repository, Python packages, database, URLs (`/hris/...`), settings and environment variables (`BDH_HRIS_*`, `HRIS_VERSION`), branch names, the Windows service `BDH-HRIS`, code comments and this file's history.
+- **The HR section shows as "HR"** (`Section.display_name`, used by `__str__` and the screen templates; `settings.SECTION_DISPLAY_LABELS = {"HRM": "HR"}`, keyed by `Section.code`; migration `orgstructure 0003` gives the HR section the code `HRM` if it has none). The stored name stays "Human Resources Management Section", so the Data Import (matches by stored name), routing, Performance seed data, Excel/PDF report exports and printed forms are unchanged. Role names (HR Processor, HR Administrator) stay spelled out.
+- Tests: `orgstructure/test_display_name.py` (no template may contain "HRIS").

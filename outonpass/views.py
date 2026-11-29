@@ -496,7 +496,7 @@ def monthly_report(request):
             short = ["By unit", "Special passes", "Time not covered", "Out not back", "Never tapped out",
                      "Low balances", "Repeated third passes"]
             return _xlsx_response(name, [(s, hdr, rows) for s, (h, hdr, rows) in zip(short, tables)])
-        return _pdf_response(name, f"BDH HRIS &mdash; Out-on-Pass Report, {r['label']}", tables)
+        return _pdf_response(name, f"BDH HRMS &mdash; Out-on-Pass Report, {r['label']}", tables)
     return render(request, "outonpass/report.html", {"r": r, "month_value": f"{year}-{month:02d}"})
 
 

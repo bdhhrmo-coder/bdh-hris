@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load outonpass_tags %}
-{% block title %}Out-on-Pass Setup — BDH HRIS{% endblock %}
+{% block title %}Out-on-Pass Setup — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Out-on-Pass Setup</h1>
 <p class="muted">Permanent staff get 12 hours a year automatically. COSP and PGSS personnel get 1 hour per full month of contract (up to 12), from the contract periods below. A wrong line is voided with a reason and entered again; nothing is edited or deleted. Your own records are entered by another HR Administrator.</p>
@@ -28,7 +28,7 @@
 
 <div class="card form-card">
   <h2 class="mt-0">Hours already used, Jan 1-10, 2027 (from the Google Sheets tracker)</h2>
-  <p class="muted">One line per employee. The HRIS takes over on Jan 11, 2027.</p>
+  <p class="muted">One line per employee. The HRMS takes over on Jan 11, 2027.</p>
   <form method="post" class="form-2col">{% csrf_token %}<input type="hidden" name="what" value="opening">
     {{ opening_form.non_field_errors }}
     {% include "official_requests/_field.html" with field=opening_form.employee %}

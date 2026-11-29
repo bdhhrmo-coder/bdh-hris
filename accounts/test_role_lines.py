@@ -81,7 +81,7 @@ class RoleLineTests(TestCase):
     def test_admin_pages_use_the_hris_look(self):
         r = self.c.get(reverse("admin:index"))
         self.assertContains(r, "bdh-logo")
-        self.assertContains(r, "Back to the HRIS")
+        self.assertContains(r, "Back to the HRMS")
         self.assertContains(r, "--header-bg: #173d72")
         self.assertNotContains(r, "TEST SYSTEM")
         with override_settings(TEST_SYSTEM=True):

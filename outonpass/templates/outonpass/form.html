@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Out-on-Pass — BDH HRIS{% endblock %}
+{% block title %}Out-on-Pass — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'outonpass:mine' %}">&larr; My passes</a></p>
 <h1>{% if p %}Correct and resubmit pass {{ p.pass_number }}{% else %}File a personal pass{% endif %}</h1>

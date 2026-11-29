@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}My Performance Results — BDH HRIS{% endblock %}
+{% block title %}My Performance Results — BDH HRMS{% endblock %}
 {% block content %}
 <h1>My Performance Results</h1>
 <div class="card"><ul>{% for p in mine %}<li><a href="{% url 'performance:result' p.pk %}">{{ p.get_period_type_display }} {{ p.start_date|date:"M Y" }} – {{ p.end_date|date:"M Y" }}</a> · {{ p.get_status_display }}</li>{% empty %}<li class="empty-note">No released result yet.</li>{% endfor %}</ul></div>

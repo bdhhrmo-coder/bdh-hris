@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Employees — BDH HRIS{% endblock %}
+{% block title %}Employees — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Employees</h1>
 
@@ -15,7 +15,7 @@
       <select id="section" name="section">
         <option value="">All</option>
         {% for s in sections %}
-          <option value="{{ s.id }}" {% if selected_section == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.id }}" {% if selected_section == s.id|stringformat:"s" %}selected{% endif %}>{{ s.display_name }}</option>
         {% endfor %}
       </select>
     </label>

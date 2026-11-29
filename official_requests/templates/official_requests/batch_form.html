@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% if batch %}Edit group request #{{ batch.pk }}{% else %}File for a group{% endif %} — BDH HRIS{% endblock %}
+{% block title %}{% if batch %}Edit group request #{{ batch.pk }}{% else %}File for a group{% endif %} — BDH HRMS{% endblock %}
 {% block content %}
 <h1>{% if batch and batch.status == "RETURNED" %}Edit and resubmit group request #{{ batch.pk }}{% elif batch %}Edit group request #{{ batch.pk }}{% else %}File for a group{% endif %}</h1>
 <p class="muted">Travel, Official Business, or Authorized OT / rest-day / holiday work for several employees and dates at once. It is saved as one group request; each approver approves or returns the whole group.{% if batch and batch.status == "RETURNED" %} After you resubmit, it starts again from the first approval step.{% elif batch %} No approver has acted on it yet; your changes keep it at the first approval step.{% endif %}</p>

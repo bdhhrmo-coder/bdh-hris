@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Request date change — BDH HRIS{% endblock %}
+{% block title %}Request date change — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% if kind == 'leave' %}{% url 'leave:leave_detail' target.pk %}{% else %}{% url 'cto:cto_detail' target.pk %}{% endif %}">&larr; Back to the request</a></p>
 <h1>Request date change</h1>

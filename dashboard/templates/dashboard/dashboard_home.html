@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Dashboard — BDH HRIS{% endblock %}
+{% block title %}Dashboard — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Dashboard</h1>
 
@@ -20,7 +20,7 @@
       <select name="section">
         <option value="">All departments</option>
         {% for s in sections %}
-          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.display_name }}</option>
         {% endfor %}
       </select>
     </label>
@@ -28,7 +28,7 @@
   </form>
 </div>
 
-<p class="muted">Showing <strong class="text-primary">{{ period_label }}</strong>{% if selected_section %} &mdash; {{ selected_section.name }}{% endif %}</p>
+<p class="muted">Showing <strong class="text-primary">{{ period_label }}</strong>{% if selected_section %} &mdash; {{ selected_section.display_name }}{% endif %}</p>
 
 <h2 class="section-title">At a glance</h2>
 <div class="kpi-grid dash-top">
@@ -105,7 +105,7 @@
     <tr><th>Section</th><th>Unplanned absence days</th><th>Scheduled workdays</th><th>Rate</th></tr>
     {% for r in absenteeism_rows %}
     <tr>
-      <td>{{ r.section.name }}</td><td>{{ r.unplanned }}</td><td>{{ r.scheduled }}</td>
+      <td>{{ r.section.display_name }}</td><td>{{ r.unplanned }}</td><td>{{ r.scheduled }}</td>
       <td>{% if r.rate is not None %}<span class="badge {% if r.over_target %}badge-not-approved{% else %}badge-approved{% endif %}">{{ r.rate }}%</span>{% else %}&mdash;{% endif %}</td>
     </tr>
     {% endfor %}
@@ -120,7 +120,7 @@
   <table>
     <tr><th>Section</th><th>Days used</th><th>Days earned</th><th>Rate</th></tr>
     {% for r in utilization_rows %}
-    <tr><td>{{ r.section.name }}</td><td>{{ r.used }}</td><td>{{ r.earned }}</td><td>{% if r.rate is not None %}{{ r.rate }}%{% else %}&mdash;{% endif %}</td></tr>
+    <tr><td>{{ r.section.display_name }}</td><td>{{ r.used }}</td><td>{{ r.earned }}</td><td>{% if r.rate is not None %}{{ r.rate }}%{% else %}&mdash;{% endif %}</td></tr>
     {% endfor %}
     <tr><th>All sections</th><th>{{ utilization.used }}</th><th>{{ utilization.earned }}</th><th>{% if utilization.rate is not None %}{{ utilization.rate }}%{% else %}&mdash;{% endif %}</th></tr>
   </table>
@@ -169,7 +169,7 @@
     <tr><th>Section</th><th>Headcount</th><th>Pending</th><th>Approved</th><th>Not approved</th></tr>
     {% for row in department_rows %}
     <tr>
-      <td>{{ row.section.name }}</td>
+      <td>{{ row.section.display_name }}</td>
       <td>{{ row.headcount }}</td>
       <td>{% if row.pending %}<span class="badge badge-pending">{{ row.pending }}</span>{% else %}0{% endif %}</td>
       <td>{% if row.approved %}<span class="badge badge-approved">{{ row.approved }}</span>{% else %}0{% endif %}</td>
@@ -194,7 +194,7 @@
   <table>
     <tr><th>Section</th>{% for l in sex_labels %}<th>{{ l }}</th>{% endfor %}<th>Total</th></tr>
     {% for r in sex_by_section %}
-    <tr><td>{{ r.section.name }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}<td>{{ r.total }}</td></tr>
+    <tr><td>{{ r.section.display_name }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}<td>{{ r.total }}</td></tr>
     {% endfor %}
   </table>
 </div>
@@ -214,7 +214,7 @@
   <table>
     <tr><th>Section</th>{% for c in education_columns %}<th>{{ c }}</th>{% endfor %}<th>Total</th></tr>
     {% for r in education_rows %}
-    <tr><td>{{ r.section.name }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}<td>{{ r.total }}</td></tr>
+    <tr><td>{{ r.section.display_name }}</td>{% for c in r.counts %}<td>{{ c }}</td>{% endfor %}<td>{{ r.total }}</td></tr>
     {% endfor %}
     <tr><th>All active employees</th>{% for c in education_total.counts %}<th>{{ c }}</th>{% endfor %}<th>{{ education_total.total }}</th></tr>
   </table>

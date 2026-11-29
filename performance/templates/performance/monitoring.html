@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Performance Monitoring — BDH HRIS{% endblock %}
+{% block title %}Performance Monitoring — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Performance Monitoring</h1>
 <form method="get" class="row-actions"><select name="window" aria-label="Window">{% for w in windows %}<option value="{{ w.pk }}" {% if w == window %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select><button class="btn-secondary">Show</button> <a href="?scope=cosp">COSP periods ending within 90 days</a></form>

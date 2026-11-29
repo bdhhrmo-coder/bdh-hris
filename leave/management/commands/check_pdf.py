@@ -26,7 +26,7 @@ class Command(BaseCommand):
             raise CommandError(str(exc))
         self.stdout.write(f"LibreOffice found: {exe}")
         wb = openpyxl.Workbook()
-        wb.active["A1"] = "BDH HRIS PDF check"
+        wb.active["A1"] = "BDH HRMS PDF check"
         try:
             pdf = workbook_to_pdf(wb, "Test form")
         except RuntimeError as exc:

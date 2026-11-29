@@ -114,7 +114,7 @@ class RoleAssignmentInline(admin.TabularInline):
 # Header of the System Administration pages (owner request, 2026-10-26: the
 # server showed Django's default "Django administration" look). "View site"
 # goes to the HRIS home page.
-admin.site.site_header = "BDH HRIS - System Administration (user accounts and roles)"
-admin.site.site_title = "BDH HRIS System Administration"
+admin.site.site_header = "BDH HRMS - System Administration (user accounts and roles)"
+admin.site.site_title = "BDH HRMS System Administration"
 admin.site.index_title = "User accounts, employee records and roles"
 admin.site.site_url = "/hris/home/"

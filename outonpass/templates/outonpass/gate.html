@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load badges outonpass_tags %}
-{% block title %}Gate — Out-on-Pass — BDH HRIS{% endblock %}
+{% block title %}Gate — Out-on-Pass — BDH HRMS{% endblock %}
 {% block extra_head %}<meta http-equiv="refresh" content="60">{% endblock %}
 {% block content %}
 <h1>Gate: today's passes</h1>
@@ -37,7 +37,7 @@
   <tr>
     <td><strong>{{ p.pass_number }}</strong>{% if p.is_special %}<br><small>{{ p.get_kind_display }}</small>{% endif %}</td>
     <td>{{ p.employee.full_name }}</td>
-    <td>{% for u in p.employee.units.all %}{{ u.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% for s in p.employee.sections.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfor %}</td>
+    <td>{% for u in p.employee.units.all %}{{ u.name }}{% if not forloop.last %}, {% endif %}{% empty %}{% for s in p.employee.sections.all %}{{ s.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfor %}</td>
     <td>{{ p.time_out|time:"g:i A" }} – {{ p.time_in|time:"g:i A" }}</td>
     <td>{{ p.tapped_out_at|date:"g:i A"|default:"—" }}</td>
     <td>{{ p.tapped_in_at|date:"g:i A"|default:"—" }}</td>

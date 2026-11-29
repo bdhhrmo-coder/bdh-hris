@@ -56,7 +56,7 @@ def _rows_from_out_on_pass_setup():
                          "detail": f"{what}: {line.void_reason}", "actor": line.voided_by,
                          "employee_ids": {line.employee_id}, "employee_display": str(line.employee)})
     for line in PassOpeningUsage.objects.select_related("employee", "entered_by", "voided_by"):
-        what = f"{hm(line.minutes_used)} used before the HRIS ({line.year}): {line.reason}"
+        what = f"{hm(line.minutes_used)} used before the HRMS ({line.year}): {line.reason}"
         rows.append({"timestamp": line.entered_at, "module": "Out-on-Pass", "action": "Opening hours added",
                      "detail": what, "actor": line.entered_by, "employee_ids": {line.employee_id},
                      "employee_display": str(line.employee)})

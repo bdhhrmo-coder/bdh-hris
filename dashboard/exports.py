@@ -81,7 +81,7 @@ def export_leave_balance_report(leave_types, rows, fmt):
     if fmt == "xlsx":
         return _xlsx_response("leave_balance_report", [("Leave Balances", header, data)])
     return _pdf_response(
-        "leave_balance_report", "BDH HRIS &mdash; Leave Balance Report", [("Leave Balances", header, data)]
+        "leave_balance_report", "BDH HRMS &mdash; Leave Balance Report", [("Leave Balances", header, data)]
     )
 
 
@@ -103,6 +103,6 @@ def export_application_summary_report(period_label, type_rows, totals, departmen
         )
     return _pdf_response(
         "application_summary_report",
-        f"BDH HRIS &mdash; Application Summary ({period_label})",
+        f"BDH HRMS &mdash; Application Summary ({period_label})",
         [("By Request Type", type_header, type_data), ("By Department", dept_header, dept_data)],
     )

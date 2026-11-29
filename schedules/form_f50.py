@@ -200,7 +200,7 @@ def fill_schedule_form(schedule, printed_by=None):
         text = "; ".join(f"{ch.employee.surname.upper()} {ch.date:%b %d}: {ch.old_shift or 'blank'} → "
                          f"{ch.new_shift or 'blank'} ({ch.reason})" for ch in shown)
         if len(changes) > len(shown):
-            text += f"; and {len(changes) - len(shown)} more (see the HRIS)"
+            text += f"; and {len(changes) - len(shown)} more (see the HRMS)"
         _put(ws, r, 1, last_col, f"Changed after approval:  {text}", size=7, italic=True, align="left")
         ws.row_dimensions[r].height = 22 if len(text) > 220 else 12
         r += 1
@@ -233,7 +233,7 @@ def fill_schedule_form(schedule, printed_by=None):
     if printed_by is not None:
         printed += f" by {actor_name(printed_by)}"
     _put(ws, r, 1, last_col,
-         "Processed electronically through the BDH HRIS. Each stamp records the user account, date and time of "
+         "Processed electronically through the BDH HRMS. Each stamp records the user account, date and time of "
          f"that action from the system's action log.     Reference No.: {reference_no(schedule)}     ·     {printed}",
          italic=True, size=7, align="left")
 

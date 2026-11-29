@@ -1,9 +1,9 @@
 {% extends "admin/base.html" %}
 {% load static %}
 {% comment %}
-System Administration pages in the BDH HRIS look (owner request 2026-11-03):
-Royal Blue top bar with the BDH logo, Gold accent, the HRIS font, a link back
-to the HRIS, and the red TEST SYSTEM bar on the test PC. Django's own admin
+System Administration pages in the BDH HRMS look (owner request 2026-11-03):
+Royal Blue top bar with the BDH logo, Gold accent, the HRMS font, a link back
+to the HRMS, and the red TEST SYSTEM bar on the test PC. Django's own admin
 screens and behaviour are unchanged; only the colours and header are restyled.
 {% endcomment %}
 
@@ -14,12 +14,12 @@ screens and behaviour are unchanged; only the colours and header are restyled.
 <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
 {% endblock %}
 
-{% block dark-mode-vars %}{# the HRIS has one light look; no dark theme here #}{% endblock %}
+{% block dark-mode-vars %}{# the HRMS has one light look; no dark theme here #}{% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
 <style>
-  /* Django admin colour variables -> the HRIS palette (static/css/app.css). */
+  /* Django admin colour variables -> the HRMS palette (static/css/app.css). */
   :root {
     --primary: #173d72;
     --secondary: #1f4e8c;
@@ -65,13 +65,13 @@ screens and behaviour are unchanged; only the colours and header are restyled.
 {% block branding %}
   <img src="{% static 'images/bdh-logo.png' %}" alt="Bataraza District Hospital logo" height="44">
   <div id="site-name">
-    <a href="{% url 'admin:index' %}">BDH HRIS - System Administration
+    <a href="{% url 'admin:index' %}">BDH HRMS - System Administration
       <small>User accounts, employee records and roles</small></a>
   </div>
 {% endblock %}
 
 {% block userlinks %}
-<a class="bdh-back" href="/hris/home/">Back to the HRIS</a> /
+<a class="bdh-back" href="/hris/home/">Back to the HRMS</a> /
 {% if user.has_usable_password %}
 <a href="{% url 'admin:password_change' %}">Change password</a> /
 {% endif %}

@@ -74,7 +74,7 @@ def report(request):
         if fmt == "xlsx":
             short = ["Overview", "By description", "By section", "Strongest items", "Common gaps"]
             return _xlsx_response(name, [(sh, hdr, rows) for sh, (h, hdr, rows) in zip(short, tables)])
-        return _pdf_response(name, f"BDH HRIS &mdash; Performance Summary, {window.name}", tables)
+        return _pdf_response(name, f"BDH HRMS &mdash; Performance Summary, {window.name}", tables)
     return render(request, "performance/report.html", {"windows": mon.window_choices(), "window": window, "s": s})
 
 

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pass {{ p.pass_number }} — BDH HRIS</title>
+<title>Pass {{ p.pass_number }} — BDH HRMS</title>
 <style>
   :root { --blue:#173D72; --gold:#E5B83F; --green:#1E7B45; --green-bg:#E7F4EC; --red:#C9363E; --red-bg:#FBEAEA; --ink:#1d2433; --muted:#5b6476; }
   * { box-sizing: border-box; }
@@ -33,7 +33,7 @@
 <div class="card">
   {% if test_system %}<div class="test">TEST SYSTEM — not a real pass</div>{% endif %}
   <div class="top"><img src="{% static 'images/bdh-logo.png' %}" alt="">
-    <div><div class="h">Bataraza District Hospital</div><div class="s">Personal Out-on-Pass &middot; HRIS</div></div></div>
+    <div><div class="h">Bataraza District Hospital</div><div class="s">Personal Out-on-Pass &middot; HRMS</div></div></div>
   {% if cleared %}
   <div class="status ok">APPROVED PASS<small>{% if p.status == "COMPLETED" %}Used — back in{% elif p.tapped_out_at %}Out now{% else %}Cleared to leave on the date below{% endif %}</small></div>
   {% else %}
@@ -56,7 +56,7 @@
     {% if p.tapped_out_at %}<dt>Tapped out</dt><dd>{{ p.tapped_out_at|date:"g:i A" }}</dd>{% endif %}
     {% if p.tapped_in_at %}<dt>Tapped in</dt><dd>{{ p.tapped_in_at|date:"g:i A" }}</dd>{% endif %}
   </dl>
-  <div class="foot">Guard on duty: check the name, date and pass number, and log them. The official time out and time in are the employee's Tap Out and Tap In in the HRIS. Valid only on the date shown. Shown {{ now|date:"M j, Y g:i A" }}.</div>
+  <div class="foot">Guard on duty: check the name, date and pass number, and log them. The official time out and time in are the employee's Tap Out and Tap In in the HRMS. Valid only on the date shown. Shown {{ now|date:"M j, Y g:i A" }}.</div>
 </div>
 <a class="back" href="{% url 'outonpass:detail' p.pk %}">&larr; Back to the pass</a>
 </body>

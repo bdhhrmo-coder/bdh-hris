@@ -110,6 +110,11 @@ body.login-page .guest-main {
   letter-spacing: 0.04em;
   color: var(--navy-900);
 }
+.login-fullname {
+  margin: -4px 0 8px;
+  font-size: 0.85rem;
+  color: var(--navy-700);
+}
 .login-version {
   margin: 0 0 16px;
   font-size: 0.8rem;

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ employee.full_name }} — BDH HRIS{% endblock %}
+{% block title %}{{ employee.full_name }} — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'employees:employee_list' %}">&larr; Employees</a></p>
 <h1>{{ employee.full_name }} ({{ employee.employee_id }})</h1>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load badges %}
-{% block title %}{{ a.title }} — BDH HRIS{% endblock %}
+{% block title %}{{ a.title }} — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'announcements:list' %}{% if a.status == 'ARCHIVED' %}?tab=archive{% endif %}">&larr; Announcements</a>{% if can_manage %} &middot; <a href="{% url 'announcements:manage' %}">Manage</a>{% endif %}</p>
 <div class="split-row"><h1>{{ a.title }}</h1>{% if can_manage %}<span class="badge {% if a.status == 'PUBLISHED' %}badge-approved{% elif a.status == 'DRAFT' %}badge-pending{% else %}badge-not-approved{% endif %}">{{ a.get_status_display }}</span>{% endif %}</div>
@@ -12,7 +12,7 @@
     <tr><th>Date issued</th><td>{{ a.date_issued|date:"F j, Y" }}</td></tr>
     <tr><th>Effective</th><td>{{ a.effective_date|date:"F j, Y" }}</td></tr>
     {% if a.expiry_date %}<tr><th>Expires</th><td>{{ a.expiry_date|date:"F j, Y" }}</td></tr>{% endif %}
-    <tr><th>For</th><td>{% if a.visibility == "ALL" %}All staff{% else %}{% for s in a.sections.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if a.sections.exists and a.units.exists %}; {% endif %}{% for u in a.units.all %}{{ u.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td></tr>
+    <tr><th>For</th><td>{% if a.visibility == "ALL" %}All staff{% else %}{% for s in a.sections.all %}{{ s.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% if a.sections.exists and a.units.exists %}; {% endif %}{% for u in a.units.all %}{{ u.name }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endif %}</td></tr>
   </table>
   <p style="white-space:pre-line; margin-top:1rem;">{{ a.summary }}</p>
   {% if a.pdf %}<p><a class="btn btn-secondary" href="{% url 'announcements:pdf' a.pk %}">Open the signed copy (PDF)</a></p>{% endif %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Performance result — BDH HRIS{% endblock %}
+{% block title %}Performance result — BDH HRMS{% endblock %}
 {% block content %}
 <p><a href="{% url 'performance:my_results' %}">&larr; My Performance Results</a></p>
 <h1>{% if is_employee %}Your result{% else %}{{ period.employee.full_name }}{% endif %}</h1>

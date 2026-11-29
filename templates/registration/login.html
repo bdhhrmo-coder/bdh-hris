@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Log in — BDH HRIS{% endblock %}
+{% block title %}Log in — BDH HRMS{% endblock %}
 {% block body_class %}login-page{% endblock %}
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
@@ -21,7 +21,8 @@
   <div class="login-card{% if request.method == "GET" %} entrance{% endif %}" x-data="{ showPassword: false, submitting: false, showForgot: false }">
     <div class="login-brand">
       <img src="{% static 'images/bdh-logo.png' %}" alt="Bataraza District Hospital seal">
-      <h1>HRIS</h1>
+      <h1>HRMS</h1>
+      <p class="login-fullname">Human Resource Management System</p>
       {% if hris_version %}<p class="login-version">Version {{ hris_version }}</p>{% endif %}
       <p class="login-heading">LOGIN</p>
     </div>
