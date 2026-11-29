@@ -115,3 +115,12 @@ class BDHPasswordChangeView(PasswordChangeView):
             employee.save(update_fields=["must_change_password", "updated_at"])
         messages.success(self.request, "Your password has been changed.")
         return response
+
+
+def help_page(request, template_name="registration/help_it_support.html"):
+    """Public IT Support and Privacy Notice page (p1-login, owner text of
+    2026-11-29). Contacts come from settings.HELP_CONTACTS (.env), never from
+    the code. No login needed; nothing is collected or stored."""
+    from django.shortcuts import render
+
+    return render(request, template_name, {"contacts": getattr(settings, "HELP_CONTACTS", {})})

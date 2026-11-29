@@ -91,14 +91,43 @@ class LoginPageTests(TestCase):
     def test_forgot_note_is_the_existing_text(self):
         self.assertIn("contact your HR Administrator or\n            System Administrator", self.page())
 
-    def test_help_pages_open_without_login(self):
-        it = self.client.get(reverse("help_it_support"))
-        privacy = self.client.get(reverse("help_privacy"))
-        self.assertContains(it, "[IT Support contact to be confirmed by ICTU]")
-        self.assertContains(privacy, "[Privacy notice text to be provided by the hospital's Data Protection Officer]")
+    def test_help_page_opens_without_login_and_shows_the_owner_text(self):
+        for name in ("help_it_support", "help_privacy"):
+            r = self.client.get(reverse(name))
+            self.assertContains(r, "BDH HRMS: IT Support and Privacy Notice")
+            self.assertContains(r, 'id="privacy"')
+            self.assertContains(r, "Who to contact for what")
+            self.assertContains(r, "Changes to records are logged.")  # owner decision 1A
+            self.assertNotContains(r, "Access to records is logged")
+            self.assertContains(r, "Supporting Our People. Enabling Right Care.")
         html = self.page()
         self.assertIn(f'href="{reverse("help_it_support")}">IT Support', html)
-        self.assertIn(f'href="{reverse("help_privacy")}">Privacy Notice', html)
+        self.assertIn(f'href="{reverse("help_privacy")}#privacy">Privacy Notice', html)
+
+    @override_settings(HELP_CONTACTS={"dpo_name": "", "dpo_email": "", "ictu_email": "", "hr_email": "", "hr_phone": ""})
+    def test_blank_contacts_show_to_be_confirmed(self):
+        html = self.client.get(reverse("help_it_support")).content.decode()
+        self.assertEqual(html.count("[to be confirmed]"), 5)
+        self.assertNotIn("mailto:", html)
+
+    @override_settings(HELP_CONTACTS={"dpo_name": "Test Officer", "dpo_email": "dpo@example.test",
+                                      "ictu_email": "ictu@example.test", "hr_email": "hr@example.test",
+                                      "hr_phone": "0900-000-0000"})
+    def test_contacts_come_from_settings(self):
+        html = self.client.get(reverse("help_it_support")).content.decode()
+        for text in ("Test Officer", 'href="mailto:dpo@example.test"', 'href="mailto:ictu@example.test"',
+                     'href="mailto:hr@example.test"', 'href="tel:09000000000"'):
+            self.assertIn(text, html)
+        self.assertNotIn("[to be confirmed]", html)
+
+    def test_no_real_contact_is_written_in_the_code(self):
+        # Owner decision 2A (2026-11-29): names, emails and phone numbers live in .env only.
+        base = Path(settings.BASE_DIR)
+        for rel in ("templates/registration/help_it_support.html", "templates/registration/help_privacy.html",
+                    "templates/registration/help_base.html", "templates/registration/login.html"):
+            text = (base / rel).read_text()
+            self.assertNotRegex(text, r"[\w.+-]+@[\w-]+\.[\w.]+", rel)
+            self.assertNotRegex(text, r"\b09\d{2}[- ]?\d{3}[- ]?\d{4}\b", rel)
 
     def test_session_expired_and_continue_messages_unchanged(self):
         self.client.cookies["sessionid"] = "stale"

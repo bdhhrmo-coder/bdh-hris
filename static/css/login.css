@@ -207,3 +207,19 @@ body.is-test-system { padding-bottom: 40px; }
   .login-ring-gold { width: 410px; height: 410px; margin: -200px 0 0 -200px; }
   .login-dots { display: none; }
 }
+
+/* IT Support and Privacy Notice page: a wider card for reading */
+.help-stage { width: min(92vw, 760px); }
+.help-card { text-align: left; }
+.help-card .login-brand img { width: 72px; height: 72px; }
+.help-sub { margin: -4px 0 14px; text-align: center; color: var(--muted); font-size: 0.92rem; }
+.help-card h2 { margin: 18px 0 8px; font-size: 1.08rem; color: var(--ink); }
+.help-card h3 { margin: 14px 0 6px; font-size: 0.98rem; color: var(--ink); }
+.help-card ul { margin: 0 0 12px; padding-left: 1.2rem; }
+.help-card li { margin: 0 0 4px; }
+.help-card a { color: var(--link); }
+.help-table-wrap { overflow-x: auto; }
+.help-table { width: 100%; border-collapse: collapse; margin: 0 0 12px; background: rgba(255, 255, 255, 0.7); font-size: 0.92rem; }
+.help-table th, .help-table td { border: 1px solid var(--field-border); padding: 6px 8px; text-align: left; vertical-align: top; }
+.help-table th { background: #e8eef8; color: var(--ink); }
+.help-tagline { margin: 16px 0 6px; text-align: center; font-style: italic; color: var(--ink); }

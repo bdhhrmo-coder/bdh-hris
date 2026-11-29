@@ -17,13 +17,12 @@ Including another URLconf
 
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
-from django.views.generic import TemplateView
 from django.contrib.auth.decorators import login_required
 from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import oic, oic_hr
-from accounts.views import BDHLoginView, BDHPasswordChangeView, home
+from accounts.views import BDHLoginView, BDHPasswordChangeView, help_page, home
 
 def favicon(request):
     """Batch 11: browsers also ask for /favicon.ico directly. The icon's address is
@@ -44,10 +43,8 @@ urlpatterns = [
     path("hris/", home),
     path("hris/login/", BDHLoginView.as_view(), name="login"),
     # p1-login (owner plan 2026-11-29): public help pages linked from the login page.
-    path("hris/help/it-support/", TemplateView.as_view(template_name="registration/help_it_support.html"),
-         name="help_it_support"),
-    path("hris/help/privacy/", TemplateView.as_view(template_name="registration/help_privacy.html"),
-         name="help_privacy"),
+    path("hris/help/it-support/", help_page, name="help_it_support"),
+    path("hris/help/privacy/", help_page, {"template_name": "registration/help_privacy.html"}, name="help_privacy"),
     path("hris/home/", include("homepage.urls")),
     path("login/", RedirectView.as_view(pattern_name="login", permanent=False, query_string=True)),
     path("admin/", admin.site.urls),

@@ -327,6 +327,17 @@ LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banne
 # Version shown under "HRIS" on the login page (Batch 9). Change it here on each release.
 HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "1.0")
 
+# IT Support and Privacy Notice page (p1-login, owner decision 2026-11-29, Option A):
+# real names and contacts live in the server's .env, never in the code or GitHub.
+# A blank value shows "[to be confirmed]" on the page.
+HELP_CONTACTS = {
+    "dpo_name": os.environ.get("BDH_HRIS_HELP_DPO_NAME", "").strip(),
+    "dpo_email": os.environ.get("BDH_HRIS_HELP_DPO_EMAIL", "").strip(),
+    "ictu_email": os.environ.get("BDH_HRIS_HELP_ICTU_EMAIL", "").strip(),
+    "hr_email": os.environ.get("BDH_HRIS_HELP_HR_EMAIL", "").strip(),
+    "hr_phone": os.environ.get("BDH_HRIS_HELP_HR_PHONE", "").strip(),
+}
+
 # Test system banner (owner request 2026-10-27): set BDH_HRIS_TEST_SYSTEM=1 in the
 # .env of the TEST PC only. Every page (login included) then shows a red "TEST
 # SYSTEM" bar, browser tabs start with "[TEST]", and printed forms carry a
