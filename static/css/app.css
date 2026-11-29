@@ -1299,3 +1299,41 @@ html[data-theme="dark"] .theme-icon-moon { display: none; }
 .theme-option { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 500; }
 @media print { .theme-toggle-form { display: none; } }
 .row-error { background: var(--red-100); }  /* Part 1c: was an inline colour on the Data Import preview */
+
+/* --- Activity Scheduler (Phase 3, plan 2026-11-29) ---------------------- */
+.cal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.cal-head h2 { margin: 0 0.4rem; }
+.cal-head .tab-row { margin: 0 0 0 auto; }
+.cal-grid { table-layout: fixed; width: 100%; min-width: 760px; border-collapse: collapse; }
+.cal-grid th { text-align: left; font-size: 0.8rem; color: var(--gray-600); }
+.cal-day { vertical-align: top; height: 6.5rem; border: 1px solid var(--gray-200); padding: 0.25rem; }
+.cal-day.is-other { opacity: 0.55; }
+.cal-day.is-today { box-shadow: inset 0 0 0 2px var(--gold-500); }
+.cal-date { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.15rem; }
+.cal-item { display: block; font-size: 0.78rem; line-height: 1.25; padding: 0.1rem 0.3rem; margin-bottom: 0.15rem;
+  border-radius: 4px; background: var(--navy-100); color: var(--navy-800); text-decoration: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-item:hover { text-decoration: underline; }
+.cal-item.is-trip { background: var(--green-100); color: var(--green-700); }
+.cal-item.is-cancelled { background: transparent; color: var(--gray-600); text-decoration: line-through; }
+.cal-key { display: inline-block; margin-right: 0.4rem; }
+.cal-time { font-weight: 600; }
+.cal-week-day { border-top: 1px solid var(--gray-200); padding: 0.5rem 0; }
+.cal-week-day.is-today h3 { color: var(--navy-800); }
+.cal-week-day h3 { margin: 0 0 0.3rem; font-size: 0.95rem; }
+.cal-week-item { margin: 0 0 0.35rem; }
+.cal-week-item .cal-item { display: inline-block; white-space: normal; }
+.invite-set { border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 0.6rem 0.8rem; }
+.invite-set select[multiple] { width: 100%; }
+.week-sheet-head { display: flex; gap: 0.8rem; align-items: center; margin-bottom: 0.6rem; }
+.week-sheet-head h1 { font-size: 1.15rem; }
+.week-sheet table { width: 100%; border-collapse: collapse; }
+.week-sheet th, .week-sheet td { border: 1px solid var(--gray-200); padding: 0.3rem 0.45rem; vertical-align: top; }
+.this-week-list { margin: 0; padding: 0; list-style: none; }
+.this-week-list li { padding: 0.3rem 0; border-bottom: 1px solid var(--gray-200); }
+.this-week-list li:last-child { border-bottom: 0; }
+@media print {
+  .no-print { display: none !important; }
+  .week-sheet { border: 0; box-shadow: none; padding: 0; }
+  .week-sheet th, .week-sheet td { border-color: #999; }
+}

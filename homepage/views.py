@@ -71,6 +71,8 @@ def home(request):
         ctx["month_leave"] = kpis.on_leave_this_month(ids=ids, with_type=with_type)
         ctx["month_cto"] = kpis.on_cto_this_month(ids=ids)
     ctx.update(_role_cards(acting, scope))
+    from activities.views import this_week  # Phase 3, E5: "This week" box
+    ctx["this_week"] = this_week(acting)
     try:
         from announcements.views import homepage_panel
 

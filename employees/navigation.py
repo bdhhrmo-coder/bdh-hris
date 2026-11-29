@@ -7,7 +7,7 @@ decides whether the person SEES it; every page still checks permission on
 the server - hiding a link is never the security.
 
 Groups (in this order; a group is shown only if the person has an item in it):
-  Home | My Requests | Approvals | Duty Schedule | Performance | Reports | HR Admin
+  Home | My Requests | Approvals | Duty Schedule | Activities | Performance | Reports | HR Admin
 
 Part 1b (owner plan 2026-11-29): the sidebar shows one link per group. Home
 opens the home page; a group with one page opens it; any other group opens
@@ -85,6 +85,12 @@ MENU = [
          "Swaps already approved, by month.", ""),
         ("Gate: Out-on-Pass", "outonpass:gate", "door-open", "oop_gate", "Today's passes at the gate.", ""),
     ]),
+    ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
+        ("Activity Calendar", "activities:calendar", "calendar-days", "all",
+         "Meetings, trainings, programs and approved trips.", ""),
+        ("New Activity", "activities:create", "calendar-clock", "is_hr", "Encode an activity and notify invitees.", ""),
+        ("All Activities", "activities:manage", "list", "is_hr", "Every activity, with search.", ""),
+    ]),
     ("performance", "Performance", "award", "Ratings, results and development plans.", [
         ("My Rating Tasks", "performance:tasks", "clipboard-check", "has_employee", "Forms waiting for you to rate.", ""),
         ("My Performance Results", "performance:my_results", "chart-column", "has_employee",
@@ -127,6 +133,7 @@ MENU = [
         ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr",
          "Monthly cut-off for schedules and swaps.", "Settings"),
         ("Holidays", "employees:holidays", "calendar-days", "is_hr_admin", "The holiday list.", "Settings"),
+        ("Activity Venues", "activities:venues", "map-pin", "is_hr", "Venues for the activity calendar.", "Settings"),
         ("Positions and Exchange Groups", "exchange:positions", "repeat", "is_hr_admin",
          "Which positions may swap duties.", "Settings"),
         ("Exchange of Duty Rules", "exchange:rules", "repeat", "is_hr_admin", "Rest and duty-day limits.", "Settings"),

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Activities — BDH HRMS{% endblock %}
+{% block content %}
+<div class="split-row spread">
+  <h1>Activities</h1>
+  <div class="row-actions">
+    {% if can_print %}<a class="btn btn-secondary" href="{% url 'activities:week_sheet' %}?date={{ day|date:'Y-m-d' }}">Weekly sheet</a>{% endif %}
+    {% if can_encode %}<a class="btn btn-secondary" href="{% url 'activities:manage' %}">All activities</a>
+    <a class="btn" href="{% url 'activities:create' %}">+ New activity</a>{% endif %}
+  </div>
+</div>
+<div class="card cal-head">
+  <a class="btn btn-secondary btn-sm" href="?view={{ view }}&date={{ prev_day|date:'Y-m-d' }}" aria-label="Previous">&larr;</a>
+  <h2 class="mt-0">{{ title }}</h2>
+  <a class="btn btn-secondary btn-sm" href="?view={{ view }}&date={{ next_day|date:'Y-m-d' }}" aria-label="Next">&rarr;</a>
+  <a class="btn btn-secondary btn-sm" href="?view={{ view }}">Today</a>
+  <nav class="tab-row" aria-label="Calendar view">
+    <a class="tab{% if view == 'month' %} is-active{% endif %}" href="?view=month&date={{ day|date:'Y-m-d' }}">Month</a>
+    <a class="tab{% if view == 'week' %} is-active{% endif %}" href="?view=week&date={{ day|date:'Y-m-d' }}">Week</a>
+  </nav>
+</div>
+{% if view == "month" %}
+<div class="card table-scroll">
+  <table class="cal-grid">
+    <thead><tr><th>Mon</th><th>Tue</th><th>Wed</th><th>Thu</th><th>Fri</th><th>Sat</th><th>Sun</th></tr></thead>
+    <tbody>{% for week in weeks %}<tr>{% for d, items in week %}
+      <td class="cal-day{% if d.month != month %} is-other{% endif %}{% if d == today %} is-today{% endif %}">
+        <div class="cal-date">{% if can_encode %}<a href="{% url 'activities:create' %}?date={{ d|date:'Y-m-d' }}" title="New activity on this day">{{ d.day }}</a>{% else %}{{ d.day }}{% endif %}</div>
+        {% for e in items %}<a class="cal-item{% if e.is_trip %} is-trip{% endif %}{% if e.cancelled %} is-cancelled{% endif %}" href="{{ e.url }}">{% if e.start_time and e.start_date == d %}<span class="cal-time">{{ e.start_time|time:"g:i A" }}</span> {% endif %}{{ e.title }}</a>{% endfor %}
+      </td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table>
+</div>
+{% else %}
+<div class="card">
+  {% for d, items in week_days %}
+  <section class="cal-week-day{% if d == today %} is-today{% endif %}">
+    <h3>{{ d|date:"l, M j" }}</h3>
+    {% for e in items %}<p class="cal-week-item"><a class="cal-item{% if e.is_trip %} is-trip{% endif %}{% if e.cancelled %} is-cancelled{% endif %}" href="{{ e.url }}">{{ e.title }}</a>
+      <span class="field-help">{{ e.type_label }}{% if e.start_time %} &middot; {{ e.start_time|time:"g:i A" }}{% if e.end_time %} - {{ e.end_time|time:"g:i A" }}{% endif %}{% else %} &middot; whole day{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.people %} &middot; {{ e.people|join:", " }}{% endif %}{% if e.cancelled %} &middot; <strong>Cancelled</strong>{% endif %}</span></p>
+    {% empty %}<p class="empty-note">Nothing scheduled.</p>{% endfor %}
+  </section>
+  {% endfor %}
+</div>
+{% endif %}
+<p class="field-help"><span class="cal-item cal-key">Activity</span> <span class="cal-item is-trip cal-key">Travel (approved trip, read only)</span> <span class="cal-item is-cancelled cal-key">Cancelled</span></p>
+{% endblock %}

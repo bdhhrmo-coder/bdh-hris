@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Venues — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'activities:manage' %}">&larr; All activities</a></p>
+<h1>Venues</h1>
+<p class="field-help">The short list HR picks from when encoding an activity. Only listed venues are checked for clashes; "Other" typed venues are not. A venue is switched off, never deleted.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Venue</th><th>Order</th><th>In use</th><th></th></tr>
+  {% for v in venues %}<tr><td>{{ v.name }}</td><td>{{ v.sort_order }}</td><td>{% if v.is_active %}Yes{% else %}Switched off{% endif %}</td><td><a href="{% url 'activities:venue_edit' v.pk %}">Change</a></td></tr>
+  {% empty %}<tr><td colspan="4" class="empty-note">No venues yet. Add the first one below.</td></tr>{% endfor %}
+</table></div></div>
+<div class="card form-card"><h2 class="mt-0">Add a venue</h2>
+  <form method="post" novalidate>{% csrf_token %}
+    {% for field in form %}<div class="field-block"><label class="field-title" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for e in field.errors %}<div class="field-error">{{ e }}</div>{% endfor %}</div>{% endfor %}
+    <button type="submit">Add venue</button></form></div>
+{% endblock %}

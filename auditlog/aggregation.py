@@ -160,6 +160,23 @@ def _rows_from_announcement_actions():
     return rows
 
 
+def _rows_from_activities():
+    """Phase 3: Activity Scheduler (encode, edit, move, cancel) and venue list
+    changes. Calendar entries, not about one employee, so no employee filter."""
+    from activities.models import ActivityAction, VenueChange
+
+    rows = []
+    for row in ActivityAction.objects.select_related("activity", "acted_by"):
+        rows.append({"timestamp": row.acted_at, "module": "Activities", "action": row.action,
+                     "detail": f"{row.activity}" + (f" — {row.notes}" if row.notes else ""),
+                     "actor": row.acted_by, "employee_ids": set(), "employee_display": "—"})
+    for c in VenueChange.objects.select_related("venue", "changed_by"):
+        rows.append({"timestamp": c.changed_at, "module": "Activities", "action": f"venue {c.action}",
+                     "detail": f"{c.venue.name}" + (f" — {c.notes}" if c.notes else ""),
+                     "actor": c.changed_by, "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_schedule_events():
     """Batch 5: duty-schedule routing steps, and every cell changed after
     COH approval (approved exchange or HR correction)."""
@@ -379,6 +396,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_request_actions(OfficialRequestAction.objects.all(), "Official Request", "request")
     rows += _rows_from_document_events(UploadedDocumentEvent.objects.all())
     rows += _rows_from_announcement_actions()
+    rows += _rows_from_activities()
     rows += _rows_from_schedule_events()
     rows += _rows_from_exchange_settings()
     rows += _rows_from_holidays_and_history()
@@ -415,6 +433,7 @@ MODULE_CHOICES = [
     "Official Request",
     "Documents",
     "Announcements",
+    "Activities",
     "Duty Schedule",
     "CTO Carry-over",
     "OIC Designation",

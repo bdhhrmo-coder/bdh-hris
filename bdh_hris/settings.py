@@ -80,6 +80,7 @@ INSTALLED_APPS = [
     "datechange",
     "outonpass",
     "performance",
+    "activities",
 ]
 
 # CLAUDE.md §13: RA 10173 personnel-record retention period, in years, for a

@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ a.title }} — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'activities:calendar' %}?date={{ a.start_date|date:'Y-m-d' }}">&larr; Calendar</a>{% if can_encode %} &middot; <a href="{% url 'activities:manage' %}">All activities</a>{% endif %}</p>
+<div class="split-row"><h1>{{ a.title }}</h1>
+  {% if a.is_cancelled %}<span class="badge badge-not-approved">Cancelled</span>{% else %}<span class="badge badge-approved">Scheduled</span>{% endif %}</div>
+{% if a.is_cancelled %}<div class="msg warning"><strong>Cancelled.</strong> {{ a.cancelled_reason }}</div>{% endif %}
+{% if is_invited and not a.is_cancelled %}<div class="msg info">You are invited{% if my_invite %} (<strong>required</strong>){% elif not a.hospital_wide %} (optional){% endif %}.</div>{% endif %}
+<div class="card">
+  <table>
+    <tr><th>Type</th><td>{{ a.get_activity_type_display }}</td></tr>
+    <tr><th>When</th><td>{{ a.when_label }}</td></tr>
+    <tr><th>Venue</th><td>{{ a.venue_label|default:"—" }}</td></tr>
+    <tr><th>Invited</th><td>{% if a.hospital_wide %}<strong>Hospital-wide</strong> (everyone){% if lines %}; {% endif %}{% endif %}
+      {% for ln in lines %}{{ ln.target_label }} ({% if ln.required %}required{% else %}optional{% endif %}){% if not forloop.last %}; {% endif %}{% endfor %}</td></tr>
+    {% if a.series %}<tr><th>Repeats</th><td>{{ a.get_repeat_rule_display }}, until {{ a.repeat_until|date:"M j, Y" }}</td></tr>{% endif %}
+  </table>
+  {% if a.details %}<p style="white-space:pre-line; margin-top:1rem;">{{ a.details }}</p>{% endif %}
+</div>
+{% if venue_clashes %}<div class="msg warning"><strong>Venue also booked:</strong>
+  {% for o in venue_clashes %}<a href="{% url 'activities:detail' o.pk %}">{{ o.title }}</a> ({{ o.when_label }}){% if not forloop.last %}; {% endif %}{% endfor %}. This is a warning only.</div>{% endif %}
+{% if people %}
+<div class="card">
+  <h2 class="mt-0">{% if full_list %}Invitees ({{ invitee_count }}){% elif is_invited and people|length == 1 %}You{% else %}Your staff on this activity{% endif %}</h2>
+  {% if warning_count %}<p class="field-help">{{ warning_count }} with a warning. Warnings show the reason type only and never stop the activity.</p>{% endif %}
+  <div class="table-scroll"><table>
+    <tr><th>Name</th><th>Attendance</th><th>Warning</th></tr>
+    {% for p in people %}<tr><td>{{ p.employee.full_name }}</td><td>{% if p.required %}Required{% else %}Optional{% endif %}</td>
+      <td>{% for w in p.warnings %}<span class="badge badge-pending">{{ w }}</span> {% empty %}—{% endfor %}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% if can_encode %}
+<div class="card">
+  <h2 class="mt-0">Manage</h2>
+  {% if not a.is_cancelled %}
+  <p><a class="btn btn-secondary" href="{% url 'activities:edit' a.pk %}">Change date, time, venue or invitees</a></p>
+  <form method="post" action="{% url 'activities:cancel' a.pk %}" class="form-inline" x-data="{ r: '' }">
+    {% csrf_token %}
+    <label class="field-title" for="id_reason">Cancel this activity</label>
+    <input type="text" name="reason" id="id_reason" maxlength="255" placeholder="Reason (required)" x-model="r" required>
+    {% if series_rest %}<label><input type="checkbox" name="rest_of_series"> Also cancel the {{ series_rest }} later date{{ series_rest|pluralize }} of this repeat</label>{% endif %}
+    <button type="submit" class="btn-secondary" :disabled="!r.trim()">Cancel activity</button>
+    <p class="field-help">Everyone invited is told, with the reason.</p>
+  </form>
+  {% endif %}
+  <h3>History</h3>
+  <div class="table-scroll"><table>
+    <tr><th>When</th><th>Action</th><th>By</th><th>Notes</th></tr>
+    {% for h in history %}<tr><td>{{ h.acted_at|date:"M j, Y g:i A" }}</td><td>{{ h.action|capfirst }}</td><td>{{ h.acted_by.employee|default:h.acted_by|short_name }}</td><td>{{ h.notes|default:"—" }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

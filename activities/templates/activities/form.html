@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% if a %}Change activity{% else %}New activity{% endif %} — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% if a %}{% url 'activities:detail' a.pk %}{% else %}{% url 'activities:calendar' %}{% endif %}">&larr; {% if a %}Back to the activity{% else %}Calendar{% endif %}</a></p>
+<h1>{% if a %}Change this activity{% else %}New activity{% endif %}</h1>
+{% if a and a.series %}<div class="msg info">This date is part of a repeat. Changes here apply to <strong>this date only</strong>.</div>{% endif %}
+<div class="card form-card">
+  <form method="post" novalidate class="form-2col">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="msg error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+    {% for field in form %}{% if field.name|slice:":4" != "req_" and field.name|slice:":4" != "opt_" %}
+      <div class="field-block">
+        {% if field.name == "hospital_wide" %}<label class="field-title">{{ field }} {{ field.label }}</label>
+        {% else %}<label class="field-title" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>{{ field }}{% endif %}
+        {% if field.help_text %}<p class="field-help">{{ field.help_text }}</p>{% endif %}
+        {% for e in field.errors %}<div class="field-error">{{ e }}</div>{% endfor %}
+      </div>
+    {% endif %}{% endfor %}
+    <fieldset class="field-block invite-set">
+      <legend class="field-title">Required to attend</legend>
+      <span class="field-title">Sections</span><div class="choice-columns">{{ form.req_sections }}</div>
+      <span class="field-title">Units</span><div class="choice-columns">{{ form.req_units }}</div>
+      <label class="field-title" for="{{ form.req_people.id_for_label }}">People</label>{{ form.req_people }}
+      <p class="field-help">Hold Ctrl (or Cmd) to pick more than one person.</p>
+    </fieldset>
+    <fieldset class="field-block invite-set">
+      <legend class="field-title">Optional</legend>
+      <span class="field-title">Sections</span><div class="choice-columns">{{ form.opt_sections }}</div>
+      <span class="field-title">Units</span><div class="choice-columns">{{ form.opt_units }}</div>
+      <label class="field-title" for="{{ form.opt_people.id_for_label }}">People</label>{{ form.opt_people }}
+      <p class="field-help">Anyone picked as both Required and Optional counts as Required.</p>
+    </fieldset>
+    <div class="field-block">
+      <p class="field-help">Saving notifies everyone invited in the HRMS. Warnings (leave, duty, another activity, venue) show on the activity page after saving; they never stop you.</p>
+      <button type="submit">{% if a %}Save changes{% else %}Save and notify{% endif %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

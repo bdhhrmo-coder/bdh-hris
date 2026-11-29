@@ -71,6 +71,7 @@ urlpatterns = [
     path("password/change/", login_required(BDHPasswordChangeView.as_view()), name="password_change"),
     path("data-import/", include("dataimport.urls")),
     path("announcements/", include("announcements.urls")),
+    path("activities/", include("activities.urls")),
     path("schedules/", include("schedules.urls")),
     path("out-on-pass/", include("outonpass.urls")),
     path("performance/", include("performance.urls")),

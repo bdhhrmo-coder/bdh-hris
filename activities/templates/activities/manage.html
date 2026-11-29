@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}All activities — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'activities:calendar' %}">&larr; Calendar</a></p>
+<div class="split-row spread"><h1>All activities</h1>
+  <div class="row-actions"><a class="btn btn-secondary" href="{% url 'activities:venues' %}">Venues</a> <a class="btn" href="{% url 'activities:create' %}">+ New activity</a></div></div>
+<form method="get" class="filter-bar card">
+  <label>Search <input type="search" name="q" value="{{ q }}" placeholder="Title or details"></label>
+  <label><input type="checkbox" name="older" value="1" {% if show_old %}checked{% endif %}> Include activities older than a year</label>
+  <button type="submit">Show</button>
+</form>
+{% if not show_old %}<p class="field-help">Activities that ended more than a year ago are hidden here, never deleted.</p>{% endif %}
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>When</th><th>Activity</th><th>Type</th><th>Venue</th><th>Status</th></tr>
+  {% for a in activities %}<tr><td>{{ a.when_label }}</td><td><a href="{% url 'activities:detail' a.pk %}">{{ a.title }}</a>{% if a.hospital_wide %} <span class="badge badge-pending">Hospital-wide</span>{% endif %}</td>
+    <td>{{ a.get_activity_type_display }}</td><td>{{ a.venue_label|default:"—" }}</td>
+    <td>{% if a.is_cancelled %}<span class="badge badge-not-approved">Cancelled</span>{% else %}Scheduled{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="5" class="empty-note">No activities.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

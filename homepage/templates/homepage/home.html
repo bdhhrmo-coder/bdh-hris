@@ -128,6 +128,17 @@ unchanged (CLAUDE.md 8B); homepage/views.py _role_cards() decides which cards sh
 </div>
 {% endif %}
 
+{# Phase 3, E5: activities and approved trips this week (Mon-Sun) the person may see. #}
+<div class="card">
+  <div class="split-row spread"><h2 class="mt-0">This week</h2><a href="{% url 'activities:calendar' %}?view=week">Open the calendar</a></div>
+  {% if this_week %}
+  <ul class="this-week-list">
+    {% for e in this_week %}<li><a href="{{ e.url }}">{{ e.title }}</a>
+      <small class="muted">&middot; {{ e.start_date|date:"D, M j" }}{% if e.end_date != e.start_date %}–{{ e.end_date|date:"D, M j" }}{% endif %}{% if e.start_time %}, {{ e.start_time|time:"g:i A" }}{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.is_trip %} &middot; Travel{% endif %}</small></li>{% endfor %}
+  </ul>
+  {% else %}<p class="kpi-sub">Nothing scheduled for you this week.</p>{% endif %}
+</div>
+
 {# Part 1b: the old "Quick links" card is now the Quick actions row at the top. #}
 <div>
     {% block announcements_panel %}{% if announcements_panel_template %}{% include announcements_panel_template %}{% endif %}{% endblock %}
