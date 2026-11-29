@@ -150,7 +150,8 @@ class PermanentLoginLinkTests(TestCase):
         page = self.client.get("/hris/login/")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Log in")
-        self.assertContains(page, "Version 1.0")  # Batch 9: version under "HRIS"
+        self.assertContains(page, "Est. 2026")  # owner 2026-11-29: replaces "Version 1.0"
+        self.assertNotContains(page, "Version 1.0")
         self.assertContains(page, "images/favicon")  # Batch 11: BDH logo as the browser tab icon
 
     def test_favicon_address_leads_to_the_bdh_icon(self):
