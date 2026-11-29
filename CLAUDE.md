@@ -738,3 +738,20 @@ Plan: `docs/plan-2026-11-29-hrms-ui-refresh-and-admin-modules.md` (branch `plan-
 - **Colours** (`static/css/app.css`): the old hard-coded colours became variables named by role and original colour (`--bg-…`, `--text-…`, `--border-…`) with the same light value, so the light look is unchanged; fixed-role variables `--surface`, `--primary-bg` (top bar, Royal Blue in both), `--btn-bg`, `--btn-bg-hover`, `--on-primary-muted`. All dark values are in the one `@media screen { html[data-theme="dark"] { … } }` block, so **printouts are always light** (PDF forms come from LibreOffice and are unaffected anyway). Charts drawn in Python (`dashboard/*.py` SVGs) keep a light panel in dark mode. The page watermark and home photo overlay are toned down.
 - **Contrast:** body text, muted text, links, headings, status badges, error text and buttons are at least 4.5:1 in dark (tested). When adding a colour, add a variable with a light value in `:root` and a dark value in the dark block.
 - Tests: `accounts/test_theme.py`.
+
+---
+
+## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
+
+Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.
+- **No approval.** HR (HR Processor or HR Administrator) encodes, changes and cancels (`rules.can_encode`); **cancelling needs a reason**. Invitees get an in-app notice when an activity is created, moved (date, time or venue) or cancelled; people taken off are told; people added are told it is new (`services.py`). No email, RSVP or attendance (E1, E2, E5).
+- **Invites (E2):** lines by section, unit or person, each **Required or Optional** (on the line, not the activity; Required wins when both). **Hospital-wide** = everyone sees it and everyone is notified. At least one line or Hospital-wide is required.
+- **Repeats (E1):** weekly or monthly (same date; a month without that date is skipped), up to an end date at most one year ahead. Each date is its own `Activity` with the same `series`, so one date can be moved alone; cancelling can also cancel the later dates of the series.
+- **Venues (E3):** HR keeps the list (Activities -> Venues, HR Admin -> Activity Venues); switched off, never deleted (`VenueChange`). "Other" is typed and never checked for clashes.
+- **Who sees (E4, `rules.visible_qs`):** HR, the AO and the COH see all (view-only reach); a Supervisor sees activities inviting their scope (a section head: the section and its units; a unit head: the unit and its section) or their staff by name; invitees see theirs; Hospital-wide is visible to all.
+- **Warnings (`warnings.py`), worked out when shown, never stored, never a block, category only:** approved leave or approved CTO (pending gives none), a duty shift on a non-draft F50 that overlaps the activity's hours (an overnight shift counts the next morning), another scheduled activity at the same time, and a clash at the same **listed** venue. HR/AO/COH see everyone's; a Supervisor sees their staff's; an invitee sees only their own.
+- **Travel (E6, `feeds.py`):** until the Trips module (Phase 2) exists, approved Official Business (Travel Order) and Local Official Errand (and old Official Time) show read-only as "Travel: <destination>"; a group request is one entry. HR/AO/COH see all trips; a Supervisor sees their staff's (listing only them, Part C); anyone sees their own. Switch the source in `feeds.py` when Phase 2 is built.
+- **Screens:** Activities menu group (Activity Calendar for all; New Activity and All Activities for HR), month and week calendar, detail page, printable **weekly sheet** (HR, AO, COH; BDH header, no form code), Home **"This week"** box (Mon-Sun, what the person may see). All Activities hides activities that ended more than `ARCHIVE_AFTER_DAYS` (365) ago unless asked; **nothing is deleted** (§13).
+- **Audit Log:** module "Activities" (create, edit, move, cancel, venue changes).
+- Not built: the Dashboard card (G3 under review), Google Calendar, Looker reports, import from Sheets.
+- Tests: `activities/tests.py` (made-up data); `employees/test_navigation.py` now expects eight sidebar groups.

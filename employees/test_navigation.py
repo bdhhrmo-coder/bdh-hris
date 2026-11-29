@@ -29,7 +29,8 @@ class MenuTests(TestCase):
 
     def test_employee_sees_only_home_and_my_requests(self):
         menu, _ = self.menu(person("navemp"))
-        self.assertEqual(list(menu), ["Home", "My Requests", "Duty Schedule", "Performance"])  # Part 1b
+        self.assertEqual(list(menu), ["Home", "My Requests", "Duty Schedule", "Activities", "Performance"])  # Part 1b + Phase 3
+        self.assertEqual(menu["Activities"], ["Activity Calendar"])  # one page: opens it directly
         self.assertNotIn("File for a Group", menu["My Requests"])
         self.assertEqual(menu["Duty Schedule"], ["My Schedule"])
 
@@ -38,8 +39,10 @@ class MenuTests(TestCase):
         urls = [i["url"] for g in groups for i in g["items"]]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertNotIn(reverse("notifications:notification_list"), urls)
-        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Performance", "Reports",
-                                      "HR Admin"])  # Part 1b: seven sidebar links
+        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Activities", "Performance",
+                                      "Reports", "HR Admin"])  # Part 1b seven links + Activities (Phase 3)
+        self.assertEqual(menu["Activities"], ["Activity Calendar", "New Activity", "All Activities"])
+        self.assertIn("Activity Venues", menu["HR Admin"])
 
     def test_ictu_sees_only_the_correction_queue(self):
         menu, _ = self.menu(person("navictu", R.ICTU_STAFF))
@@ -146,7 +149,7 @@ class MenuLookTests(TestCase):
         self.login()
         html = self.client.get(reverse("leave:leave_queue")).content.decode()
         nav = html.split("<nav>")[1].split("</nav>")[0]
-        self.assertEqual(nav.count('class="nav-top-link'), 7)
+        self.assertEqual(nav.count('class="nav-top-link'), 8)  # 7 + Activities (Phase 3)
         self.assertEqual(nav.count('aria-current="page"'), 1)
         self.assertIn('data-group="approvals"', nav.split('aria-current="page"')[0].rsplit("<a ", 1)[1])
         self.assertNotIn("nav-sub", html)
