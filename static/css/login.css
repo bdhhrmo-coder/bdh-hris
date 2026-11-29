@@ -57,20 +57,13 @@ body.login-page .guest-main {
   z-index: 1;
 }
 
-/* Desktop: the panel is taller than the banner, so the banner's own top
-   and bottom edges are stretched out to fill the space above and below it
-   (no blurred ghost of the seal, no visible seam). */
+/* Desktop: the panel is taller than the banner. The space above and below
+   it is filled with the banner's own top and bottom edge colours (owner's
+   new banner, 2026-11-29; its busy edges streaked when stretched). Change
+   these two colours if the banner image is replaced. */
 @media (min-width: 1024px) {
-  .login-banner::before,
-  .login-banner::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    filter: blur(6px);
-  }
-  .login-banner::before { inset: -8px 0 50% 0; background: var(--banner) top center / 100% 4000% no-repeat; }
-  .login-banner::after  { inset: 50% 0 -8px 0; background: var(--banner) bottom center / 100% 4000% no-repeat; filter: blur(24px); }
+  .login-banner { background: linear-gradient(#063584 0 50%, #102a61 50% 100%); }
+  .login-banner::before { content: none; }
 }
 
 /* --- Form panel -------------------------------------------------------- */
