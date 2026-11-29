@@ -85,7 +85,7 @@ class LoginLogoutTests(TestCase):
 
     def test_employee_id_with_wrong_password_gets_the_generic_message(self):
         response = self.login(username="E-10", password="nope")
-        self.assertContains(response, "Invalid username or password.")
+        self.assertContains(response, "Invalid Employee ID / username or password.")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_deactivated_account_cannot_log_in_by_employee_id(self):
@@ -103,7 +103,7 @@ class LoginLogoutTests(TestCase):
         unknown = self.login(username="ghost")
         for response in (wrong, unknown):
             self.assertEqual(response.status_code, 200)
-            self.assertContains(response, "Invalid username or password.")
+            self.assertContains(response, "Invalid Employee ID / username or password.")
 
     def test_deactivated_account_cannot_log_in(self):
         User.objects.filter(username="nurse").update(is_active=False)
@@ -150,8 +150,8 @@ class PermanentLoginLinkTests(TestCase):
         page = self.client.get("/hris/login/")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Log in")
-        self.assertContains(page, "Est. 2026")  # owner 2026-11-29: replaces "Version 1.0"
-        self.assertNotContains(page, "Version 1.0")
+        self.assertNotContains(page, "Version 1.0")  # p1-login (owner 2026-11-29, decision 2A): no version or
+        self.assertNotContains(page, "Est. 2026")  # "Est." line; the seal already reads "Est. 2019"
         self.assertContains(page, "images/favicon")  # Batch 11: BDH logo as the browser tab icon
 
     def test_favicon_address_leads_to_the_bdh_icon(self):

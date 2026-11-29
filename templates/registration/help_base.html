@@ -1,0 +1,25 @@
+{% load static %}<!doctype html>
+{# Public help pages linked from the login page (p1-login). Standalone, like the login page. #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if test_system %}[TEST] {% endif %}{% block title %}{% endblock %} - BDH HRMS</title>
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
+  <style>.login-bg { background-image: linear-gradient(var(--overlay), var(--overlay)), url("{% static 'images/login-bg.jpg' %}"); }</style>
+</head>
+<body class="login-page{% if test_system %} is-test-system{% endif %}">
+  {% if test_system %}<div class="test-system-bar" role="status">TEST SYSTEM &mdash; NOT FOR REAL REQUESTS. Records here are not valid.</div>{% endif %}
+  <div class="login-bg" aria-hidden="true"></div>
+  <main class="login-wrap">
+    <div class="login-stage">
+      <div class="login-card help-card">
+        <div class="login-brand"><img src="{% static 'images/bdh-seal-192.png' %}" width="96" height="96" alt="Bataraza District Hospital seal"></div>
+        {% block body %}{% endblock %}
+        <p class="help-back"><a href="{% url 'login' %}">&larr; Back to log in</a></p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
