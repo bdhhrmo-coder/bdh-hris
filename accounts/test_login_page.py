@@ -27,8 +27,10 @@ class LoginPageTests(TestCase):
         html = self.page()
         self.assertIn("<title>Log in - BDH HRMS</title>", html)
         self.assertIn("BATARAZA DISTRICT HOSPITAL", html)
-        self.assertIn("Human Resource Management System (HRMS)", html)
-        self.assertIn(">LOGIN<", html)
+        self.assertIn(">Human Resource Management System<", html)  # shown in capitals by CSS
+        self.assertIn("<span>(HRMS)</span>", html)
+        self.assertIn("Supporting Our People. Enabling Right Care.", html)  # owner decision 3A (v2)
+        self.assertIn("<span>LOGIN</span>", html)
         self.assertIn("Employee ID / Username", html)
         self.assertIn('placeholder="Enter your ID or username"', html)
         self.assertIn('placeholder="Enter your password"', html)
@@ -89,7 +91,7 @@ class LoginPageTests(TestCase):
         self.assertEqual(other.session.get_expiry_age(), 60 * 60 * 24 * 14)
 
     def test_forgot_note_is_the_existing_text(self):
-        self.assertIn("contact your HR Administrator or\n            System Administrator", self.page())
+        self.assertRegex(self.page(), r"contact your HR Administrator or\s+System Administrator to have your password reset")
 
     def test_help_page_opens_without_login_and_shows_the_owner_text(self):
         for name in ("help_it_support", "help_privacy"):
@@ -101,8 +103,8 @@ class LoginPageTests(TestCase):
             self.assertNotContains(r, "Access to records is logged")
             self.assertContains(r, "Supporting Our People. Enabling Right Care.")
         html = self.page()
-        self.assertIn(f'href="{reverse("help_it_support")}">IT Support', html)
-        self.assertIn(f'href="{reverse("help_privacy")}#privacy">Privacy Notice', html)
+        # v2: one footer link, as in the owner's reference image
+        self.assertIn(f'href="{reverse("help_it_support")}">IT Support &amp; Privacy Notice</a>', html)
 
     @override_settings(HELP_CONTACTS={"dpo_name": "", "dpo_email": "", "ictu_email": "", "hr_email": "", "hr_phone": ""})
     def test_blank_contacts_show_to_be_confirmed(self):
@@ -149,5 +151,15 @@ class LoginPageTests(TestCase):
         self.assertLess(path.stat().st_size, 250 * 1024)
         with Image.open(path) as im:
             self.assertEqual(len(im.getexif()), 0)  # no EXIF / GPS
-        seal = Path(settings.BASE_DIR) / "static/images/bdh-seal-192.png"
+        seal = Path(settings.BASE_DIR) / "static/images/bdh-seal-384.png"
         self.assertLess(seal.stat().st_size, 100 * 1024)
+
+    def test_font_is_stored_locally_with_its_licence(self):
+        # Owner decision 1B (v2, 2026-11-29): Montserrat kept in static/fonts, never from the internet.
+        base = Path(settings.BASE_DIR)
+        css = (base / "static/css/login.css").read_text()
+        for u in re.findall(r'url\("([^"]+)"\)', css):
+            self.assertFalse(u.startswith(("http://", "https://", "//")), u)
+            self.assertTrue((base / "static/css" / u).resolve().exists(), u)
+        self.assertTrue((base / "static/fonts/Montserrat-OFL.txt").exists())
+        self.assertNotIn("@import", css)

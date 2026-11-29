@@ -1,9 +1,10 @@
 {% load static %}<!doctype html>
 {% comment %}
-  Login page (p1-login, owner plan of 2026-11-29). A standalone page: it does NOT extend
-  base.html or load app.css, so the light/dark setting (Part 1c) can never change it.
-  Display only - the login itself is accounts.views.BDHLoginView / BDHAuthenticationForm,
-  unchanged. Decoration is CSS and inline SVG, hidden from screen readers, no animation.
+  Login page, v2 (p1-login-v2, owner's reference image and decisions of 2026-11-29: Montserrat
+  stored locally, tagline shown). A standalone page: it does NOT extend base.html or load
+  app.css, so the light/dark setting can never change it. Display only - the login itself is
+  accounts.views.BDHLoginView / BDHAuthenticationForm, unchanged. Every decoration is CSS or
+  inline SVG, hidden from screen readers; nothing loads from the internet.
 {% endcomment %}
 <html lang="en" data-theme="light">{# fixed: the login page never follows the light/dark setting #}
 <head>
@@ -12,112 +13,122 @@
   <title>{% if test_system %}[TEST] {% endif %}Log in - BDH HRMS</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
+  <link rel="preload" href="{% static 'fonts/montserrat-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
-  <style>.login-bg { background-image: linear-gradient(var(--overlay), var(--overlay)), url("{% static 'images/login-bg.jpg' %}"); }</style>
+  <style>.login-bg { background-image: var(--photo-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>
 </head>
 <body class="login-page{% if test_system %} is-test-system{% endif %}">
   {% if test_system %}<div class="test-system-bar" role="status">TEST SYSTEM &mdash; NOT FOR REAL REQUESTS. Records here are not valid.</div>{% endif %}
 
-  <div class="login-bg" aria-hidden="true">
-    <span class="login-dots login-dots-left"></span>
-    <span class="login-dots login-dots-right"></span>
-    <svg class="login-lines" viewBox="0 0 1366 768" preserveAspectRatio="xMidYMid slice" focusable="false">
-      <g fill="none" stroke="rgba(150,190,255,0.22)" stroke-width="1">
-        <polyline points="905,120 945,170 915,205"/>
-        <polyline points="1215,170 1300,250 1250,330 1340,300"/>
-        <polyline points="1255,210 1335,190"/>
-      </g>
-      <g>
-        <circle cx="452" cy="272" r="3.5" fill="rgba(200,225,255,0.85)"/>
-        <circle cx="404" cy="296" r="2" fill="rgba(120,210,255,0.7)"/>
-        <circle cx="470" cy="160" r="1.6" fill="rgba(120,210,255,0.7)"/>
-        <circle cx="978" cy="275" r="3" fill="rgba(120,210,255,0.75)"/>
-        <circle cx="976" cy="348" r="3.5" fill="rgba(255,214,140,0.85)"/>
-        <circle cx="1290" cy="327" r="1.8" fill="rgba(120,210,255,0.7)"/>
-        <circle cx="893" cy="266" r="1.6" fill="rgba(255,200,150,0.7)"/>
-      </g>
-    </svg>
-  </div>
+  {% include "registration/_login_backdrop.html" %}
 
   <main class="login-wrap">
     <div class="login-stage">
-      <span class="login-ring login-ring-blue" aria-hidden="true"></span>
-      <span class="login-ring login-ring-gold" aria-hidden="true"></span>
+      <span class="login-ring" aria-hidden="true"><span class="login-ring-gold"></span></span>
 
       <div class="login-card{% if request.method == "GET" %} entrance{% endif %}"
            x-data="{ showPassword: false, submitting: false, showForgot: false }"
            @pageshow.window="submitting = false; showPassword = false">
-        <div class="login-brand">
-          <img src="{% static 'images/bdh-seal-192.png' %}" width="96" height="96" alt="Bataraza District Hospital seal">
+
+        <header class="card-head">
+          <img class="card-seal" src="{% static 'images/bdh-seal-384.png' %}" width="192" height="192" alt="Bataraza District Hospital seal">
           <h1>BATARAZA DISTRICT HOSPITAL</h1>
-          <p class="login-subtitle">Human Resource Management System (HRMS)</p>
+          <p class="card-system">Human Resource Management System</p>
+          <p class="card-abbr"><span>(HRMS)</span></p>
+          <p class="card-tagline">Supporting Our People. Enabling Right Care.</p>
+          <svg class="card-wave" viewBox="0 0 600 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="waveGold" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#b8892a"/><stop offset="0.3" stop-color="#f4d77c"/>
+                <stop offset="0.5" stop-color="#fff1b8"/><stop offset="0.7" stop-color="#f4d77c"/>
+                <stop offset="1" stop-color="#b8892a"/>
+              </linearGradient>
+            </defs>
+            <rect class="wave-white" x="0" y="0" width="600" height="84"/>
+            <path class="wave-navy" d="M0 0 H600 V8 Q300 84 0 8 Z"/>
+            <path fill="url(#waveGold)" d="M0 7 Q300 82 600 7 L600 17 Q300 118 0 17 Z"/>
+          </svg>
+        </header>
+
+        <div class="card-body">
           <p class="login-divider"><span>LOGIN</span></p>
-        </div>
 
-        {% if messages or form.non_field_errors %}
-        <div class="login-errors" aria-live="polite">
-          {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</p>{% endfor %}
-          {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert">{{ error }}</p>{% endfor %}
-        </div>
-        {% endif %}
-
-        <form method="post" action="{% url 'login' %}" @submit="submitting = true" novalidate>
-          {% csrf_token %}
-          <input type="hidden" name="next" value="{{ next }}">
-
-          <div class="login-field">
-            <label for="id_username">Employee ID / Username</label>
-            <input type="text" name="username" id="id_username" class="login-input"
-                   placeholder="Enter your ID or username" autocomplete="username" autocapitalize="none"
-                   spellcheck="false" autofocus required value="{{ form.username.value|default:'' }}">
+          {% if messages or form.non_field_errors %}
+          <div class="login-errors" aria-live="polite">
+            {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</p>{% endfor %}
+            {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert">{{ error }}</p>{% endfor %}
           </div>
+          {% endif %}
 
-          <div class="login-field">
-            <label for="id_password">Password</label>
-            <div class="password-wrap">
-              {# Always rendered empty: after a failed login the password is never sent back. #}
-              <input type="password" name="password" id="id_password" class="login-input"
-                     placeholder="Enter your password" autocomplete="current-password" required
-                     :type="showPassword ? 'text' : 'password'">
-              {# Eye = hidden (click to show); eye with a slash = visible (click to hide). Browser only. #}
-              <button type="button" class="password-toggle" @click="showPassword = !showPassword"
-                      aria-controls="id_password" aria-pressed="false" :aria-pressed="showPassword.toString()"
-                      aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                      title="Show password" :title="showPassword ? 'Hide password' : 'Show password'">
-                <svg x-show="!showPassword" class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                </svg>
-                <svg x-show="showPassword" x-cloak class="eye-icon" viewBox="0 0 24 24" width="20" height="20" fill="none"
-                     stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                  <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                  <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
-                </svg>
-              </button>
+          <form method="post" action="{% url 'login' %}" @submit="submitting = true" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+
+            <div class="login-field">
+              <label for="id_username">
+                <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21.5c0-5 4-8 9-8s9 3 9 8z"/></svg>
+                Employee ID / Username
+              </label>
+              <input type="text" name="username" id="id_username" class="login-input"
+                     placeholder="Enter your ID or username" autocomplete="username" autocapitalize="none"
+                     spellcheck="false" autofocus required value="{{ form.username.value|default:'' }}">
             </div>
-          </div>
 
-          <div class="login-row">
-            <label class="remember-me" for="id_remember_me">
-              <input type="checkbox" name="remember_me" id="id_remember_me"> Remember me
-            </label>
-            <button type="button" class="forgot-link" @click="showForgot = !showForgot"
-                    aria-controls="forgot-note" aria-expanded="false" :aria-expanded="showForgot.toString()">Forgot password?</button>
-          </div>
-          <p class="forgot-note" id="forgot-note" x-cloak x-show="showForgot">
-            Password resets aren't self-service yet. Please contact your HR Administrator or
-            System Administrator to have your password reset.
+            <div class="login-field">
+              <label for="id_password">
+                <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h-2.4V7.5a2.6 2.6 0 0 0-5.2 0V10z"/><rect x="4" y="10" width="16" height="12" rx="2.2"/></svg>
+                Password
+              </label>
+              <div class="password-wrap">
+                {# Always rendered empty: after a failed login the password is never sent back. #}
+                <input type="password" name="password" id="id_password" class="login-input"
+                       placeholder="Enter your password" autocomplete="current-password" required
+                       :type="showPassword ? 'text' : 'password'">
+                {# Eye with a slash = hidden (click to show); open eye = visible (click to hide). Browser only. #}
+                <button type="button" class="password-toggle" @click="showPassword = !showPassword"
+                        aria-controls="id_password" aria-pressed="false" :aria-pressed="showPassword.toString()"
+                        aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                        title="Show password" :title="showPassword ? 'Hide password' : 'Show password'">
+                  <svg x-show="!showPassword" class="eye-icon" viewBox="0 0 24 24" width="24" height="24" fill="none"
+                       stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                  </svg>
+                  <svg x-show="showPassword" x-cloak class="eye-icon" viewBox="0 0 24 24" width="24" height="24" fill="none"
+                       stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="login-row">
+              <label class="remember-me" for="id_remember_me">
+                <input type="checkbox" name="remember_me" id="id_remember_me"> Remember me
+              </label>
+              <button type="button" class="forgot-link" @click="showForgot = !showForgot"
+                      aria-controls="forgot-note" aria-expanded="false" :aria-expanded="showForgot.toString()">Forgot password?</button>
+            </div>
+            <p class="forgot-note" id="forgot-note" x-cloak x-show="showForgot">
+              Password resets aren't self-service yet. Please contact your HR Administrator or
+              System Administrator to have your password reset.
+            </p>
+
+            <button type="submit" class="login-submit" :disabled="submitting">
+              <svg class="submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>
+              </svg>
+              <span x-show="!submitting">Log In</span>
+              <span x-show="submitting" x-cloak>Logging in&hellip;</span>
+            </button>
+          </form>
+
+          <p class="login-footer">
+            <span>Barangay Marangas, Bataraza, Palawan</span><span class="footer-sep" aria-hidden="true">|</span><a href="{% url 'help_it_support' %}">IT Support &amp; Privacy Notice</a>
           </p>
-
-          <button type="submit" class="login-submit" :disabled="submitting">
-            <span x-show="!submitting">Log In</span>
-            <span x-show="submitting" x-cloak>Logging in&hellip;</span>
-          </button>
-        </form>
-
-        <p class="login-footer">Barangay Marangas, Bataraza, Palawan |
-          <a href="{% url 'help_it_support' %}">IT Support</a> &amp; <a href="{% url 'help_privacy' %}#privacy">Privacy Notice</a></p>
+        </div>
       </div>
     </div>
   </main>
