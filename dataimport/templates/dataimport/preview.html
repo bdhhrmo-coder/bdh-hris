@@ -21,7 +21,7 @@
 <table>
   <tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Action</th><th>{% if kind == "employees" %}What changes{% else %}Balance now &rarr; leave card{% endif %}</th><th>Problems</th></tr>
   {% for p in plans %}
-  <tr{% if p.errors %} style="background:#fdecea;"{% endif %}>
+  <tr{% if p.errors %} class="row-error"{% endif %}>
     <td>{{ p.row }}</td>
     <td>{{ p.employee_id }}</td>
     <td>{{ p.name }}</td>

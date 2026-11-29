@@ -24,6 +24,7 @@ from django.views.generic import RedirectView
 from accounts import oic, oic_hr
 from accounts.views import BDHLoginView, BDHPasswordChangeView, home
 from employees.menu_views import menu_group
+from accounts.theme import set_theme
 
 def favicon(request):
     """Batch 11: browsers also ask for /favicon.ico directly. The icon's address is
@@ -45,6 +46,7 @@ urlpatterns = [
     path("hris/login/", BDHLoginView.as_view(), name="login"),
     path("hris/home/", include("homepage.urls")),
     path("hris/menu/<slug:key>/", menu_group, name="menu_group"),  # Part 1b card pages
+    path("hris/theme/", set_theme, name="set_theme"),  # Part 1c light / dark mode
     path("login/", RedirectView.as_view(pattern_name="login", permanent=False, query_string=True)),
     path("admin/", admin.site.urls),
     # Batch 11: browsers also ask for /favicon.ico directly; send them to the BDH logo icon.

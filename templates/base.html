@@ -1,7 +1,9 @@
 {% load static ui %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="{{ ui_theme|default:'light' }}">
 <head>
+  {# Part 1c: "Same as my device" follows the computer's light/dark setting. #}
+  <script>(function (d) { if (d.dataset.theme === "device") d.dataset.theme = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; })(document.documentElement);</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>document.documentElement.classList.add("js");</script>
@@ -53,6 +55,15 @@
           <span class="bell-count" x-show="$store.notif.count" x-text="$store.notif.label"
                 {% if not unread_notification_count %}style="display:none"{% endif %}>{{ unread_notification_label }}</span>
         </a>
+        {# Part 1c: quick light / dark switch; the full choice (incl. "Same as my device") is on My Profile. #}
+        <form method="post" action="{% url 'set_theme' %}" class="theme-toggle-form">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <input type="hidden" name="theme" value="{% if ui_theme == 'dark' %}light{% else %}dark{% endif %}"
+                 x-data x-init="$el.value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">
+          <button type="submit" class="theme-toggle" title="Switch light / dark mode" aria-label="Switch light / dark mode">
+            {% icon "moon" "theme-icon-moon" %}{% icon "sun" "theme-icon-sun" %}
+          </button>
+        </form>
         <div class="user-chip">
           {% if user.employee %}{% avatar user.employee "sm" %}{% endif %}
           <span class="user-name">{{ header_greeting }}, {% if user.employee %}{{ user.employee.first_name }}{% else %}{{ user.username }}{% endif %}

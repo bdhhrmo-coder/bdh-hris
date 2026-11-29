@@ -151,3 +151,17 @@ class RoleAssignment(models.Model):
             )
         if self.is_oic and not self.delegated_by_id:
             raise ValidationError("An OIC assignment must record who delegated it.")
+
+
+class UserPreference(models.Model):
+    """Per-user display choices (Part 1c, owner plan 2026-11-29). Display only;
+    nothing else reads it."""
+
+    LIGHT, DARK, DEVICE = "light", "dark", "device"
+    THEMES = [(LIGHT, "Light"), (DARK, "Dark"), (DEVICE, "Same as my device")]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ui_preference")
+    theme = models.CharField(max_length=10, choices=THEMES, default=LIGHT)
+
+    def __str__(self):
+        return f"{self.user}: {self.get_theme_display()}"

@@ -3,6 +3,20 @@
 {% block title %}Update my profile — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Update my profile</h1>
+<div class="card">
+  <h2 class="mt-0">Display</h2>
+  <form method="post" action="{% url 'set_theme' %}" class="theme-choice">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <fieldset>
+      <legend class="sr-only">Light or dark mode</legend>
+      {% for value, label in ui_theme_choices %}
+      <label class="theme-option"><input type="radio" name="theme" value="{{ value }}"{% if ui_theme == value %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn-sm">Save display</button>
+  </form>
+  <p class="muted mb-0">Printed forms are always in light colours.</p>
+</div>
 <div class="card photo-card">
   {% avatar request.user.employee "lg" %}
   <div>
