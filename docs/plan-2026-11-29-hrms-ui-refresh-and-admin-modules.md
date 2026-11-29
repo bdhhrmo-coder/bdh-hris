@@ -56,7 +56,15 @@ The rename always ships.
 - **B4.** The HRMS records only. Forms are printed when required or asked for.
 - **B5.** Trip route: Requested → Noted (Supervisor) → Approved (AO). The AO's own trip goes to the COH (Option A).
 - **B6.** IT job orders go to **ICTU** (Option A).
-- **B7.** Two clocks: an ARTA clock (3 working days, from filing to acted on) and a work clock (priority target). The owner is to confirm this reading of RA 11032 with ARTA compliance.
+- **B7.** Two clocks: an ARTA clock (3 working days, from filing to acted on) and a work clock (priority target). **Reading confirmed against RA 11032 (owner, Nov 29):**
+  - Sec. 9(b): simple transactions within **3 working days** (complex 7, highly technical 20), counted **from receipt of the complete request**.
+  - Sec. 4: "action" means the written **approval or disapproval**. So the ARTA clock stops at the AO's approve, return or reject, not when the work is finished. The work clock covers the rest.
+  - Sec. 9(b): an extension is allowed **once**, for the same number of days, with a written reason and a release date. The HRMS records it as "Extended" with a reason; the AO may extend once.
+  - Sec. 9(b): no request is returned without action. A return already needs a remark (existing rule).
+  - Force majeure or calamity suspends the clock. HR may mark a job "Clock suspended (force majeure)" with a reason.
+  - **Not built:** Sec. 10 "deemed approved" (automatic approval). It is meant for client applications, and an internal job order should never approve itself.
+  - The Act does not define working days. The HRMS uses Mon–Fri minus the holiday table. *To be confirmed against the IRR.*
+  - **Sparring point:** RA 11032 governs services to applicants and requesting parties. A job order between BDH offices is internal, so applying the 3-day standard is BDH's own choice, not an ARTA requirement. Present it that way in the Citizen's Charter and the report.
 - **B8.** Drivers' vehicle schedule: the existing F50 duty schedule, using vehicle shift codes (for example SV 8-5, AMB 7A-7P). The GSU supervisor prepares it (Option A).
 
 ### Job Order
@@ -69,7 +77,7 @@ The rename always ships.
   - **Cancelled** is by the filer, before work starts.
   - **Reopen** within 7 days of close.
 - **C4.** Confirmation is mandatory. Reminders go out on working days 2 and 5. The office head (or OIC) may confirm instead. A job order never closes by itself.
-- **C5.** Any job may go On hold (waiting for parts), with a reason. Only Medical Equipment Repair pauses the clock. The Requisition Slip (01F32) number is typed as text; there is no link to it.
+- **C5.** Any job may go On hold (waiting for parts), with a reason. **Every job's work clock pauses while it is On hold and restarts when work continues** (owner update Nov 29; replaces "only Medical Equipment Repair pauses"). The Requisition Slip (01F32) number is typed as text; there is no link to it.
 - **C6.** The record holds the work done and the materials used (free text), plus the **on-hold history**: start, end, reason and days held. No labour hours and no cost.
 - **C7.** Emergency path: file in the HRMS, then phone the technician on duty, who starts at once. The AO approves afterwards and the office head endorses within 1 working day. If the HRMS is down, the call comes first and the job order is filed after, with the actual call time (Option A). Low, Medium and High jobs do not start before approval.
 - **C7a.** Once work has started on an Emergency job, the AO cannot reject it. The AO may lower the priority with a reason, and the report counts these as "Emergency, reclassified" (Option A).
@@ -106,7 +114,7 @@ The rename always ships.
 - **D2.** The Trip (Travel Authorization 01F59 Rev 1, with or without a Vehicle Request) replaces **Local Official Errand**. Official Business (Travel Order) stays as it is and gains a "Needs a service vehicle" tick that creates the Vehicle Request (Option A).
 - **D3.** A trip never changes attendance or the duty schedule.
 - **D4.** A vehicle may leave on the AO's approval before the Governor approves (current practice, Option B). The trip page shows "Travelled before Governor's approval" until HR records the decision.
-- **D5.** Service vehicle steps: Filed → Noted (Supervisor) → Approved (AO; the COH for the AO's own) → Assigned (Dispatcher) → Acknowledged (driver) → Completed. A double-booking override is allowed for the AO or the dispatcher only, with a reason.
+- **D5.** Service vehicle steps: Filed → Noted (Supervisor) → Approved (AO; the COH for the AO's own) → Assigned (Dispatcher) → Completed. **No driver acknowledgement step** (owner update Nov 29). The dispatcher or the driver records the trip's return: times, odometer, fuel and incident. A double-booking override is allowed for the AO or the dispatcher only, with a reason.
 - **D6.** No convoys: one vehicle per Vehicle Request. Two vehicles means two slips linked to the same Travel Authorization.
 - **D7.**
   - The requestor may cancel until the vehicle is dispatched.
@@ -138,7 +146,7 @@ The rename always ships.
 
 ### Per Diem and Liquidation
 - **F1.** HR Processors and HR Administrators enter it. The HRMS stops one person from both assigning a trip's vehicle and entering its money.
-- **F2.** A plain tracker: "Release reference no." and "Liquidation reference no." No document names and no special format.
+- **F2.** A plain tracker: "Release reference no." and "Liquidation reference no.", plus a **Description / details** field (free text; owner update Nov 29). No document names and no special format.
 - **F3.** No Accounting access. HR exports a monthly list.
 - **F4.** No "unliquidated advance" rule in the module.
 - **F5.** Reminder 5 days before the due date. When overdue: an in-app notice to the filer and their supervisor, plus one minimal email to the filer. HR and the AO get an overdue list.
@@ -152,7 +160,7 @@ The rename always ships.
   - Per diem = HR roles.
 - **G2.** Offices:
   - OCH and ADM = Office of the COH / AO, with no new section.
-  - **Dental becomes its own section, separate from HR.** The HR Administrator adds it on the Sections page; no code change.
+  - **Dental becomes its own section, separate from HR.** The HR Administrator adds it on the Sections page; no code change. **Dental has no section head: its requests go up to the AO** (owner, Nov 29). This is the existing next-level-up rule (section with no Supervisor → AO), so no special code.
   - Short codes are kept on Section.code: HRM, NUR, MED, LAB, RAD, PHA, HIM, MSS, AFU, NUT, GSU, PSS, DEN. SEC maps to GSU.
 - **G3.** One card per module on the existing management Dashboard. *The management one-stop view is still under review.*
 - **G4. Pilots:**
@@ -250,9 +258,9 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
 | Technician notes required for High/Emergency only | KEEP | — |
 | Priorities and targets (hours and days), escalate at target | KEEP | One notice per job (C10) |
 | Service target days list | KEEP | HR-editable table |
-| Medical Equipment Repair: On Hold pauses the clock | KEEP | Any job may hold with a reason; only this type pauses |
+| Medical Equipment Repair: On Hold pauses the clock | **MODIFY** | Every job on hold pauses its work clock until work continues (C5) |
 | Holidays excluded | KEEP | Existing holiday table |
-| 01F47 Rev 2 *with vehicle and driver fields* | **MODIFY** | Vehicle fields move to the new Vehicle Request slip (see open item 7) |
+| 01F47 Rev 2 *with vehicle and driver fields* | **MODIFY** | Vehicle and driver fields removed from 01F47 Rev 2; they live on the Vehicle Request slip (decided Nov 29, Option A) |
 | Travel request and vehicle use as ONE trip record | **MODIFY** | One filing may produce two forms (Travel Authorization + Vehicle Request); either can stand alone |
 | Trip goes straight to the COH, no endorsement | **MODIFY** | Supervisor notes → AO approves (B5); ambulance: AO notes |
 | Travel Order number typed by hand, reminder after 5 days | KEEP | — |
@@ -260,11 +268,11 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
 | Double-booking override by AO or (GSU) dispatcher | KEEP / MODIFY | AO or the HR dispatcher, with a reason |
 | Ambulance patient transfer excluded | **MODIFY** | Included as medical transport, no patient data, AO notes (D1) |
 | Transport types + Air; expense types + Accommodation | KEEP | Ticks on the Travel Authorization |
-| References JO / TR / VR / DR, 4 digits, yearly reset | MODIFY | JO, TR, VR kept. **DR dropped**, since dispatch is part of VR (open item 8) |
+| References JO / TR / VR / DR, 4 digits, yearly reset | MODIFY | JO, TR, VR kept. **DR dropped**, since dispatch is part of VR (decided Nov 29, Option A) |
 | One Date_Approved, not one per signatory | MODIFY | Every step stays in the action log (audit, Part A names); screens show one "Date approved" |
 | Responsibility Center 30-00-05-4421BH | KEEP | Already in Travel Order settings |
 | Archive after 365 days | MODIFY | Hidden from default lists, never deleted (deletion needs the owner's RA 10173 go-ahead, CLAUDE.md §13) |
-| Display: proper case; YYYY-MM-DD; printed names FIRST MI LAST in capitals | MODIFY | Printed names as stated. Screen dates follow the HRMS's current style (open item 9) |
+| Display: proper case; YYYY-MM-DD; printed names FIRST MI LAST in capitals | MODIFY | Printed names as stated. Screen dates keep the HRMS's current style, e.g. "Nov 20, 2026", in the new modules too (decided Nov 29, Option A) |
 | Activity types: Meeting, Travel, Training, In-House Program, Other | KEEP | — |
 | Calendar only; no duplication with Trips/L&D | KEEP | Trips feed the calendar (E6) |
 | HR staff encode activities | KEEP | — |
@@ -284,7 +292,7 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
 - `Section.code` filled in by HR, plus a display-label setting.
 
 **Phase 1: Job Order** (app `joborders`)
-- `ServiceType`: category (Installation / Repair / Maintenance / IT), name, target_days, same_day, pauses_on_hold, sensitive, receiving office (GSU or ICTU). HR-editable.
+- `ServiceType`: category (Installation / Repair / Maintenance / IT), name, target_days, same_day, sensitive, receiving office (GSU or ICTU). HR-editable.
 - `PriorityTarget`: priority, response_hours, completion_hours or completion_days. HR-editable.
 - `JobOrder` fields:
   - reference (JO-YYYY-0001), filer, requesting section/unit, service_type, priority, description, location;
@@ -292,7 +300,8 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
   - status and timestamps: filed, endorsed, approved, acknowledged, started, done, confirmed, closed;
   - technician, work_done, materials (text), requisition_no (text);
   - reclassified flag, call_received_at (Emergency);
-  - ARTA due date, response due date, completion due date.
+  - ARTA due date, response due date, completion due date;
+  - extended (once, with reason and new date); clock_suspended (force majeure, with reason).
 - `JobOrderHold`: job, started, ended, reason.
 - `JobOrderAction`: the same pattern as other action logs, including acting_capacity (Part A).
 - **Statuses:** FILED, ENDORSED, APPROVED, ACKNOWLEDGED, IN_PROGRESS, ON_HOLD, DONE, CONFIRMED, CLOSED, RETURNED, REJECTED, CANCELLED.
@@ -307,7 +316,7 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
   - trip (optional), no_traveller_reason, vehicle_kind, nursing_unit, ambulance_purpose, request_received_at;
   - pickup, destination, passengers count/names, purpose, status;
   - vehicle, driver, assigned_by, override_reason, not_available_handling;
-  - actual_out, actual_back, odometer_out, odometer_in, fuel (*to be confirmed*);
+  - actual_out, actual_back, odometer_out, odometer_in, fuel_litres and fuel_reference (text, e.g. fuel slip no.; included per owner Nov 29);
   - incident (None / Crash / Other), incident_text, incident_ref.
 - **Official Business:** gains `needs_vehicle`, which creates a VehicleRequest.
 - **Statuses:** Service vehicle FILED, NOTED, APPROVED, ASSIGNED, ACKNOWLEDGED, COMPLETED, RETURNED, REJECTED, CANCELLED. Ambulance FILED, ASSIGNED, COMPLETED, NOTED_BY_AO.
@@ -320,7 +329,7 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
 - Warnings are computed when needed, never stored: approved leave or CTO, duty on the F50, another activity, venue clash.
 
 **Phase 4: Per Diem** (in `trips`)
-- `PerDiemRecord` fields: trip (TR or Official Business), amount, released_on, release_ref, returned_on, due_on (+30 days), liquidated_on, liquidation_ref, remarks, entered_by.
+- `PerDiemRecord` fields: trip (TR or Official Business), amount, released_on, release_ref, returned_on, due_on (+30 days), liquidated_on, liquidation_ref, description (details), remarks, entered_by.
 - Amounts are visible only to the filer, the HR roles, the AO and the COH.
 
 ---
@@ -333,7 +342,7 @@ Rule: Part 1 never starts before step 2. Otherwise every pending branch conflict
 | Endorse / note | Office head or OIC (Emergency: after) | Supervisor (notes) | — | — | — |
 | Approve | AO (COH for the AO's own; OIC) | AO (COH for the AO's own) | AO **notes** after | — | — |
 | Assign | GSU head (technician) / any ICTU staff | Dispatcher (vehicle, driver) | Dispatcher / driver on duty | — | — |
-| Do / acknowledge | Technician | Driver | Driver | — | — |
+| Do the work / drive | Technician | Driver (no acknowledgement step) | Driver | — | — |
 | Confirm / close | Requester (or office head) | Driver / dispatcher records the return | Same | — | — |
 | Change priority | GSU head / ICTU / AO, with a reason | — | — | — | — |
 | Override double-booking | — | AO or Dispatcher, with a reason | AO or Dispatcher, with a reason | — | — |
@@ -354,7 +363,7 @@ No self-approval at any step (existing rule). The section/unit visibility rule (
 - Return: back to the filer, who edits and resubmits from the start. Reject: final. Cancel: by the filer, before work starts. Reopen: within 7 days of close.
 
 **Service vehicle**
-- Filed (with or without a Travel Authorization) → Noted (Supervisor) → Approved (AO) → Assigned (Dispatcher: a vehicle in service, a driver on an SV code that day) → Acknowledged (driver) → Completed (actual times, odometer, incident).
+- Filed (with or without a Travel Authorization) → Noted (Supervisor) → Approved (AO) → Assigned (Dispatcher: a vehicle in service, a driver on an SV code that day) → Completed (dispatcher or driver records actual times, odometer, fuel, incident).
 
 **Ambulance**
 - Filed by a Nursing unit (or phoned first, filed right after) → Assigned (dispatcher or the ambulance driver on duty) → Completed → Noted (AO).
@@ -395,7 +404,7 @@ Links in emails open only inside the hospital network.
 
 - **01F47 Rev 2 (Job Order).** *Current form file not yet received.* The owner is to attach it, and the layout will be kept.
 - **01F59 Rev 1 (Travel Authorization).** Proposed draft issued Nov 29; two copies per A4 page, in the F59 style.
-- **Vehicle Request and Dispatch Slip.** New form; code to be assigned. Proposed draft issued Nov 29; one per A4 page, with the ambulance, odometer and incident parts. Fuel is *to be confirmed*.
+- **Vehicle Request and Dispatch Slip.** New form; code to be assigned. Proposed draft issued Nov 29; one per A4 page, with the ambulance, odometer and incident parts. Fuel line included (owner, Nov 29).
 - Printing happens only when required or asked (B4). The digital stamps follow the existing printouts.
 
 ---
@@ -439,7 +448,8 @@ Links in emails open only inside the hospital network.
 - Office staff file; the office head endorses; the AO approves; the GSU head assigns; the technician completes; the requester confirms.
 - A section head's own job order goes to the AO.
 - Emergency: the technician is notified at once, work starts before approval, and the AO cannot reject it afterwards (reclassify only).
-- On hold needs a reason. Only Medical Equipment Repair pauses the clock.
+- On hold needs a reason. Every job's work clock pauses while on hold and restarts when work continues; the days held are excluded from the on-time rate.
+- The ARTA clock stops at approve / return / reject. One extension only, with a reason. A force-majeure suspension needs a reason. No request ever approves itself.
 - Confirmation reminders go out on days 2 and 5; the office head can confirm; the job never closes by itself.
 - Reopen within 7 days, and not after.
 - The duplicate warning shows a reference only to people allowed to open it.
@@ -458,7 +468,9 @@ Links in emails open only inside the hospital network.
 - Cancel before dispatch; a change after approval goes back to the AO.
 - An Official Business tick creates a Vehicle Request.
 - "Travelled before Governor's approval" is shown.
-- Odometer is required.
+- No driver acknowledgement step; the dispatcher or the driver can record the return.
+- Odometer is required; fuel litres and reference are recorded.
+- A Dental request goes from the filer straight to the AO.
 - An incident notifies the AO and GSU head.
 - No OT or CTO is created.
 - Report measures: turnaround, utilization, uptime, incidents per 100 trips and per 10,000 km.
@@ -474,6 +486,7 @@ Links in emails open only inside the hospital network.
 **Phase 4: Per Diem**
 - Only HR roles enter. The trip's dispatcher cannot enter its money.
 - The due date is +30 days.
+- Description / details is saved and shown in the tracker and the export.
 - The reminder at -5 days and the overdue notices fire.
 - Amounts are hidden from the supervisor and others outside the list.
 - The export works.
@@ -484,20 +497,15 @@ Links in emails open only inside the hospital network.
 
 1. **D8.** Trips never create OT or CTO, including late, overnight and long trips (under review).
 2. **G3.** The management one-stop dashboard (under review).
-3. **B7.** Confirm the ARTA reading (3 working days = acted on, not completed) with ARTA compliance.
-4. **Fuel field** on the Vehicle Request slip: keep it only if COA or the Province requires it.
-5. **PICTO email details** (§9).
-6. **Dental section:** who heads it (a Supervisor line). Otherwise Dental requests go up to the AO.
-7. **DECISION NEEDED: vehicle fields on the Job Order (01F47 Rev 2).** The carried-over plan put vehicle and driver fields on the Job Order. With the new Vehicle Request slip, they would be filed twice.
-   - OPTION A: Remove them from 01F47 Rev 2.
-   - OPTION B: Keep them.
-   - RECOMMENDED: **A**.
-8. **DECISION NEEDED: the "DR" reference prefix.**
-   - OPTION A: Drop it, since dispatch is part of VR.
-   - OPTION B: Keep DR for the dispatch step.
-   - RECOMMENDED: **A**.
-9. **DECISION NEEDED: date format on screen.** The Sheets standard was YYYY-MM-DD; the HRMS shows "Nov 20, 2026".
-   - OPTION A: Keep the HRMS style everywhere, new modules included.
-   - OPTION B: Switch the whole HRMS to YYYY-MM-DD.
-   - RECOMMENDED: **A**. One style across the system, and no change for trained users.
-10. **Form codes and effective dates** for the Vehicle Request slip and 01F59 Rev 1. The **current 01F47 file** is needed for Rev 2.
+3. **Working days under RA 11032:** the Act does not define them. The HRMS uses Mon–Fri minus the holiday table. *To be confirmed against the IRR.*
+4. **PICTO email details** (§9).
+5. **Form codes and effective dates** for the Vehicle Request slip and 01F59 Rev 1, plus the **current 01F47 file** for Rev 2. *Left for now; the owner will give the codes once the coding is final.*
+
+### Settled on Nov 29 (owner update)
+- B7: ARTA reading confirmed against RA 11032 (see B7 above).
+- Fuel: included on the Vehicle Request (litres and reference).
+- Dental: no section head; requests go up to the AO.
+- Vehicle and driver fields removed from 01F47 Rev 2 (Option A).
+- "DR" prefix dropped (Option A).
+- Screen dates keep the HRMS style (Option A).
+- C5: every job on hold pauses its work clock. D5: no driver acknowledgement. F2: a description / details field added.
