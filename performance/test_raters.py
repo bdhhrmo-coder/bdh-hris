@@ -102,10 +102,10 @@ class TrackAndPeriodTests(Base):
                          start_date=TODAY - timedelta(days=1), end_date=TODAY + timedelta(days=5))
         self.assertEqual(rules.track_for(oic, TODAY), P.RANK)  # OIC lines never count
 
-    def test_regular_track_waits_for_the_setting(self):
+    def test_regular_track_follows_the_setting(self):
+        self.assertTrue(rules.in_scope(self.erh, TODAY))  # switched on by migration 0005 (owner, 2026-12-01)
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
         self.assertFalse(rules.in_scope(self.erh, TODAY))
-        PMSetting.objects.create(key="regular_track_enabled", value="1", effective_from=TODAY, approval_ref="CSC FO")
-        self.assertTrue(rules.in_scope(self.erh, TODAY))
 
     def test_cosp_plan_first_and_later_contract(self):
         new = person("pmnew", section=self.nursing, unit=self.er, hired=date(2027, 1, 1))
@@ -125,6 +125,7 @@ class TrackAndPeriodTests(Base):
         self.assertTrue(P.objects.filter(employee=new, status=P.PLANNED).exists())
 
     def test_open_window_creates_periods_for_eligible_only(self):
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
         new = person("pmfirst", section=self.nursing, unit=self.er, hired=TODAY - timedelta(days=200))
         CospContractPeriod.objects.create(employee=new, start_date=TODAY - timedelta(days=200),
                                           end_date=TODAY + timedelta(days=200), entered_by=self.hra.user)
@@ -147,6 +148,7 @@ class TrackAndPeriodTests(Base):
         semester whose midpoint has already passed."""
         self.window.status = RatingWindow.CLOSED
         self.window.save()
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
         PMSetting.objects.create(key="regular_track_enabled", value="1", effective_from=TODAY, approval_ref="TEST ONLY")
         w = rules.create_window(self.hra, self.hra.user, "2097-S2", TODAY, TODAY + timedelta(days=20))
         w.start_date, w.end_date = TODAY - timedelta(days=170), TODAY + timedelta(days=10)  # midpoint long past
