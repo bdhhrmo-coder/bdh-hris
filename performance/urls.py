@@ -8,6 +8,7 @@ urlpatterns = [
     path("setup/", views.setup, name="setup"),
     path("periods/", views.periods, name="periods"),
     path("periods/<int:pk>/", views.period_detail, name="period"),
+    path("periods/all/<str:what>/", views.periods_bulk, name="periods_bulk"),
     path("tasks/", views.tasks, name="tasks"),
     path("rate/<int:pk>/", views.rate, name="rate"),
     path("rate/<int:pk>/autosave/", views.rate_autosave, name="rate_autosave"),

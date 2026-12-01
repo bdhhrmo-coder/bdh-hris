@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% if what == "compute" %}Compute all{% else %}Release all{% endif %} — BDH HRIS{% endblock %}
+{% block content %}
+<h1>{% if what == "compute" %}Compute all that are ready{% else %}Release all that are ready{% endif %}</h1>
+{% include "performance/_setup_tabs.html" %}
+<form method="post" class="card">{% csrf_token %}
+  <h2 class="mt-0">Will be {% if what == "compute" %}computed{% else %}released{% endif %} ({{ included|length }})</h2>
+  <p class="muted">Untick anyone to leave them out. {% if what == "release" %}Each person is notified when their result is released.{% else %}COSP results then go to next-level review.{% endif %} Your own period is never listed.</p>
+  {% if included %}
+  <div class="table-scroll"><table><tr><th></th><th>Employee</th><th>Type</th><th>From – to</th></tr>
+  {% for p in included %}<tr><td><input type="checkbox" name="period" value="{{ p.pk }}" checked aria-label="Include {{ p.employee.full_name }}"></td><td>{{ p.employee.full_name }}</td><td>{{ p.get_period_type_display }}</td><td>{{ p.start_date|date:"M j" }} – {{ p.end_date|date:"M j, Y" }}</td></tr>{% endfor %}
+  </table></div>
+  <p><button type="submit" data-confirm="{% if what == 'compute' %}Compute the ticked results?{% else %}Release the ticked results? Each employee and supervisor is notified.{% endif %}">{% if what == "compute" %}Compute the ticked results{% else %}Release the ticked results{% endif %}</button>
+  <a class="btn btn-secondary" href="{% url 'performance:periods' %}">Cancel</a></p>
+  {% else %}<p class="empty-note">Nobody is ready.</p><p><a class="btn btn-secondary" href="{% url 'performance:periods' %}">Back</a></p>{% endif %}
+</form>
+<div class="card">
+  <h2 class="mt-0">Skipped ({{ skipped|length }})</h2>
+  {% if skipped %}<div class="table-scroll"><table><tr><th>Employee</th><th>Type</th><th>Why</th></tr>
+  {% for p, why in skipped %}<tr><td><a href="{% url 'performance:period' p.pk %}">{{ p.employee.full_name }}</a></td><td>{{ p.get_period_type_display }}</td><td>{{ why|capfirst }}</td></tr>{% endfor %}
+  </table></div>{% else %}<p class="empty-note">None.</p>{% endif %}
+</div>
+{% endblock %}

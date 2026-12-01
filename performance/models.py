@@ -326,6 +326,13 @@ class Deduction(models.Model):
     description = models.TextField()
     evidence_ref = models.CharField(max_length=200, blank=True)
     final_decision_ref = models.CharField(max_length=200, blank=True)
+    # Owner decision 2026-12-01 (item 7): a decision counts as final when the deciding authority
+    # (the COH for COSP, the Governor for regular employees) has decided with finality: an MR was
+    # filed and denied, or none was filed.
+    MR_NONE, MR_DENIED = "NONE", "DENIED"
+    MR_CHOICES = [(MR_NONE, "No Motion for Reconsideration was filed"),
+                  (MR_DENIED, "A Motion for Reconsideration was filed and denied")]
+    mr_status = models.CharField("Motion for Reconsideration", max_length=6, choices=MR_CHOICES, blank=True)
     points = models.DecimalField(max_digits=5, decimal_places=2)
     status = models.CharField(max_length=10, choices=STATUSES, default=FILED)
     filed_by = models.ForeignKey(EMP, on_delete=models.PROTECT, related_name="+")

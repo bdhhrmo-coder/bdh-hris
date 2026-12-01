@@ -67,7 +67,7 @@ class AuditAndScoreSheetTests(ComputedBase):
         ws = score_sheet.build(p, self.hra.user).active
         text = " ".join(str(c.value) for row in ws.iter_rows() for c in row if c.value)
         self.assertIn("TOTAL PERFORMANCE EVALUATION (TPE) SCORE SHEET", text)
-        self.assertIn("[form code to be assigned by HRMO]", text)
+        self.assertNotIn("Form No.", text)  # no form code (owner 2026-12-01)
         self.assertIn("RECEIVED", " ".join(s.role_label.upper() for s in score_sheet.stamps(p)))
         self.assertFalse(score_sheet.may_print(self.n[0], p))  # not released yet
         self.assertTrue(score_sheet.may_print(self.hra, p))
@@ -113,7 +113,7 @@ class DeductionOnceTests(ComputedBase):
     def test_hr_marks_r7_at_validation(self):
         d = dd.file(self.erh, self.erh.user, self.n[0], DeductionCriterion.objects.get(code="R7"),
                     TODAY - timedelta(days=3), "AWOL decision", Decimal("0.50"), evidence_ref="memo",
-                    final_ref="Decision 01")
+                    final_ref="Decision 01", mr_status="NONE")
         dd.validate(self.hrp, self.hrp.user, d, True, in_attendance=True)
         d.refresh_from_db()
         self.assertTrue(d.in_attendance)

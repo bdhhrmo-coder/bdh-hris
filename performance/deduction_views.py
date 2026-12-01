@@ -44,7 +44,8 @@ def incidents(request):
         crit = get_object_or_404(DeductionCriterion, pk=request.POST.get("criterion"))
         d = _run(request, lambda: dd.file(acting, request.user, emp, crit, _date(request.POST.get("incident_date")),
                                           request.POST.get("description"), request.POST.get("points"),
-                                          request.POST.get("evidence_ref"), request.POST.get("final_ref")),
+                                          request.POST.get("evidence_ref"), request.POST.get("final_ref"),
+                                          mr_status=request.POST.get("mr_status", "")),
                  "Filed. HR validates it next.")
         return redirect("performance:incident", pk=d.pk) if d else redirect("performance:incidents")
     return render(request, "performance/incidents.html", {

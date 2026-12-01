@@ -12,5 +12,8 @@ class Command(BaseCommand):
         planned, opened = rules.auto_cosp_periods()
         n = results.finalize_due()
         m = devplans.auto_miss()
+        from performance.x7 import file_for_cosp_due
+
+        x = len(file_for_cosp_due())
         self.stdout.write(f"{planned} COSP period(s) planned, {opened} opened; {n} result(s) final; "
-                          f"{m} check-in date(s) marked missed.")
+                          f"{m} check-in date(s) marked missed; {x} X7 incident(s) for unfinished COSP tasks.")

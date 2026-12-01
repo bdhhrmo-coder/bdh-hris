@@ -355,6 +355,12 @@ def file_contest(acting, user, period, grounds):
            f"{period.employee.full_name} contested a performance result.", "/performance/reviews/")
 
 
+def _contest_people(role, emp):
+    from leave.permissions import employees_with_role
+
+    return [e for e in employees_with_role(role) if e.pk != emp.pk]
+
+
 def contest_actor_ok(acting, c):
     emp = c.period.employee
     if acting.pk == emp.pk:
@@ -377,10 +383,17 @@ def contest_step(acting, user, c, note, upheld=True):
     if not (note or "").strip():
         raise ValidationError("Type a note.")
     period = c.period
+    emp = period.employee
     if c.status == Contest.HR:
         c.status = Contest.AO
+        # Gap 1 (owner decision 2026-12-01): tell the next person it is their turn.
+        role = "CHIEF_OF_HOSPITAL" if emp.has_role("ADMINISTRATIVE_OFFICER") else "ADMINISTRATIVE_OFFICER"
+        notify(_contest_people(role, emp), f"Contest waiting for your endorsement: {emp.full_name}.",
+               "/performance/reviews/")
     elif c.status == Contest.AO:
         c.status = Contest.COH
+        notify(_contest_people("CHIEF_OF_HOSPITAL", emp), f"Contest waiting for your decision: {emp.full_name}.",
+               "/performance/reviews/")
     else:
         c.status, c.decided_at = (Contest.UPHELD if upheld else Contest.RETURNED), timezone.now()
         if upheld:
@@ -530,3 +543,52 @@ def handle_period_post(request, acting, period):
         messages.success(request, "Recorded.")
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
+
+
+# -- bulk compute and release (gap 3, owner decision 2026-12-01, Option B) --------------------------
+#
+# HR sees a confirmation page first: who will be included, and who is skipped and why.
+# Each person is then computed or released with the same function as the one-by-one
+# button, so every existing check still applies; a failure skips that person only.
+
+def bulk_candidates(acting, what):
+    """(included, skipped): included = [period]; skipped = [(period, reason)]."""
+    included, skipped = [], []
+    if what == "compute":
+        qs = P.objects.filter(status=P.OPEN)
+    else:
+        qs = P.objects.filter(status=P.COMPUTED)
+    for period in qs.exclude(employee=acting).select_related("employee", "window").order_by(
+            "employee__surname", "employee__first_name", "start_date"):
+        if what == "compute":
+            ok, when = compute_ready(period)
+            if not ok:
+                skipped.append((period, f"compute {when}"))
+                continue
+            missing = scoring.score(period)["missing"]
+            if missing:
+                skipped.append((period, "still needed: " + "; ".join(sorted(set(missing)))))
+                continue
+        else:
+            problems = release_problems(period)
+            if problems:
+                skipped.append((period, "; ".join(problems)))
+                continue
+        included.append(period)
+    return included, skipped
+
+
+def bulk_run(acting, user, what, period_ids):
+    """Runs compute or release for the periods HR confirmed. Returns (done, failed)."""
+    if what == "compute" and not rules.is_hr(acting):
+        raise ValidationError("HR computes results.")
+    if what == "release" and not rules.is_hr_admin(acting):
+        raise ValidationError("An HR Administrator releases results.")
+    done, failed = 0, []
+    for period in P.objects.filter(pk__in=period_ids).select_related("employee"):
+        try:
+            (compute if what == "compute" else release)(acting, user, period)
+            done += 1
+        except ValidationError as exc:
+            failed.append((period, " ".join(exc.messages)))
+    return done, failed

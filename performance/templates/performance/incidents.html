@@ -16,6 +16,7 @@
     <label>Points <input type="text" name="points" inputmode="decimal" required></label>
     <label>Evidence (reference) <input type="text" name="evidence_ref" maxlength="200" required></label>
     <label>Final decision reference (if the criterion needs it) <input type="text" name="final_ref" maxlength="200"></label>
+    <label>Motion for Reconsideration (if the criterion needs a final decision) <select name="mr_status"><option value="">—</option><option value="NONE">No Motion for Reconsideration was filed</option><option value="DENIED">A Motion for Reconsideration was filed and denied</option></select></label>
   </div>
   <label>What happened <textarea name="description" rows="3" required></textarea></label>
   <button type="submit">File</button>

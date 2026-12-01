@@ -213,6 +213,9 @@ def close_window(acting, user, window):
         raise ValidationError("The window is not open.")
     window.status, window.closed_at = RatingWindow.CLOSED, timezone.now()
     window.save(update_fields=["status", "closed_at"])
+    from .x7 import file_for_window
+
+    return file_for_window(window)
 
 
 # -- COSP periods ------------------------------------------------------------------------------

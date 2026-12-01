@@ -39,6 +39,23 @@ def _ao_list(exclude):
     return [e for e in employees_with_role(R.CHIEF_OF_HOSPITAL) if e.pk not in ids]
 
 
+def _step_people(d, role):
+    """Who acts next on a deduction review (gap 1, owner decision 2026-12-01):
+    never the employee or the filer."""
+    from leave.permissions import employees_with_role, hr_employees
+
+    parties = {d.employee_id, d.filed_by_id}
+    if role == "HR":
+        people = hr_employees()
+    elif role == "HR_ADMIN":
+        people = employees_with_role(R.HR_ADMINISTRATOR)
+    elif role == "AO":
+        people = employees_with_role(R.ADMINISTRATIVE_OFFICER)
+    else:
+        people = employees_with_role(R.CHIEF_OF_HOSPITAL)
+    return [e for e in people if e.pk not in parties]
+
+
 def decider_ok(acting, d):
     """The AO approves; the COH when the AO is the employee or the filer."""
     ao_involved = any(p.has_role(R.ADMINISTRATIVE_OFFICER) for p in (d.employee, d.filed_by))
@@ -57,7 +74,7 @@ def usable_criteria(employee):
 
 @transaction.atomic
 def file(acting, user, employee, criterion, incident_date, description, points, evidence_ref="", final_ref="",
-         auto_source="", today=None):
+         auto_source="", today=None, mr_status=""):
     if acting is not None and acting.pk == employee.pk:
         raise ValidationError("You cannot file a deduction about yourself.")
     if not criterion.is_active or not criterion.points_options:
@@ -74,11 +91,15 @@ def file(acting, user, employee, criterion, incident_date, description, points, 
         raise ValidationError("Give the evidence (a reference; files can be attached after filing).")
     if criterion.needs_final_ref and not (final_ref or "").strip():
         raise ValidationError("This criterion needs the final decision's reference.")
+    if criterion.needs_final_ref and mr_status not in (D.MR_NONE, D.MR_DENIED):
+        raise ValidationError("Only a final decision counts: say whether a Motion for Reconsideration was filed. "
+                              "A decision with an MR still pending, or granted, cannot be filed.")
     if incident_date > (today or timezone.localdate()):
         raise ValidationError("The incident date cannot be in the future.")
     d = D.objects.create(employee=employee, criterion=criterion, incident_date=incident_date,
                          description=description.strip(), evidence_ref=(evidence_ref or "").strip(),
                          final_decision_ref=(final_ref or "").strip(), points=points,
+                         mr_status=mr_status if criterion.needs_final_ref else "",
                          filed_by=acting if acting is not None else employee, auto_source=auto_source)
     _log(d, "file", user, auto_source)
     from leave.permissions import hr_employees
@@ -168,6 +189,8 @@ def request_review(acting, user, d, grounds):
     d.status, d.review_grounds = D.REVIEW_HR, grounds.strip()
     d.save(update_fields=["status", "review_grounds"])
     _log(d, "review_request", user, grounds)
+    notify(_step_people(d, "HR"), f"Review requested on a performance incident about {d.employee.full_name}: "
+                                  "please review.", URL)
 
 
 def _approved_by_ao(d):
@@ -188,12 +211,16 @@ def review_step(acting, user, d, note="", stands=True):
             raise ValidationError("HR reviews first.")
         d.status = D.REVIEW_AO
         action = "review_hr"
+        nxt = _step_people(d, "HR_ADMIN" if _approved_by_ao(d) else "AO")
+        notify(nxt, f"Performance incident review waiting for your endorsement: {d.employee.full_name}.", URL)
     elif d.status == D.REVIEW_AO:
         ok = rules.is_hr_admin(acting) if _approved_by_ao(d) else rules.is_ao(acting)
         if not ok:
             raise ValidationError("The AO endorses (an HR Administrator when the AO approved it).")
         d.status = D.REVIEW_COH
         action = "review_endorse"
+        notify(_step_people(d, "COH"), f"Performance incident review waiting for your decision: "
+                                       f"{d.employee.full_name}.", URL)
     elif d.status == D.REVIEW_COH:
         if not rules.is_coh(acting):
             raise ValidationError("The COH decides.")
@@ -206,6 +233,9 @@ def review_step(acting, user, d, note="", stands=True):
         raise ValidationError("Not under review.")
     d.save(update_fields=["status", "final_at"])
     _log(d, action, user, ("stands: " if stands else "dismissed: ") + note if action == "review_decide" else note)
+    if action == "review_decide":
+        notify(d.employee, f"The review of the performance incident ({d.criterion}) was decided: "
+                           f"{'the deduction stands' if stands else 'dismissed'}.", URL)
 
 
 def _make_final(d, user=None):

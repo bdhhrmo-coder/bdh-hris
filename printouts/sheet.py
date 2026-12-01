@@ -98,9 +98,10 @@ class FormBuilder:
 
     def _letterhead(self, title, form_code, subtitle, revision):
         ws = self.ws
-        ws["G1"] = f"Form No. {form_code}"
-        ws["G1"].font = Font(size=8, italic=True, name=FONT)
-        ws["G1"].alignment = Alignment(horizontal="right")
+        if form_code:  # a form without a code (the TPE score sheet, owner 2026-12-01) prints no "Form No." line
+            ws["G1"] = f"Form No. {form_code}"
+            ws["G1"].font = Font(size=8, italic=True, name=FONT)
+            ws["G1"].alignment = Alignment(horizontal="right")
         if revision is not None:
             ws["G2"] = f"Revision: {revision}"
             ws["G2"].font = Font(size=8, italic=True, name=FONT)

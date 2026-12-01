@@ -103,7 +103,10 @@ def periods(request):
                 for msg in warnings or []:
                     messages.warning(request, msg)
             else:
-                _run(request, lambda: rules.close_window(acting, request.user, w), "Window closed.")
+                filed = _run(request, lambda: rules.close_window(acting, request.user, w), "Window closed.")
+                if filed:
+                    messages.info(request, f"{len(filed)} X7 incident(s) filed for unfinished tasks; they wait for "
+                                           "HR validation under Performance Incidents.")
         elif what == "plan":
             from outonpass.models import CospContractPeriod
 
@@ -274,3 +277,31 @@ def rate_autosave(request, pk):
     except ValidationError as exc:
         return HttpResponse(" ".join(exc.messages))
     return HttpResponse(f"Saved {timezone.localtime():%I:%M %p}.")
+
+
+@login_required
+def periods_bulk(request, what):
+    """Compute all / Release all that are ready, after a confirmation page (gap 3)."""
+    from . import results
+
+    acting = _acting(request)
+    if what not in ("compute", "release"):
+        raise PermissionDenied("Unknown action.")
+    allowed = rules.is_hr(acting) if what == "compute" else rules.is_hr_admin(acting)
+    if not allowed:
+        raise PermissionDenied("HR computes results; an HR Administrator releases them.")
+    if request.method == "POST":
+        ids = [int(x) for x in request.POST.getlist("period") if x.isdigit()]
+        if not ids:
+            messages.error(request, "Nobody was ticked. Nothing was changed.")
+            return redirect("performance:periods_bulk", what=what)
+        res = _run(request, lambda: results.bulk_run(acting, request.user, what, ids), None)
+        if res:
+            done, failed = res
+            messages.success(request, f"{done} result(s) {'computed' if what == 'compute' else 'released'}.")
+            for period, why in failed:
+                messages.warning(request, f"{period.employee.full_name}: not done ({why})")
+        return redirect("performance:periods")
+    included, skipped = results.bulk_candidates(acting, what)
+    return render(request, "performance/periods_bulk.html", {
+        "tabs": SETUP_TABS, "what": what, "included": included, "skipped": skipped})
