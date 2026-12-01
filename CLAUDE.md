@@ -616,7 +616,9 @@ Planned after HRIS go-live and a stable period; not in scope yet. One system, on
 
 **PGSS security personnel** are evaluated by the General Services Section (next-level-up lookup, no special code); their deductions follow the normal route.
 
-**Still OPEN:** when a COSP administrative decision counts as final; privacy notice (draft for DPO review, Claude Doc), raw-data retention and identity-request rule (DPO; §13 needs the owner's go-ahead); F03 outside-section rater number (HRMO); R&R clause and workbook locations (HR).
+**Raters' names (owner decisions 2026-12-01, privacy 1A/1a/1b/2A; `performance/name_access.py`, model `NameAccess`, migration `performance 0006`):** HR staff (HR Processors and HR Administrators, never on their own period) see the names of identified raters (self, supervisor, top management). Names of peers, pooled peers, subordinates and supervisor peers show as "Peer 1", "Subordinate 2"; flags and comments are screened without them. An HR person may ask the COH for access (reason required); the COH approves or denies (a denial needs a note) on Performance Reviews and Contests; access is for that HR person and period only, until the period is Final. **Due-process disclosure:** HR files a request with who asked for it, the contest/case reference and the reason; the COH decides; HR releases the names in writing and records to whom. Only HR Administrators add or remove raters. Every request, decision and release is in the Audit Log (module "Performance"), never with a rater's name.
+
+**Still OPEN:** when a COSP administrative decision counts as final (and whether "no MR filed" also needs the MR period to have lapsed); privacy notice (Word file for DPO acceptance and COH approval; effective date, DPO contact details, evidence and Audit Log retention to be set; put on screen only once approved); F03 outside-section rater number (HRMO); R&R clause and workbook locations (HR).
 
 ---
 

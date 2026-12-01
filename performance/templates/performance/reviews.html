@@ -11,6 +11,14 @@
     <input type="text" name="note" x-model="n" placeholder="Note (required to return)" aria-label="Note">
     <div class="btn-row"><button name="what" value="review_ok">Approve</button><button name="what" value="review_return" class="btn-secondary" :disabled="!n.trim()">Return to the supervisor</button></div></form>
   {% empty %}<p class="empty-note">Nothing waiting.</p>{% endfor %}</div>
+{% if name_requests %}<div class="card"><h2 class="mt-0">Requests for raters' names</h2>
+  <p class="field-help">Names of peers and subordinates are confidential. Approve only when the reason needs them. Access ends when the period is Final; a disclosure is released by HR in writing.</p>
+  {% for r in name_requests %}<form method="post" class="card" x-data="{ n: '' }">{% csrf_token %}<input type="hidden" name="request" value="{{ r.pk }}">
+    <p><strong>{{ r.get_kind_display }}</strong> · {{ r.period.employee.full_name }} · {{ r.period.get_period_type_display }} · asked by {{ r.requested_by.full_name }}, {{ r.requested_at|date:"M j, Y" }}</p>
+    <p>Reason: {{ r.reason }}{% if r.case_ref %}<br>For {{ r.requested_for }}; ref. {{ r.case_ref }}{% endif %}</p>
+    <input type="text" name="note" x-model="n" placeholder="Note (required to deny)" aria-label="Note">
+    <div class="btn-row"><button name="what" value="names_ok">Approve</button><button name="what" value="names_deny" class="btn-secondary" :disabled="!n.trim()">Deny</button></div></form>
+  {% endfor %}</div>{% endif %}
 <div class="card"><h2 class="mt-0">Contests</h2>
   {% for c in contests %}<form method="post" class="card" x-data="{ n: '' }">{% csrf_token %}<input type="hidden" name="contest" value="{{ c.pk }}">
     <p><strong>{{ c.period.employee.full_name }}</strong> · step: {{ c.status }} · <a href="{% url 'performance:result' c.period.pk %}">result</a></p><p>Grounds: {{ c.grounds }}</p>

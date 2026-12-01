@@ -10,20 +10,41 @@
   <h2 class="mt-0">Raters</h2>
   {% if names %}
   <div class="table-scroll"><table><tr><th>Group</th><th>Rater</th><th>Form</th><th>Status</th><th>Due</th><th>Flags</th><th>Assignment history</th><th></th></tr>
-  {% for a in assignments %}<tr><td>{{ a.get_group_display }}{% if a.nominated %} <small>(proposed)</small>{% endif %}</td><td>{{ a.rater.full_name }}</td><td>{{ a.form }}</td><td>{{ a.get_status_display }}</td><td>{{ a.due_on|date:"M j"|default:"—" }}</td><td>{{ a.flags|default:"" }}</td><td><small>{{ a.history_note }}</small></td>
-    <td>{% if a.status in "ASSIGNED IN_PROGRESS PROPOSED" %}<form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="assignment" value="{{ a.pk }}"><input type="text" name="reason" x-model="r" placeholder="Reason" aria-label="Reason"><button class="btn-secondary" :disabled="!r.trim()">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+  {% for a in assignments %}<tr><td>{{ a.get_group_display }}{% if a.nominated %} <small>(proposed)</small>{% endif %}</td><td>{% if a.name_hidden %}<span class="muted">{{ a.shown_name }}</span>{% else %}{{ a.shown_name }}{% endif %}</td><td>{{ a.form }}</td><td>{{ a.get_status_display }}</td><td>{{ a.due_on|date:"M j"|default:"—" }}</td><td>{{ a.flags|default:"" }}</td><td><small>{{ a.history_note }}</small></td>
+    <td>{% if is_admin and a.status in "ASSIGNED IN_PROGRESS PROPOSED" %}<form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="what" value="remove"><input type="hidden" name="assignment" value="{{ a.pk }}"><input type="text" name="reason" x-model="r" placeholder="Reason" aria-label="Reason"><button class="btn-secondary" :disabled="!r.trim()">Remove</button></form>{% endif %}</td></tr>{% endfor %}
   </table></div>
   {% if history_left_off %}<p><strong>Left off by the assignment history:</strong></p><ul>{% for e, note in history_left_off %}<li>{{ e.full_name }} — {{ note }}</li>{% endfor %}</ul>{% endif %}
   {% if history_suggestions %}<p><strong>Former staff the history shows for most of the period</strong> (add them as Subordinate if they reported to this supervisor):</p><ul>{% for e, note in history_suggestions %}<li>{{ e.full_name }} — {{ note }}</li>{% endfor %}</ul>{% endif %}
   {% if pool_hint %}<p><strong>Fewer than {{ pool_hint.need }} peers.</strong> Pool from the nearest larger group (they must pass the contact question). Suggested: {% for e in pool_hint.names %}{{ e.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}no one in the same section is free; pick from a section that works with this one regularly{% endfor %}.</p>{% endif %}
-  <form method="post" class="row-actions">{% csrf_token %}<input type="hidden" name="what" value="add">
+  {% if is_admin %}<form method="post" class="row-actions">{% csrf_token %}<input type="hidden" name="what" value="add">
     <select name="group" aria-label="Group">{% for v, l in groups %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
     <select name="rater" aria-label="Rater">{% for e in employees %}<option value="{{ e.pk }}">{{ e.full_name }}</option>{% endfor %}</select>
-    <input type="text" name="reason" placeholder="Reason (e.g. replacement, pooled peer)" required aria-label="Reason"><button type="submit" class="btn-secondary">Add rater</button></form>
+    <input type="text" name="reason" placeholder="Reason (e.g. replacement, pooled peer)" required aria-label="Reason"><button type="submit" class="btn-secondary">Add rater</button></form>{% endif %}
   {% else %}
-  <p class="muted">Rater names are shown only to HR Administrators. Counts:</p>
   <ul>{% for c in counts %}<li>{{ c.group }} · {{ c.status }}: {{ c.n }}</li>{% endfor %}</ul>
   {% endif %}
+</div>
+<div class="card">
+  <h2 class="mt-0">Names of peers and subordinates</h2>
+  {% if full_names %}<p>You have the Chief of Hospital's approval to see them for this period, until it is Final.</p>
+  {% else %}<p class="muted">Hidden. They are shown to HR staff only with the Chief of Hospital's approval, for this period, until it is Final. Flags and comments can be screened without them.</p>
+  {% if period.status != "FINAL" %}<form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="what" value="ask_names"><input type="text" name="reason" x-model="r" placeholder="Reason (required)" aria-label="Reason" size="50"><button class="btn-secondary" :disabled="!r.trim()">Ask the COH for access</button></form>{% endif %}{% endif %}
+  <details><summary>Disclosure for due process</summary>
+    <p class="field-help">When due process requires it (a contest or an administrative case), HR files the request; the Chief of Hospital decides; HR then releases the names in writing and records it here.</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="what" value="ask_identity">
+      <label>Who asked for it <input type="text" name="requested_for" maxlength="200" required placeholder="e.g. the employee, for the contest; the hearing officer"></label>
+      <label>Contest or case reference <input type="text" name="case_ref" maxlength="200" required></label>
+      <label>Reason <textarea name="reason" rows="2" required></textarea></label>
+      <button type="submit" class="btn-secondary">Send to the COH</button></form>
+  </details>
+  {% if name_requests %}<div class="table-scroll"><table><tr><th>Request</th><th>By</th><th>Status</th><th>Details</th></tr>
+  {% for r, names in name_requests %}<tr><td>{{ r.get_kind_display }}<br><small>{{ r.requested_at|date:"M j, Y g:i A" }}</small></td><td>{{ r.requested_by.full_name }}</td>
+    <td>{{ r.get_status_display }}{% if r.decided_at %}<br><small>{{ r.decided_at|date:"M j, Y" }}{% if r.decision_note %}: {{ r.decision_note }}{% endif %}</small>{% endif %}</td>
+    <td>{{ r.reason }}{% if r.case_ref %}<br><small>For {{ r.requested_for }}; ref. {{ r.case_ref }}</small>{% endif %}
+      {% if names %}<p><strong>Names to release in writing:</strong></p><ul>{% for g, n in names %}<li>{{ g }}: {{ n }}</li>{% endfor %}</ul>
+        {% if r.released_at %}<small>Released in writing to {{ r.released_to }} by {{ r.released_by.full_name }}, {{ r.released_at|date:"M j, Y" }}.</small>
+        {% else %}<form method="post" class="row-actions" x-data="{ t: '' }">{% csrf_token %}<input type="hidden" name="what" value="released"><input type="hidden" name="request" value="{{ r.pk }}"><input type="text" name="released_to" x-model="t" placeholder="Released in writing to (name)" aria-label="Released to"><button class="btn-secondary" :disabled="!t.trim()">Record the release</button></form>{% endif %}{% endif %}</td></tr>{% endfor %}
+  </table></div>{% endif %}
 </div>
 {% block results %}{% if results_template %}{% include results_template %}{% endif %}{% endblock %}
 {% endblock %}

@@ -286,16 +286,15 @@ class RatingFormTests(Base):
 
 
 class PeriodPageTests(Base):
-    def test_names_only_for_hr_admins_and_never_own(self):
+    def test_names_for_hr_staff_and_never_own(self):
+        # owner decision 2026-12-01 (1b): HR Processors and HR Administrators see identified raters
         p = self.period(self.n[0])
         raters.build_assignments(p, self.hra.user)
         url = reverse("performance:period", args=[p.pk])
         self.client.force_login(self.hra.user)
         self.assertContains(self.client.get(url), self.erh.full_name)
         self.client.force_login(self.hrp.user)
-        r = self.client.get(url)
-        self.assertNotContains(r, self.erh.full_name)
-        self.assertContains(r, "Counts")
+        self.assertContains(self.client.get(url), self.erh.full_name)
         own = self.period(self.hra, track=P.RANK)
         self.client.force_login(self.hra.user)
         self.assertEqual(self.client.get(reverse("performance:period", args=[own.pk])).status_code, 403)

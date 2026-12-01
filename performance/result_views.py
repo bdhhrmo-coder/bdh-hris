@@ -7,7 +7,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from . import deductions, raters, results, rules, scoring
+from . import deductions, name_access, raters, results, rules, scoring
 from .models import Contest, EvaluationPeriod as P, RaterAssignment as A
 from .views import _acting, _date, _run
 
@@ -119,6 +119,12 @@ def reviews(request):
             period = get_object_or_404(P, pk=request.POST.get("period"))
             _run(request, lambda: results.review(acting, request.user, period, what == "review_ok",
                                                  request.POST.get("note")))
+        elif what in ("names_ok", "names_deny"):
+            from .models import NameAccess
+
+            req = get_object_or_404(NameAccess, pk=request.POST.get("request"))
+            _run(request, lambda: name_access.decide(acting, request.user, req, what == "names_ok",
+                                                     request.POST.get("note")))
         elif what in ("contest_next", "contest_uphold", "contest_return"):
             c = get_object_or_404(Contest, pk=request.POST.get("contest"))
             _run(request, lambda: results.contest_step(acting, request.user, c, request.POST.get("note"),
@@ -131,7 +137,8 @@ def reviews(request):
     return render(request, "performance/reviews.html", {
         "to_review": [(p, getattr(p, "cosp_form", None), p.components.filter(component="sup").first())
                       for p in to_review],
-        "contests": contests, "incidents": deductions.waiting_for(acting), "show": scoring.show})
+        "contests": contests, "incidents": deductions.waiting_for(acting), "show": scoring.show,
+        "name_requests": name_access.waiting_for_coh(acting)})
 
 
 def waiting_count(acting):
@@ -141,6 +148,7 @@ def waiting_count(acting):
     n += sum(1 for c in Contest.objects.filter(status__in=[Contest.HR, Contest.AO, Contest.COH])
              if results.contest_actor_ok(acting, c))
     n += len([1 for _, what in deductions.waiting_for(acting) if what != "Explain"])
+    n += len(name_access.waiting_for_coh(acting))
     return n
 
 

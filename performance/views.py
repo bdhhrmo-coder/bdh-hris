@@ -12,8 +12,8 @@ from django.utils import timezone
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
-from . import raters, rules
-from .models import (ClinicalSection, EvaluationPeriod as P, PMSetting, RaterAssignment as A, RatingWindow,
+from . import name_access, raters, rules
+from .models import (NameAccess, ClinicalSection, EvaluationPeriod as P, PMSetting, RaterAssignment as A, RatingWindow,
                      WordingOverride)
 from .seed_data import SETTING_LABELS, SETTINGS
 
@@ -131,7 +131,9 @@ def periods(request):
 
 
 def sees_rater_names(acting, period):
-    return rules.is_hr_admin(acting) and acting.pk != period.employee_id
+    """HR staff see identified raters' names; peers' and subordinates' names only with
+    the COH's approval (owner decisions 2026-12-01, name_access.py)."""
+    return rules.is_hr(acting) and acting.pk != period.employee_id
 
 
 @login_required
@@ -155,6 +157,17 @@ def period_detail(request, pk):
             a = get_object_or_404(A, pk=request.POST.get("assignment"), period=period)
             _run(request, lambda: raters.hr_remove_rater(acting, request.user, a, request.POST.get("reason")),
                  "Rater removed.")
+        elif what == "ask_names":
+            _run(request, lambda: name_access.request_access(acting, request.user, period, request.POST.get("reason")),
+                 "Request sent to the Chief of Hospital.")
+        elif what == "ask_identity":
+            _run(request, lambda: name_access.request_disclosure(
+                acting, request.user, period, request.POST.get("requested_for"), request.POST.get("case_ref"),
+                request.POST.get("reason")), "Disclosure request sent to the Chief of Hospital.")
+        elif what == "released":
+            req = get_object_or_404(NameAccess, pk=request.POST.get("request"), period=period)
+            _run(request, lambda: name_access.mark_released(acting, request.user, req, request.POST.get("released_to")),
+                 "Release recorded.")
         else:
             from . import results
 
@@ -163,14 +176,19 @@ def period_detail(request, pk):
     from . import results
 
     ctx = {"period": period, "names": sees_rater_names(acting, period), "is_admin": rules.is_hr_admin(acting),
-           "assignments": period.raters.select_related("rater").order_by("group", "pk"),
+           "assignments": name_access.label_assignments(acting, period,
+                                                        period.raters.select_related("rater").order_by("group", "pk")),
+           "full_names": name_access.has_access(acting, period),
+           "name_requests": [(r, name_access.disclosed_names(acting, r)) for r in period.name_requests.select_related(
+               "requested_by", "decided_by", "released_by")],
            "counts": period.raters.values("group", "status").annotate(n=Count("pk")).order_by("group"),
            "groups": [g for g in A.GROUPS if g[0] != A.SELF],
            "opens_on": period.end_date - timedelta(days=int(rules.number_for("cosp_open_days_before_end", period.end_date))),
            "employees": Employee.objects.filter(is_active=True, archived_at__isnull=True).exclude(pk=period.employee_id)}
     ctx.update(results.period_context(acting, period))
+    ctx["flagged"] = name_access.label_assignments(acting, period, ctx["flagged"])
     # v1.1 §7.5: viewing raw comments or flagged forms leaves an audit entry (once a day per person).
-    if ctx["names"] and (ctx["flagged"].exists() or ctx["pending_comments"].exists()) and not period.events.filter(
+    if ctx["names"] and (ctx["flagged"] or ctx["pending_comments"].exists()) and not period.events.filter(
             action="viewed_raw", user=request.user, at__date=timezone.localdate()).exists():
         rules.log(period, "viewed_raw", request.user)
     return render(request, "performance/period.html", ctx)

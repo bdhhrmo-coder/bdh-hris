@@ -421,3 +421,36 @@ class DevCheckin(models.Model):
 
     class Meta:
         ordering = ["planned_on", "goal__seq"]
+
+
+class NameAccess(models.Model):
+    """Owner decisions 2026-12-01 (privacy 1A, 1a, 1b, 2A).
+
+    ACCESS: an HR staff member (HR Processor or HR Administrator) asks the COH to see,
+    for one employee's period, the names of peers and subordinates, their individual
+    answers and raw comments. Approved access lasts until the period is Final and is
+    for the person who asked.
+    DISCLOSE: due process (a contest or an administrative case). HR files the request
+    with the case reference; the COH decides; HR then releases the names in writing
+    and records that it did."""
+    ACCESS, DISCLOSE = "ACCESS", "DISCLOSE"
+    KINDS = [(ACCESS, "Access to the names of peers and subordinates"), (DISCLOSE, "Disclosure for due process")]
+    PENDING, APPROVED, DENIED = "PENDING", "APPROVED", "DENIED"
+    STATUSES = [(PENDING, "Waiting for the COH"), (APPROVED, "Approved by the COH"), (DENIED, "Denied by the COH")]
+    period = models.ForeignKey(EvaluationPeriod, on_delete=models.CASCADE, related_name="name_requests")
+    kind = models.CharField(max_length=8, choices=KINDS)
+    requested_by = models.ForeignKey(EMP, on_delete=models.PROTECT, related_name="+")
+    requested_at = models.DateTimeField(auto_now_add=True)
+    reason = models.TextField()
+    requested_for = models.CharField("Who asked for the disclosure", max_length=200, blank=True)
+    case_ref = models.CharField("Contest or case reference", max_length=200, blank=True)
+    status = models.CharField(max_length=8, choices=STATUSES, default=PENDING)
+    decided_by = models.ForeignKey(EMP, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+    released_to = models.CharField(max_length=200, blank=True)
+    released_by = models.ForeignKey(EMP, on_delete=models.PROTECT, null=True, blank=True, related_name="+")
+    released_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-requested_at"]
