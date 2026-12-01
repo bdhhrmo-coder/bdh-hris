@@ -142,6 +142,23 @@ class TrackAndPeriodTests(Base):
         self.assertNotIn(self.coh.pk, got)
 
 
+    def test_regular_track_setting_read_on_the_opening_day(self):
+        """G-11 (2026-12-01): the setting switched on today must count for a
+        semester whose midpoint has already passed."""
+        self.window.status = RatingWindow.CLOSED
+        self.window.save()
+        PMSetting.objects.create(key="regular_track_enabled", value="1", effective_from=TODAY, approval_ref="TEST ONLY")
+        w = rules.create_window(self.hra, self.hra.user, "2097-S2", TODAY, TODAY + timedelta(days=20))
+        w.start_date, w.end_date = TODAY - timedelta(days=170), TODAY + timedelta(days=10)  # midpoint long past
+        w.save()
+        self.assertFalse(rules.in_scope(self.erh, rules.midpoint(w.start_date, w.end_date)))  # old reading: out
+        rules.open_window(self.hra, self.hra.user, w)
+        got = set(P.objects.filter(window=w).values_list("employee_id", flat=True))
+        self.assertIn(self.erh.pk, got)       # regular supervisor now included
+        self.assertNotIn(self.coh.pk, got)    # COH still never evaluated
+        late = person("pmlate", section=self.nursing, unit=self.er, hired=TODAY - timedelta(days=5), status="REGULAR")
+        self.assertFalse(rules.semestral_eligible(late, w))  # hired after the midpoint: still out
+
 class RaterTests(Base):
     def test_rank_and_file_self_and_supervisor(self):
         p = self.period(self.n[0])

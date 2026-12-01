@@ -94,14 +94,16 @@ def is_cosp(emp):
     return emp.employment_status == "COSP"
 
 
-def in_scope(emp, day):
+def in_scope(emp, day, setting_day=None):
+    """Role lines are read on ``day``; the "Regular employees included"
+    setting on ``setting_day`` (default: the same day)."""
     if not emp.is_active or emp.archived_at is not None:
         return False
     if track_for(emp, day) is None:
         return False
     if is_cosp(emp):
         return True
-    return number_for("regular_track_enabled", day) >= 1
+    return number_for("regular_track_enabled", setting_day or day) >= 1
 
 
 def contracts_of(emp):
@@ -130,9 +132,14 @@ def midpoint(start, end):
     return start + (end - start) / 2
 
 
-def semestral_eligible(emp, window):
+def semestral_eligible(emp, window, on=None):
+    """Hire date and role lines are judged at the semester midpoint; the
+    "Regular employees included" setting on the day the window is opened
+    (owner decision 2026-12-01, test G-11: a setting can only take effect
+    today or later, so checking it at a midpoint already past left every
+    regular employee out)."""
     mid = midpoint(window.start_date, window.end_date)
-    if not in_scope(emp, mid):
+    if not in_scope(emp, mid, setting_day=on or timezone.localdate()):
         return False
     if emp.date_hired and emp.date_hired > mid:
         return False  # less than the contact share of the semester
@@ -187,7 +194,7 @@ def open_window(acting, user, window):
     window.save(update_fields=["status", "opened_at"])
     mid = midpoint(window.start_date, window.end_date)
     for emp in Employee.objects.filter(is_active=True, archived_at__isnull=True):
-        if not semestral_eligible(emp, window):
+        if not semestral_eligible(emp, window, on=timezone.localdate()):
             continue
         period, created = P.objects.get_or_create(
             employee=emp, window=window, period_type=P.SEMESTRAL,
