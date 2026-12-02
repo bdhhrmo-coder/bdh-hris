@@ -39,11 +39,12 @@ RED_AT_OR_BELOW_DAYS = Decimal("1")
 YELLOW_AT_OR_BELOW_SHARE = Decimal("0.25")
 
 CARD_CODES = {
-    "REGULAR": ["VL", "SL", "WELLNESS", "EMERGENCY"],
+    "REGULAR": ["VL", "SL", "SPL", "WELLNESS", "EMERGENCY"],  # SPL added in Round 1 (Decision 3A)
     "COSP": ["COSP_LEAVE", "WELLNESS", "EMERGENCY"],
 }
 SHORT_NAMES = {"VL": "Vacation Leave", "SL": "Sick Leave", "WELLNESS": "Wellness Leave",
-               "EMERGENCY": "Emergency Leave", "COSP_LEAVE": "COSP Leave"}
+               "EMERGENCY": "Emergency Leave", "COSP_LEAVE": "COSP Leave",
+               "SPL": "Special Privilege Leave"}
 NON_CUMULATIVE_NOTE = "Expires Dec 31"
 
 
@@ -91,7 +92,13 @@ def balance_cards(employee, today=None):
         lt = types.get(code)
         if lt is None:
             continue
-        note = NON_CUMULATIVE_NOTE if code in ("WELLNESS", "EMERGENCY") else ""
+        note = NON_CUMULATIVE_NOTE if code in ("WELLNESS", "EMERGENCY", "SPL") else ""
+        if code == "VL":  # Forced Leave is taken from VL (Round 1, Decision 2A): show this year's count
+            from .forced import forced_status
+
+            fs = forced_status(employee, today)
+            if fs and fs["applies"]:
+                note = f"Forced Leave: {fs['taken']:g} of {fs['required']:g} days taken this year"
         if lt.balance_tracking == LeaveType.TRACKING_UNTRACKED:
             cards.append(_card(code, SHORT_NAMES.get(code, lt.name), None,
                                _emergency_used_this_year(employee, lt, today), note, lt.pk))

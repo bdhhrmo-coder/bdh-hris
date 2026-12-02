@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
@@ -81,6 +83,12 @@ def leave_balance_report(request):
 
     section = _selected_section(request)
     leave_types, rows = stats.leave_balance_rows(section=section)
+    forced_short = request.GET.get("forced_short") == "1"
+    if forced_short:  # Round 1 Decision 4A: Regular staff with 10+ VL days and fewer than 5 forced days taken
+        from leave.forced import shortfall_list
+
+        short = {e.pk for e, _ in shortfall_list(date.today().year)}
+        rows = [r for r in rows if r["employee"].pk in short]
 
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
@@ -92,6 +100,7 @@ def leave_balance_report(request):
         {
             "leave_types": leave_types,
             "rows": rows,
+            "forced_short": forced_short,
             "sections": Section.objects.all().order_by("name"),
             "selected_section": section,
         },

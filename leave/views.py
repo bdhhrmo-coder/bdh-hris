@@ -213,7 +213,10 @@ def _finalize_success(application, actor_user):
 
     Returns an error string if the balance check fails, else None.
     """
-    leave_type = application.leave_type
+    from .forced import charged_type
+
+    # Forced Leave is vacation leave: its days are taken from VL (CSC Sec. 25; owner Decision 2A, 2026-12-02).
+    leave_type = charged_type(application.leave_type)
     days = cto_cover.leave_credit_days(application)  # days charged to CTO are not leave credits (Part 3)
     if leave_type.balance_tracking != LeaveType.TRACKING_UNTRACKED and days > 0:
         # Monetization / terminal leave has no inclusive dates: use the filing date.
@@ -249,7 +252,8 @@ def _restore_credits(application, actor_user, reason):
         return
     used = entries.filter(transaction_type=LeaveCreditTransaction.USED).order_by("-pk").first()
     LeaveCreditTransaction.objects.create(
-        employee=application.employee, leave_type=application.leave_type,
+        # Give the days back to the type they were taken from (VL for Forced Leave, Round 1 issue 4).
+        employee=application.employee, leave_type=used.leave_type if used else application.leave_type,
         transaction_type=LeaveCreditTransaction.ADJUSTMENT, days=-net,
         transaction_date=used.transaction_date if used else date.today(),
         leave_application=application, notes=f"Restored: {reason}"[:255], created_by=actor_user,
