@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Assignment History</h1>
 <p class="muted">The dated record of where each employee works and under what personnel action. HR encodes a line; another HR Administrator verifies it. The verified current lines become the employee's sections and units. Nobody encodes or verifies their own record.</p>
-<form method="get" class="card form-row" role="search"><label>Find an employee <input type="search" name="q" value="{{ q }}" placeholder="Surname, first name or Employee ID" size="34"></label><button type="submit" class="btn-secondary">Search</button><p class="field-help form-row-note">Search by surname, first name or employee ID.{% if q %} Searched for "{{ q }}".{% endif %}</p></form>
+<form method="get" class="card form-row" role="search"><label>Find an employee <select data-picker data-picker-go aria-label="Find an employee" class="js-only"><option value=""></option>{% for e in pick_list %}<option value="{% url 'employees:employee_assignments' e.pk %}">{{ e }}</option>{% endfor %}</select><noscript><input type="search" name="q" value="{{ q }}" placeholder="Surname, first name or Employee ID" size="34"></noscript></label><noscript><button type="submit" class="btn-secondary">Search</button></noscript><p class="field-help form-row-note">Type a surname, first name or employee ID, then pick from the list.{% if q %} Searched for "{{ q }}".{% endif %}</p></form>
 {% if q %}<div class="card"><ul>{% for e in found %}<li><a href="{% url 'employees:employee_assignments' e.pk %}">{{ e.full_name }}</a> <small class="muted">{{ e.employee_id }} · {{ e.position }}</small></li>{% empty %}<li class="empty-note">No match.</li>{% endfor %}</ul></div>{% endif %}
 
 {% if is_admin %}

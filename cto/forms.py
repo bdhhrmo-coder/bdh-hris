@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import forms
 
+from employees.forms import EmployeePickerField
 from employees.models import Employee
 
 from .models import DAY_TYPE_CHOICES, CTOClaim, CTOUsageApplication
@@ -14,7 +15,7 @@ class ClaimStartForm(forms.Form):
 
 
 class ExceptionClaimForm(forms.Form):
-    employee = forms.ModelChoiceField(queryset=Employee.objects.filter(is_active=True))
+    employee = EmployeePickerField(queryset=Employee.objects.filter(is_active=True).order_by("surname", "first_name"))
     duty_type = forms.ChoiceField(choices=CTOClaim.DUTY_TYPE_CHOICES)
     exception_reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}))
 
@@ -50,7 +51,7 @@ class OpeningLineForm(forms.Form):
 
 
 class SeparationForm(forms.Form):
-    employee = forms.ModelChoiceField(queryset=Employee.objects.filter(is_active=True))
+    employee = EmployeePickerField(queryset=Employee.objects.filter(is_active=True).order_by("surname", "first_name"))
     separation_status = forms.ChoiceField(
         choices=[("", "— none (clear) —")] + Employee.SEPARATION_STATUS_CHOICES, required=False
     )

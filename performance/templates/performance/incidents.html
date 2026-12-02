@@ -10,7 +10,7 @@
   <h2 class="mt-0">File an incident</h2>
   <p class="muted">Only final decisions on validated incidents count. Another HR person validates it, the employee may explain, and the AO decides. The employee sees who filed it.</p>
   <div class="grid-2">
-    <label>Employee <select name="employee" required>{% for e in employees %}<option value="{{ e.pk }}">{{ e.full_name }}</option>{% endfor %}</select></label>
+    <label>Employee <select name="employee" required data-picker>{% for e in employees %}<option value="{{ e.pk }}" data-meta="{{ e.employee_id }}">{{ e.full_name }}</option>{% endfor %}</select></label>
     <label>Criterion <select name="criterion" required>{% for c in criteria %}<option value="{{ c.pk }}">{{ c }} ({{ c.points_options }}){% if c.applies_to == "SUPERVISOR" %} — supervisors{% endif %}</option>{% endfor %}</select></label>
     <label>Incident date <input type="date" name="incident_date" max="{{ today|date:'Y-m-d' }}" required></label>
     <label>Points <input type="text" name="points" inputmode="decimal" required></label>

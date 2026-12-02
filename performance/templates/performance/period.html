@@ -18,7 +18,7 @@
   {% if pool_hint %}<p><strong>Fewer than {{ pool_hint.need }} peers.</strong> Pool from the nearest larger group (they must pass the contact question). Suggested: {% for e in pool_hint.names %}{{ e.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}no one in the same section is free; pick from a section that works with this one regularly{% endfor %}.</p>{% endif %}
   {% if is_admin %}<form method="post" class="row-actions">{% csrf_token %}<input type="hidden" name="what" value="add">
     <select name="group" aria-label="Group">{% for v, l in groups %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select>
-    <select name="rater" aria-label="Rater">{% for e in employees %}<option value="{{ e.pk }}">{{ e.full_name }}</option>{% endfor %}</select>
+    <select name="rater" aria-label="Rater" required data-picker>{% for e in employees %}<option value="{{ e.pk }}" data-meta="{{ e.employee_id }}">{{ e.full_name }}</option>{% endfor %}</select>
     <input type="text" name="reason" placeholder="Reason (e.g. replacement, pooled peer)" required aria-label="Reason"><button type="submit" class="btn-secondary">Add rater</button></form>{% endif %}
   {% else %}
   <ul>{% for c in counts %}<li>{{ c.group }} · {{ c.status }}: {{ c.n }}</li>{% endfor %}</ul>

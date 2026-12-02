@@ -14,5 +14,6 @@ class SearchLayoutTests(TestCase):
         html = self.client.get(reverse("employees:assignments") + "?q=zzz").content.decode()
         self.assertIn('class="card form-row" role="search"', html)
         self.assertNotIn('class="card row-actions"', html)
-        self.assertIn("Search by surname, first name or employee ID.", html)
+        self.assertIn("Type a surname, first name or employee ID, then pick from the list.", html)
+        self.assertIn("data-picker-go", html)
         self.assertIn('Searched for "zzz"', html)

@@ -1118,3 +1118,43 @@ input[type="time"] { min-width: 130px; }
 
 /* Round 1 issue 3: a row of related links (e.g. "My CTO · CTO queue") is underlined so it reads as links. */
 .link-row a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Shared employee picker (Round 1 issue 2, 2026-12-02; static/js/picker.js). The real <select> stays in the
+   form, hidden; the box searches only its options. */
+html:not(.js) .js-only { display: none; }
+.picker { position: relative; display: inline-block; min-width: 18rem; max-width: 100%; vertical-align: middle; }
+.picker-input { width: 100%; }
+.picker-native { display: none !important; }
+.picker-list { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 4px 0;
+  list-style: none; background: var(--white); border: 1px solid var(--gray-200); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(23, 61, 114, .14); max-height: 22rem; overflow-y: auto; }
+.picker-option { padding: 6px 10px; cursor: pointer; line-height: 1.3; }
+.picker-option small { color: var(--gray-600); }
+.picker-option[aria-selected="true"], .picker-option:hover { background: var(--navy-100); }
+.picker-note { margin: 2px 0 0; font-size: .85rem; color: var(--gray-600); }
+.picker-note:empty { display: none; }
+
+/* In-page tabs drawn as buttons (My Rating Tasks, Round 1 issue 9): no button look. */
+.tab-row button.tab { background: none; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; font: inherit; font-weight: 600; min-height: 0; box-shadow: none; }
+
+/* "What I need to do" strip (Round 1 issue 9, 2026-12-02). */
+.todo-strip { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0 0 var(--space-2); }
+.todo-tile { flex: 1 1 10rem; padding: .6rem 1rem; border: 1px solid var(--gray-200); border-radius: 8px; background: var(--white);
+  color: var(--gray-900); text-decoration: none; }
+.todo-tile strong { display: block; font-size: 1.5rem; color: var(--gray-600); }
+.todo-tile.has-work { border-left: 4px solid var(--gold-500); }
+.todo-tile.has-work strong { color: var(--navy-900); }
+.todo-tile:hover { background: var(--navy-100); text-decoration: none; }
+.task-rows { list-style: none; margin: 0; padding: 0; }
+.task-rows li { padding: .45rem 0; border-bottom: 1px solid var(--gray-100); }
+
+/* Searchable checkbox group (Round 1 issue 5, 2026-12-02; static/js/checkgroup.js). */
+.checkgroup { border: 1px solid var(--gray-200); border-radius: 8px; padding: .6rem .8rem; margin: 0 0 var(--space-1); }
+.checkgroup-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); justify-content: space-between; margin-bottom: .4rem; }
+.checkgroup-count { font-weight: 600; color: var(--navy-900); }
+.checkgroup-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .1rem var(--space-2); max-height: 18rem; overflow-y: auto; }
+.checkgroup-list label { display: flex; align-items: center; gap: .4rem; padding: .2rem 0; font-weight: normal; }
+.checkgroup-list label[hidden] { display: none; }
+.checkgroup-msg { margin: .4rem 0 0; color: var(--gray-600); }
+.checkgroup-msg.is-error { color: var(--red-700); }
+.tag { display: inline-block; padding: 0 .45rem; border-radius: 999px; background: var(--gold-100); color: var(--gray-900); font-size: .78rem; font-weight: 600; }
