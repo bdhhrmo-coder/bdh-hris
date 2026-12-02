@@ -11,14 +11,6 @@ from .home import menu_counts
 from .test_raters import Base, person
 
 
-def _bubble(html, label):
-    i = html.index(f">{label}<") if f">{label}<" in html else html.index(label)
-    tail = html[i:i + 300]
-    if '<span class="count">' not in tail.split("</a>")[0]:
-        return 0
-    return int(tail.split('<span class="count">')[1].split("<")[0])
-
-
 class BubbleTests(Base):
     def test_counts_match_the_lists(self):
         p = self.period(self.n[0])
@@ -38,8 +30,9 @@ class BubbleTests(Base):
         p = self.period(self.n[0])
         raters.build_assignments(p, self.hra.user)
         self.client.force_login(self.n[0].user)
-        html = self.client.get(reverse("leave:my_applications")).content.decode()
-        self.assertEqual(_bubble(html, "My Rating Tasks"), menu_counts(self.n[0])["performance:tasks"])
+        groups = self.client.get(reverse("leave:my_applications")).context["nav_groups"]
+        item = next(i for g in groups for i in g["items"] if i["label"] == "My Rating Tasks")
+        self.assertEqual(item["count"], menu_counts(self.n[0])["performance:tasks"])
         ictu = person("pmictu", R.ICTU_STAFF, status="REGULAR")
         self.assertEqual(menu_counts(ictu), {})
 
