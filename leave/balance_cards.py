@@ -26,6 +26,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Sum
+from django.utils import timezone
 
 from cto.balances import compute_available_cto_balance
 from cto.models import CTOCreditAllocation, CTOUsageApplication
@@ -82,7 +83,7 @@ def _emergency_used_this_year(employee, leave_type, today):
 
 
 def balance_cards(employee, today=None):
-    today = today or date.today()
+    today = today or timezone.localdate()  # Philippine date (settings TIME_ZONE), not the server's own clock
     codes = CARD_CODES.get(employee.employment_status, CARD_CODES["REGULAR"])
     types = {lt.code: lt for lt in LeaveType.objects.filter(code__in=codes, is_active=True)}
     cards = []
