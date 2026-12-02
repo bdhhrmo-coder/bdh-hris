@@ -801,10 +801,13 @@ a.kpi-card:hover, a.kpi-card:focus-visible { border-color: var(--navy-700); box-
 .my-day.weekend { border-color: #c7d2e0; }
 
 /* -- Simple tabs (Announcements: Current / Archive) ---------------------------- */
-.tab-row { display: flex; gap: .25rem; border-bottom: 2px solid var(--gray-200, #e5e7eb); margin: .5rem 0 1rem; }
+.tab-row { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 2px solid var(--gray-200, #e5e7eb); margin: .5rem 0 1rem; }
+/* Round 1 issue 3 (2026-12-02): tabs look clickable - hover tint, gold line under the current tab, focus ring. */
 .tab-row .tab { padding: .5rem 1rem; text-decoration: none; color: var(--gray-600, #6b7280); font-weight: 600;
-  border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.tab-row .tab.is-active { color: var(--navy-800, var(--navy-900)); border-bottom-color: var(--navy-800, var(--navy-900)); }
+  border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 6px 6px 0 0; }
+.tab-row .tab:hover { background: var(--navy-100); color: var(--navy-900); text-decoration: none; }
+.tab-row .tab:focus-visible { outline: 3px solid var(--navy-700); outline-offset: 2px; }
+.tab-row .tab.is-active { color: var(--navy-900); border-bottom-color: var(--gold-500); }
 
 
 /* -- Page layout helpers (2026-10-09) ----------------------------------------
@@ -1112,3 +1115,6 @@ input[type="time"] { min-width: 130px; }
 .form-row > label input, .form-row > label select { width: auto; max-width: 100%; }
 .form-row > button { margin: 0; }
 .form-row .form-row-note { flex-basis: 100%; margin: 0; }
+
+/* Round 1 issue 3: a row of related links (e.g. "My CTO · CTO queue") is underlined so it reads as links. */
+.link-row a { text-decoration: underline; text-underline-offset: 2px; }

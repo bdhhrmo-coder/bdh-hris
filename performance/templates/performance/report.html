@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Performance Report</h1>
 <p class="muted">Hospital-level summary with no individual data. Small groups are shown as "fewer than N". The "what we will do" and "you said, we did" texts are written by HR with the PMT.</p>
-<form method="get" class="row-actions"><select name="window" aria-label="Window">{% for w in windows %}<option value="{{ w.pk }}" {% if w == window %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select><button class="btn-secondary">Show</button>{% if window %} <a href="?window={{ window.pk }}&format=xlsx">Excel</a> · <a href="?window={{ window.pk }}&format=pdf">PDF</a>{% endif %} · <a href="{% url 'performance:renewal' %}">COSP renewal averages</a></form>
+<form method="get" class="form-row"><label>Rating window <select name="window">{% for w in windows %}<option value="{{ w.pk }}" {% if w == window %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></label><button class="btn-secondary">Show</button>{% if window %} <a href="?window={{ window.pk }}&format=xlsx">Excel</a> · <a href="?window={{ window.pk }}&format=pdf">PDF</a>{% endif %} · <a href="{% url 'performance:renewal' %}">COSP renewal averages</a></form>
 {% if s %}
 <div class="card"><p>Results counted: <strong>{{ s.n }}</strong> · Mean TPE: <strong>{{ s.mean|default:"—" }}</strong></p>
   <h3>By performance description</h3><ul>{% for b in s.bands %}<li>{{ b.band }}: {{ b.n }}</li>{% endfor %}</ul>

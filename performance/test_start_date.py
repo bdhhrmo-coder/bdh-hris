@@ -46,3 +46,17 @@ class StartDateTests(Base):
     def test_blank_start_means_in_use(self):
         self.client.force_login(self.hra.user)
         self.assertNotContains(self.client.get(reverse("performance:tasks")), "not yet in use")
+
+
+class SetupTabsTests(Base):
+    """Round 1 issue 3 (2026-12-02): Setup's tabs use the shared, styled tab bar."""
+
+    def test_tab_bar(self):
+        from django.urls import reverse
+
+        self.client.force_login(self.hra.user)
+        html = self.client.get(reverse("performance:setup")).content.decode()
+        self.assertIn('<nav class="tab-row" aria-label="Performance Setup">', html)
+        tabs = html.split('<nav class="tab-row" aria-label="Performance Setup">')[1].split("</nav>")[0]
+        self.assertEqual(tabs.count('aria-current="page"'), 1)
+        self.assertEqual(tabs.count('class="tab is-active"'), 1)
