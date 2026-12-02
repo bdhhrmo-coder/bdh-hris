@@ -57,6 +57,11 @@
   </form>
   {% elif not may_enter_for_target %}
   <p class="empty-note">You can't enter lines for this employee (your own record, or another HR Administrator is available).</p>
+  {% else %}
+  {# Round 1 issue 1 (2026-12-02): after the lock date the button stays visible, greyed, with the reason. #}
+  <p class="form-row"><button type="button" disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed">Add opening line</button>
+    <span class="field-help">Entry closed on {{ lock_date }}. To add credit now, file an
+    <a href="{% url 'cto:exception_claim_new' %}">Exception CTO Claim</a> (AO, then COH).</span></p>
   {% endif %}
 </div>
 {% endif %}

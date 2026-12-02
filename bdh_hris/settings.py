@@ -104,9 +104,14 @@ CTO_CARRYOVER_REASON_DEADLINE_MONTH_DAY = (12, 16)  # last day a carry-over reas
 # Days the carry-over reminder job (cto_carryover_reminders) sends its lists.
 CTO_CARRYOVER_REMINDER_DATES = [(12, 1), (12, 10), (12, 16)]
 # CTO opening balances (cto/opening.py, CLAUDE.md §7.1 Option A): last day
-# opening lines can be entered or voided. Its year is the only year a date
-# earned may fall in.
-CTO_OPENING_BALANCE_DATE = date(2026, 11, 30)
+# opening lines can be entered or voided. Owner decision 2026-12-02 (Round 1,
+# Decision 1A): moved from Nov 30, 2026 to Jan 8, 2027 so HR can enter the
+# existing CTO of the sections outside the pilot before the Jan 11 go-live.
+# Env BDH_HRIS_CTO_OPENING_DATE (YYYY-MM-DD) may change it without a code edit.
+CTO_OPENING_BALANCE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_OPENING_DATE", "2027-01-08").strip())
+# The only year a date earned may fall in (was "the year of the lock date";
+# kept at 2026 when the lock moved into 2027). Older credit: exception claim.
+CTO_OPENING_EARNED_YEAR = 2026
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
