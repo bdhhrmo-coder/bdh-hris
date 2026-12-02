@@ -4,6 +4,7 @@ from datetime import date
 
 from django.contrib.auth.models import User
 from django.test import TestCase
+from django.test import override_settings
 from django.urls import reverse
 
 from accounts.models import RoleAssignment as R
@@ -29,7 +30,11 @@ class MenuTests(TestCase):
 
     def test_employee_sees_only_home_and_my_requests(self):
         menu, _ = self.menu(person("navemp"))
-        self.assertEqual(list(menu), ["Home", "My Requests", "Duty Schedule", "Activities", "Performance"])  # Part 1b + Phase 3
+        # Before the Performance start date (2026-12-02, Option A) the employee has no Performance items.
+        self.assertEqual(list(menu), ["Home", "My Requests", "Duty Schedule", "Activities"])  # Part 1b + Phase 3
+        with override_settings(PERFORMANCE_START_DATE=None):
+            self.assertEqual(list(self.menu(person("navemp2"))[0]),
+                             ["Home", "My Requests", "Duty Schedule", "Activities", "Performance"])
         self.assertEqual(menu["Activities"], ["Activity Calendar"])  # one page: opens it directly
         self.assertNotIn("File for a Group", menu["My Requests"])
         self.assertEqual(menu["Duty Schedule"], ["My Schedule"])
