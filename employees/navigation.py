@@ -49,11 +49,11 @@ MENU = [
         ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee"),
     ]),
     ("performance", "Performance", "award", [
-        ("My Rating Tasks", "performance:tasks", "clipboard-check", "has_employee"),
-        ("My Performance Results", "performance:my_results", "chart-column", "has_employee"),
-        ("Development Plans", "performance:plans", "file-text", "has_employee"),
-        ("Performance Incidents", "performance:incidents", "shield-check", "has_employee"),
-        ("Performance Monitoring", "performance:monitoring", "chart-column", "is_hr"),
+        ("My Rating Tasks", "performance:tasks", "clipboard-check", "pm_mine"),
+        ("My Performance Results", "performance:my_results", "chart-column", "pm_mine"),
+        ("Development Plans", "performance:plans", "file-text", "pm_mine"),
+        ("Performance Incidents", "performance:incidents", "shield-check", "pm_mine"),
+        ("Performance Monitoring", "performance:monitoring", "chart-column", "pm_hr"),
         ("Performance Setup", "performance:setup", "settings", "is_hr"),
     ]),
     ("approvals", "Approvals", "inbox", [
@@ -151,6 +151,13 @@ def _flags(request, acting):
                                                                              viewing=True)
                                              or acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL, viewing=True))
     f["pm_reviewer"] = f["approver"] or f["is_hr"]
+    # Performance items wait for the start date (performance/availability.py); Setup does not.
+    from performance.availability import in_use as pm_in_use
+    pm = pm_in_use()
+    f["pm_mine"] = pm and f["has_employee"]
+    f["pm_hr"] = pm and f["is_hr"]
+    f["pm_reviewer"] = pm and f["pm_reviewer"]
+    f["pm_report"] = pm and f["pm_report"]
     f["all"] = True
     return f
 

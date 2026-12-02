@@ -18,6 +18,7 @@ from .models import (Contest, CospForm, Deduction, DeductionCriterion, Evaluatio
                      RaterAssignment as A)
 from .test_gaps import ComputedBase
 from .test_raters import person
+from .availability import disable_after_tests as tearDownModule, enable_for_tests as setUpModule  # noqa: F401 (module switched on for its tests)
 
 TODAY = timezone.localdate()
 

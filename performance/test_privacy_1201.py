@@ -11,6 +11,7 @@ from auditlog.aggregation import audit_rows
 from . import name_access as na
 from .models import EvaluationPeriod as P, NameAccess, RaterAssignment as A
 from .test_scoring import ScoringBase
+from .availability import disable_after_tests as tearDownModule, enable_for_tests as setUpModule  # noqa: F401 (module switched on for its tests)
 
 
 class NameAccessTests(ScoringBase):

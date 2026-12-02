@@ -281,6 +281,14 @@ SCHEDULE_LEAVE_CODES = ("LV", "CTO")  # (code for a leave day, code for a CTO da
 _oop_start = os.environ.get("BDH_HRIS_OUT_ON_PASS_START", "2027-01-11").strip()
 OUT_ON_PASS_START_DATE = date.fromisoformat(_oop_start) if _oop_start else None
 
+# Performance Management start date (owner decision 2026-12-02, Option A): the
+# module's code goes live with Deploy 1, but until this date its menu items,
+# home card, waiting counts and daily jobs are off and its pages say "not yet in
+# use". Performance Setup (settings and forms, Deduction Criteria) stays open for
+# HR. YYYY-MM-DD; blank = in use now. Default = hospital-wide go-live (to confirm).
+_pm_start = os.environ.get("BDH_HRIS_PERFORMANCE_START", "2027-01-11").strip()
+PERFORMANCE_START_DATE = date.fromisoformat(_pm_start) if _pm_start else None
+
 # Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, pending). Policy numbers
 # kept here, not in code. Minutes unless the name says hours.
 OUT_ON_PASS_RULES = {
