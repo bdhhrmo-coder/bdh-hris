@@ -347,3 +347,23 @@ class HomeAndSheetTests(Base):
         self.assertEqual([c.action for c in v.changes.all()], ["add", "edit"])
         r = self.client.get(reverse("activities:create"))
         self.assertNotContains(r, ">Lobby<")  # switched off: not offered for new activities
+
+
+class PeopleCheckboxTests(TestCase):
+    """Round 1 issue 5 (2026-12-02): the People choices are a searchable checkbox list posting the same field."""
+
+    def test_form_shows_checkbox_lists(self):
+        from accounts.models import RoleAssignment as R
+        from django.contrib.auth.models import User
+        from employees.models import Employee
+
+        u = User.objects.create_user("actcbhr", password="x")
+        hr = Employee.objects.create(user=u, employee_id="ACTCB1", surname="Cbhr", first_name="T", employment_status="REGULAR")
+        R.objects.create(employee=hr, role=R.HR_ADMINISTRATOR)
+        self.client.force_login(u)
+        html = self.client.get(reverse("activities:create")).content.decode()
+        self.assertEqual(html.count("data-checkgroup "), 0)
+        self.assertEqual(html.count('data-checkgroup>'), 2)
+        self.assertIn('type="checkbox" name="req_people"', html)
+        self.assertIn('type="checkbox" name="opt_people"', html)
+        self.assertNotIn('<select name="req_people"', html)

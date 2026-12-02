@@ -46,7 +46,8 @@
   --warn-bg: #fff6dc; --warn-text: #6b4e00; --warn-line: #f0dc9c;
   --info-bg: #e8eef8; --info-text: #1f3b66; --info-line: #c7d8ea;
   --font: "Montserrat", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
-  --card-w: min(92vw, 660px, calc((100vh - 36px) * 0.74));
+  /* Round 1 issue 10 (2026-12-02): 420-460 px wide, from the free height, so the whole card fits. */
+  --card-w: min(92vw, 460px, calc((100vh - 36px) * 0.76));
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -139,7 +140,7 @@ body.login-page {
 /* Header band */
 .card-head {
   position: relative;
-  padding: 1.15em 1.5em 3.5em;
+  padding: 0.9em 1.5em 3.5em;
   text-align: center; color: #fff;
   background:
     radial-gradient(ellipse 60% 45% at 50% 22%, rgba(60, 120, 230, 0.35), transparent 70%),
@@ -147,7 +148,7 @@ body.login-page {
     linear-gradient(180deg, var(--navy-700) 0%, var(--navy-800) 50%, var(--navy-900) 80%, var(--navy-900) 100%);
 }
 .card-seal {
-  display: block; width: 11.4em; height: 11.4em; margin: 0 auto 0.25em;
+  display: block; width: 7.6em; height: 7.6em; margin: 0 auto 0.25em;
   border-radius: 50%;
   filter: drop-shadow(0 0 0.15em rgba(255, 255, 255, 0.9)) drop-shadow(0 0.35em 0.6em rgba(0, 0, 0, 0.45));
 }
@@ -180,10 +181,10 @@ body.login-page {
 .card-wave .wave-white { fill: #fff; }
 
 /* Form area */
-.card-body { padding: 0.95em 3.9em 1.15em; }
+.card-body { padding: 0.8em 3.2em 0.9em; }
 .login-divider {
   display: flex; align-items: center; justify-content: center; gap: 1.1em;
-  margin: 0 0 0.6em; color: var(--navy-ink);
+  margin: 0 0 0.45em; color: var(--navy-ink);
   font-size: 1.6em; font-weight: 700; letter-spacing: 0.38em;
 }
 .login-divider span { margin-right: -0.38em; }   /* balance the letter spacing */
@@ -197,7 +198,7 @@ body.login-page {
 .login-msg-info, .login-msg-success { background: var(--info-bg); color: var(--info-text); border-color: var(--info-line); }
 
 /* Fields */
-.login-field { margin-bottom: 0.9em; }
+.login-field { margin-bottom: 0.75em; }
 .login-field label {
   display: flex; align-items: center; gap: 0.5em;
   margin-bottom: 0.45em; color: var(--navy-ink); font-size: 1.16em; font-weight: 700;
@@ -266,9 +267,9 @@ body.login-page {
 .login-submit:disabled { opacity: 0.8; cursor: progress; }
 
 .login-footer {
-  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.3em 1em;
-  margin: 1.2em 0 0; padding-top: 1em; white-space: nowrap; border-top: 1px solid #c9d0dc;
-  color: #1f2937; font-size: 0.88em; font-weight: 500; text-align: center;
+  display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.3em 0.6em;
+  margin: 0.9em 0 0; padding-top: 0.75em; white-space: nowrap; border-top: 1px solid #c9d0dc;
+  color: #1f2937; font-size: 0.92em; font-weight: 500; text-align: center;
 }
 .login-footer a { color: var(--link); font-weight: 600; text-decoration: underline; text-underline-offset: 0.18em; white-space: nowrap; }
 .footer-sep { color: #6b7280; }
@@ -285,7 +286,8 @@ body.login-page {
   font-weight: 700; padding: 0.6rem 1rem; letter-spacing: 0.02em;
 }
 body.is-test-system { padding-bottom: 40px; }
-body.is-test-system .login-stage { --card-w: min(92vw, 660px, calc((100vh - 80px) * 0.74)); }
+body.is-test-system .login-wrap { min-height: calc(100vh - 40px); }   /* no page scroll under the bar */
+body.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((100vh - 80px) * 0.76)); }
 
 /* ---------- Phones and narrow windows: fixed size, the page scrolls ---------- */
 @media (max-width: 559px) {

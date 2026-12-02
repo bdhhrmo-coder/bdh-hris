@@ -81,14 +81,29 @@
         {% comment %}Menu comes from employees/navigation.py (one place to edit). Batch 6; Part 1b.{% endcomment %}
         {# Part 1b (owner plan 2026-11-29): one link per group; a group opens its card page. #}
         {% if nav_pages %}
-        <div class="nav-jump" x-data="{ q: '' }">
+        {% comment %}Round 1 issue 12 (2026-12-02): a small type-to-filter list instead of the browser datalist, which did not
+           open the page until the box lost focus. Opens on click; arrows then Enter, or click, opens the page.{% endcomment %}
+        <div hidden>{{ nav_pages|json_script:"nav-pages" }}</div>
+        <div class="nav-jump" x-data="{ q: '', open: false, act: 0, pages: JSON.parse(document.getElementById('nav-pages').textContent),
+             get hits() { var w = this.q.toLowerCase().split(/\s+/).filter(Boolean);
+                          return this.pages.filter(function (p) { var l = p.label.toLowerCase(); return w.every(function (x) { return l.indexOf(x) !== -1; }); }); },
+             go(p) { if (p) window.location = p.url; } }" @click.outside="open = false">
           <label for="nav-jump-input" class="sr-only">Go to a page</label>
           {% icon "search" %}
-          <input id="nav-jump-input" type="search" list="nav-jump-list" placeholder="Go to a page..." autocomplete="off"
-                 x-model="q" @change="var o = [...$refs.list.options].find(x => x.value === q); if (o) window.location = o.dataset.url">
-          <datalist id="nav-jump-list" x-ref="list">
-            {% for p in nav_pages %}<option value="{{ p.label }}" data-url="{{ p.url }}"></option>{% endfor %}
-          </datalist>
+          <input id="nav-jump-input" type="search" placeholder="Go to a page..." autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-controls="nav-jump-list" :aria-expanded="open ? 'true' : 'false'"
+                 :aria-activedescendant="open && hits.length ? 'nav-jump-' + act : null"
+                 x-model="q" @focus="open = true" @click="open = true" @input="open = true; act = 0"
+                 @keydown.down.prevent="open = true; act = Math.min(act + 1, hits.length - 1)"
+                 @keydown.up.prevent="act = Math.max(act - 1, 0)"
+                 @keydown.enter.prevent="go(hits[act])" @keydown.escape="open = false" @keydown.tab="open = false">
+          <ul id="nav-jump-list" class="nav-jump-list" role="listbox" aria-label="Pages" x-show="open" x-cloak>
+            <template x-for="(p, i) in hits" :key="p.url">
+              <li role="option" :id="'nav-jump-' + i" :aria-selected="i === act ? 'true' : 'false'"
+                  @mousedown.prevent="go(p)" @mousemove="act = i" x-text="p.label"></li>
+            </template>
+            <li class="nav-jump-empty" x-show="!hits.length">No page found.</li>
+          </ul>
         </div>
         {% endif %}
         <nav>
@@ -152,6 +167,7 @@
   {% endif %}
   <script src="{% static 'vendor/htmx.min.js' %}"></script>{# local copy, no CDN (HTMX 1.9) #}
   <script src="{% static 'js/ui.js' %}"></script>
+  <script src="{% static 'js/checkgroup.js' %}" defer></script>{# checkbox lists (Round 1 issue 5) #}
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>

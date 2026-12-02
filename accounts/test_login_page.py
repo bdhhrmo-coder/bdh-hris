@@ -37,7 +37,7 @@ class LoginPageTests(TestCase):
         self.assertIn("Remember me", html)
         self.assertIn("Forgot password?", html)
         self.assertIn(">Log In<", html)
-        self.assertIn("Barangay Marangas, Bataraza, Palawan", html)
+        self.assertIn("Marangas, Bataraza, Palawan", html)
 
     def test_fields_labels_autocomplete_and_focus(self):
         html = self.page()

@@ -217,3 +217,37 @@ class MenuLookTests(TestCase):
         labels = [q["label"] for q in self.client.get("/hris/home/").context["quick_actions"]]
         self.assertNotIn("CTO", labels)
         self.assertIn("Dashboard", labels)
+
+
+class PerformanceMenuByRoleTests(TestCase):
+    """Round 1 issue 11 (K-06, 2026-12-02): with Performance in use, every role with an employee record sees the
+    Performance group; before the start date only HR sees it (for Performance Setup)."""
+
+    ROLES = [None, R.SUPERVISOR, R.HR_PROCESSOR, R.HR_ADMINISTRATOR, R.ADMINISTRATIVE_OFFICER,
+             R.CHIEF_OF_HOSPITAL, R.ICTU_STAFF]
+
+    def _groups(self, emp):
+        self.client.force_login(emp.user)
+        return [g["label"] for g in self.client.get("/hris/home/").context["nav_groups"]]
+
+    def test_every_role_when_in_use(self):
+        section = Section.objects.get(name="Laboratory Section")
+        with override_settings(PERFORMANCE_START_DATE=None):
+            for i, role in enumerate(self.ROLES):
+                emp = person(f"k06in{i}", role, section=section if role == R.SUPERVISOR else None)
+                self.assertIn("Performance", self._groups(emp), role)
+
+    def test_before_start_only_hr(self):
+        section = Section.objects.get(name="Laboratory Section")
+        with override_settings(PERFORMANCE_START_DATE=date(2099, 1, 1)):
+            for i, role in enumerate(self.ROLES):
+                emp = person(f"k06out{i}", role, section=section if role == R.SUPERVISOR else None)
+                shown = "Performance" in self._groups(emp)
+                self.assertEqual(shown, role in (R.HR_PROCESSOR, R.HR_ADMINISTRATOR), role)
+
+    def test_page_jump_is_a_list_not_a_datalist(self):
+        self.client.force_login(person("k12jump").user)
+        html = self.client.get("/hris/home/").content.decode()
+        self.assertNotIn("<datalist", html)
+        self.assertIn('role="combobox"', html)
+        self.assertIn('id="nav-pages"', html)
