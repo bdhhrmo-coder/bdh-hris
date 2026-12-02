@@ -7,7 +7,7 @@
 <div class="card">
   <form method="get" class="filter-bar">
     <label>Employee
-      <select name="employee">
+      <select name="employee" data-picker data-placeholder="All employees (type to choose one)">
         <option value="">All employees</option>
         {% for e in employees %}
           <option value="{{ e.pk }}" {% if selected_employee_id == e.pk|stringformat:"s" %}selected{% endif %}>{{ e }}</option>

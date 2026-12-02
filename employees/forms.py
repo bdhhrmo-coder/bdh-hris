@@ -225,3 +225,15 @@ class SelfServiceProfileForm(forms.ModelForm):
             if old != new:
                 changes[name] = (old, new)
         return changes
+
+
+class EmployeePickerField(forms.ModelChoiceField):
+    """A ModelChoiceField shown with the shared type-ahead picker (Round 1 issue 2, owner 2026-12-02).
+    The choices are still the queryset the form gives it, so the picker never searches more people than the
+    page already allowed; validation is the normal ModelChoiceField one."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", forms.Select(attrs={"data-picker": ""}))
+        super().__init__(*args, **kwargs)
+
+    # The label is Employee.__str__: "Surname, First M. (ID)", so the ID is searchable.

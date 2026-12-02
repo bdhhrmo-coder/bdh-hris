@@ -251,6 +251,67 @@ def peer_forms_in_window(rater, window, exclude_period=None):
     return qs.count()
 
 
+def supervisors_of(emp, day=None):
+    """People who supervise `emp`: the immediate supervisor(s) (incl. the absent approver behind an OIC), the
+    first and the second endorsers (unit head, then the section head). They already rate on Form A, so they are
+    never peers too (Round 1 Decision 10A, owner 2026-12-02)."""
+    from leave.permissions import endorsers_for, second_endorsers_for
+
+    out = {p.pk for p in immediate_supervisors(emp, day)}
+    out |= {p.pk for p in endorsers_for([emp])} | {p.pk for p in second_endorsers_for([emp])}
+    out.discard(emp.pk)
+    return out
+
+
+def peer_candidates(emp, exclude=(), day=None):
+    """Colleagues in the employee's sections who may be proposed or picked as peers: active, not the
+    employee, not anyone who supervises them (Decision 10A), not those in `exclude`."""
+    from employees.models import Employee
+
+    skip = supervisors_of(emp, day) | {emp.pk} | set(exclude)
+    return (Employee.objects.filter(is_active=True, archived_at__isnull=True, sections__in=emp.sections.all())
+            .exclude(pk__in=skip).distinct().order_by("surname", "first_name"))
+
+
+def _refuse_supervisors(period, people):
+    sups = supervisors_of(period.employee, period.end_date)
+    for p in people:
+        if p.pk in sups:
+            raise ValidationError(f"{p} supervises this employee and already rates them on Form A, "
+                                  "so cannot also be a peer. Choose a colleague instead.")
+
+
+def notify_peers_ready(period, why):
+    """One bell notice to the immediate supervisor(s): the employee's peers can now be picked
+    (Round 1 Decision 5A, owner 2026-12-02). Sent once per period."""
+    if period.events.filter(action="peers_ready_notice").exists():
+        return 0
+    sups = immediate_supervisors(period.employee, period.end_date)
+    if not sups:
+        return 0
+    notify(sups, f"Peers to pick: {period.employee.full_name} ({why}). Open My Rating Tasks to pick them.",
+           TASKS_URL)
+    rules.log(period, "peers_ready_notice", None, why)
+    return len(sups)
+
+
+def peers_ready_reminders(today=None):
+    """Daily (pm_reminders): 5 working days after a window opens, tell the supervisor about every employee who
+    still has no proposals and is short of peers. Employees who saved proposals were notified then."""
+    from employees.holidays import add_working_days
+
+    today = today or timezone.localdate()
+    sent = 0
+    for period in P.objects.filter(period_type=P.SEMESTRAL, status=P.OPEN, window__status="OPEN").select_related(
+            "employee", "window"):
+        if add_working_days(period.window.opens_on, 5) > today or short_of_peers(period) == 0:
+            continue
+        if period.raters.filter(group=peer_group(period), status=A.PROPOSED).exists():
+            continue
+        sent += notify_peers_ready(period, "no proposals after 5 working days") and 1
+    return sent
+
+
 def propose_peers(acting, period, people):
     if acting.pk != period.employee_id:
         raise ValidationError("Only the employee proposes their peers.")
@@ -260,10 +321,13 @@ def propose_peers(acting, period, people):
     people = [p for p in people if p.pk != acting.pk]
     if len(people) > limit:
         raise ValidationError(f"Propose at most {limit}.")
+    _refuse_supervisors(period, people)
     period.raters.filter(group=peer_group(period), status=A.PROPOSED).delete()
     for p in people:
         _add(period, p, peer_group(period), peer_form(period), peer_wording(period), status=A.PROPOSED,
              nominated=True)
+    if people:
+        notify_peers_ready(period, "proposals saved")
 
 
 def may_finalize(acting, period):
@@ -289,6 +353,7 @@ def finalize_peers(acting, user, period, people):
             raise ValidationError(f"{p} is already rating this employee.")
         if peer_forms_in_window(p, period.window, period) >= cap:
             raise ValidationError(f"{p} already has {cap} peer forms in this window.")
+    _refuse_supervisors(period, people)
     if not counted_peers(period).filter(nominated=False).exists() and all(p.pk in proposed for p in people):
         raise ValidationError("At least one peer must be someone the employee did not propose.")
     for p in people:
@@ -499,9 +564,7 @@ def pool_candidates(period, limit=8):
     taken = set(period.raters.values_list("rater_id", flat=True)) | {period.employee_id}
     cap = int(rules.num("peer_cap", period))
     out = []
-    for e in (Employee.objects.filter(is_active=True, archived_at__isnull=True,
-                                      sections__in=period.employee.sections.all())
-              .exclude(pk__in=taken).distinct().order_by("surname", "first_name")):
+    for e in peer_candidates(period.employee, exclude=taken, day=period.end_date):
         if period.window_id and peer_forms_in_window(e, period.window) >= cap:
             continue
         out.append(e)

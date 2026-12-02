@@ -767,9 +767,14 @@ button:active, .btn:active { transform: scale(0.98); }
 .line-grid > label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; }
 .line-grid .line-reason { grid-column: span 2; }
 /* AM / PM / OT in-out on a correction line (dry-run item 10, 2026-11-03). */
-.line-grid .time-pairs { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
-.line-grid .time-pairs > label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; }
-@media (max-width: 900px) { .line-grid .time-pairs { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Round 1 issue 7 (2026-12-02): three in/out pairs (AM, PM, OT) on their own row across the card; each time
+   field at least 130 px; the pairs wrap to a second row when the card is narrow and never pass its edge. */
+.line-grid .time-pairs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.5rem 0.75rem; min-width: 0; }
+.line-grid .time-pair { margin: 0; padding: 0.3rem 0.6rem 0.6rem; border: 1px solid var(--gray-200); border-radius: 8px; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.5rem; min-width: 0; }
+.line-grid .time-pair legend { font-size: 0.78rem; font-weight: 700; color: var(--navy-900); padding: 0 0.3rem; }
+.line-grid .time-pair label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; min-width: 0; }
+.line-grid .time-pair input { width: 100%; min-width: 130px; }
+@media (max-width: 420px) { .line-grid .time-pair { grid-template-columns: 1fr; } }
 .line-grid .line-reason-wide { grid-column: 1 / -1; }
 .line-checks { display: grid; gap: 0.3rem; font-size: 0.85rem; }
 .inline-check { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
@@ -929,10 +934,13 @@ a.kpi-card:hover, a.kpi-card:focus-visible { border-color: var(--navy-700); box-
 .my-day.weekend { border-color: var(--border-c7d2e0); }
 
 /* -- Simple tabs (Announcements: Current / Archive) ---------------------------- */
-.tab-row { display: flex; gap: .25rem; border-bottom: 2px solid var(--gray-200, var(--border-e5e7eb)); margin: .5rem 0 1rem; }
+.tab-row { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 2px solid var(--gray-200, var(--border-e5e7eb)); margin: .5rem 0 1rem; }
+/* Round 1 issue 3 (2026-12-02): tabs look clickable - hover tint, gold line under the current tab, focus ring. */
 .tab-row .tab { padding: .5rem 1rem; text-decoration: none; color: var(--gray-600, var(--text-6b7280)); font-weight: 600;
-  border-bottom: 3px solid transparent; margin-bottom: -2px; }
-.tab-row .tab.is-active { color: var(--navy-800, var(--navy-900)); border-bottom-color: var(--navy-800, var(--navy-900)); }
+  border-bottom: 3px solid transparent; margin-bottom: -2px; border-radius: 6px 6px 0 0; }
+.tab-row .tab:hover { background: var(--navy-100); color: var(--navy-900); text-decoration: none; }
+.tab-row .tab:focus-visible { outline: 3px solid var(--navy-700); outline-offset: 2px; }
+.tab-row .tab.is-active { color: var(--navy-900); border-bottom-color: var(--gold-500); }
 
 
 /* -- Page layout helpers (2026-10-09) ----------------------------------------
@@ -1356,3 +1364,48 @@ details.invite-set > summary { cursor: pointer; }
 .checkgroup-msg { margin: .4rem 0 0; color: var(--gray-600); }
 .checkgroup-msg:empty { display: none; }
 .checkgroup-msg.is-error { color: var(--text-c62828); }
+
+/* Round 1 issue 7: a time field never shrinks below the width that shows "12:00 PM" and its clock icon. */
+input[type="time"] { min-width: 130px; }
+
+/* Round 1 (2026-12-02): a short form laid out on one row (label above its field, button beside it); wraps on
+   narrow screens. Used for search boxes and small "create" forms instead of the table-button style. */
+.form-row { display: flex; flex-wrap: wrap; gap: 0.6rem 0.75rem; align-items: flex-end; }
+.form-row > label { display: grid; gap: 0.2rem; font-size: 0.85rem; font-weight: 600; color: var(--gray-600); }
+.form-row > label input, .form-row > label select { width: auto; max-width: 100%; }
+.form-row > button { margin: 0; }
+.form-row .form-row-note { flex-basis: 100%; margin: 0; }
+
+/* Round 1 issue 3: a row of related links (e.g. "My CTO · CTO queue") is underlined so it reads as links. */
+.link-row a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Shared employee picker (Round 1 issue 2, 2026-12-02; static/js/picker.js). The real <select> stays in the
+   form, hidden; the box searches only its options. */
+html:not(.js) .js-only { display: none; }
+.picker { position: relative; display: inline-block; min-width: 18rem; max-width: 100%; vertical-align: middle; }
+.picker-input { width: 100%; }
+.picker-native { display: none !important; }
+.picker-list { position: absolute; z-index: 40; left: 0; right: 0; top: calc(100% + 2px); margin: 0; padding: 4px 0;
+  list-style: none; background: var(--surface); border: 1px solid var(--gray-200); border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(23, 61, 114, .14); max-height: 22rem; overflow-y: auto; }
+.picker-option { padding: 6px 10px; cursor: pointer; line-height: 1.3; }
+.picker-option small { color: var(--gray-600); }
+.picker-option[aria-selected="true"], .picker-option:hover { background: var(--navy-100); }
+.picker-note { margin: 2px 0 0; font-size: .85rem; color: var(--gray-600); }
+.picker-note:empty { display: none; }
+
+/* In-page tabs drawn as buttons (My Rating Tasks, Round 1 issue 9): no button look. */
+.tab-row button.tab { background: none; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; font: inherit; font-weight: 600; min-height: 0; box-shadow: none; }
+
+/* "What I need to do" strip (Round 1 issue 9, 2026-12-02). */
+.todo-strip { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0 0 var(--space-2); }
+.todo-tile { flex: 1 1 10rem; padding: .6rem 1rem; border: 1px solid var(--gray-200); border-radius: 8px; background: var(--surface);
+  color: var(--gray-900); text-decoration: none; }
+.todo-tile strong { display: block; font-size: 1.5rem; color: var(--gray-600); }
+.todo-tile.has-work { border-left: 4px solid var(--gold-500); }
+.todo-tile.has-work strong { color: var(--navy-900); }
+.todo-tile:hover { background: var(--navy-100); text-decoration: none; }
+.task-rows { list-style: none; margin: 0; padding: 0; }
+.task-rows li { padding: .45rem 0; border-bottom: 1px solid var(--gray-100); }
+
+.tag { display: inline-block; padding: 0 .45rem; border-radius: 999px; background: var(--gold-100); color: var(--gray-900); font-size: .78rem; font-weight: 600; }

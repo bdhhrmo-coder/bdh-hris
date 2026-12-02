@@ -99,7 +99,8 @@ def assignments(request):
         found = Employee.objects.filter(Q(surname__icontains=q) | Q(first_name__icontains=q)
                                         | Q(employee_id__icontains=q))[:30]
     return render(request, "employees/assignments.html", {
-        "q": q, "found": found, "waiting": H.waiting_for(acting), "is_admin": H.is_hr_admin(acting),
+        "q": q, "found": found,
+        "pick_list": Employee.objects.filter(is_active=True).order_by("surname", "first_name"),  # issue 2 picker "waiting": H.waiting_for(acting), "is_admin": H.is_hr_admin(acting),
         "types": PersonnelActionType.objects.all()})
 
 

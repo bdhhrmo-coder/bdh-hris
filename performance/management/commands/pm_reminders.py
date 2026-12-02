@@ -12,5 +12,9 @@ class Command(BaseCommand):
             self.stdout.write(f"Performance is not yet in use (starts {start_date():%b %d, %Y}). Nothing done.")
             return
 
+        from performance.raters import peers_ready_reminders
+
         forms, checks = send_reminders()
-        self.stdout.write(f"{forms} rater reminder(s), {checks} check-in reminder(s).")
+        ready = peers_ready_reminders()  # Round 1 Decision 5A: peers ready to pick
+        self.stdout.write(f"{forms} rater reminder(s), {checks} check-in reminder(s), "
+                          f"{ready} peers-to-pick notice(s).")

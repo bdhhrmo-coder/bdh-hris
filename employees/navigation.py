@@ -229,6 +229,10 @@ def sidebar_menu(request):
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user) if (flags["approver"] or flags["correction_validator"]) else {}
+    if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
+        from performance.home import menu_counts
+
+        counts.update(menu_counts(acting))
     path = request.path
 
     groups, best = [], (None, -1)

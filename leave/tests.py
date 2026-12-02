@@ -524,13 +524,13 @@ class BalanceCardTests(TestCase):
 
         return {c["key"]: c for c in balance_cards(employee, today=self.TODAY)}
 
-    def test_regular_gets_vl_sl_wellness_emergency_and_cto(self):
+    def test_regular_gets_vl_sl_spl_wellness_emergency_and_cto(self):
         emp = make_employee("bc_reg", "BC-1", date_hired=date(2026, 1, 7))  # 9 full months -> 11.25 VL
         vl = LeaveType.objects.get(code="VL")
         LeaveCreditTransaction.objects.create(employee=emp, leave_type=vl, transaction_type="USED", days=-2,
                                               transaction_date=date(2026, 5, 4), created_by=self.recorder)
         cards = self.cards(emp)
-        self.assertEqual(list(cards), ["VL", "SL", "WELLNESS", "EMERGENCY", "CTO"])
+        self.assertEqual(list(cards), ["VL", "SL", "SPL", "WELLNESS", "EMERGENCY", "CTO"])
         self.assertEqual((cards["VL"]["remaining"], cards["VL"]["used"], cards["VL"]["total"]),
                          (Decimal("9.25"), Decimal("2"), Decimal("11.25")))
         self.assertEqual(cards["VL"]["colour"], "green")
@@ -575,7 +575,7 @@ class BalanceCardTests(TestCase):
         self.client.force_login(emp.user)
         page = self.client.get(reverse("leave:leave_apply")).content.decode()
         self.assertIn("My balances", page)
-        self.assertEqual(page.count('class="bal-card bal-type '), 5)  # standard look (2026-11-14)
+        self.assertEqual(page.count('class="bal-card bal-type '), 6)  # SPL card added (Round 1, Decision 3A)  # standard look (2026-11-14)
         self.assertIn("No fixed limit", page)
 
 

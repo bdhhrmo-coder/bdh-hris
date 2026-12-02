@@ -277,6 +277,7 @@ schtasks /create /tn "BDH HRIS CTO separation lapse"  /tr "C:\BDH-HRIS\scripts\r
 schtasks /create /tn "BDH HRIS CTO carry-over reminders" /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_carryover_reminders" /sc daily /st 07:00 /ru SYSTEM
 schtasks /create /tn "BDH HRIS Performance finalize"   /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_finalize"           /sc daily /st 01:00 /ru SYSTEM
 schtasks /create /tn "BDH HRIS Performance reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_reminders"          /sc daily /st 07:15 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Forced Leave reminder" /tr "C:\BDH-HRIS\scripts\run_manage.bat forced_leave_reminder" /sc daily /st 07:20 /ru SYSTEM
 ```
 
 | Job | Command | When | What it does |
@@ -285,6 +286,7 @@ schtasks /create /tn "BDH HRIS Performance reminders"  /tr "C:\BDH-HRIS\scripts\
 | Separation lapse | `cto_separation_lapse` | Daily, **00:45** | For employees whose last day of service has passed: lapses their remaining CTO credit and any CTO claim still in the approval chain. Safe to run again. |
 | Performance finalize | `pm_finalize` | Daily, **01:00** | COSP evaluation periods are planned from the contracts and opened 5 days before they end (raters are notified then). Performance results past the 5-working-day contest window become Final; deductions past their review window become Final; development-plan check-ins still not recorded 5 working days after their date are marked missed and an X7 incident is filed against the supervisor (it then follows the normal route). Also runs when the results pages open. |
 | Performance reminders | `pm_reminders` | Daily, **07:15** | One in-app reminder per rater at 50% and 80% of the rating time and 2 days before the due date; check-in reminders to the supervisor and employee 2 days before. |
+| Forced Leave reminder | `forced_leave_reminder` | Daily, **07:20**; acts only on Dec 1 | Tells the HR Administrators how many Regular staff with 10 or more VL days have taken fewer than 5 Forced Leave days this year, with a link to the Leave Balance Report (filter "Only staff short of Forced Leave"). Nothing is deducted. Test any day with `--now`. |
 | Carry-over reminders | `cto_carryover_reminders` | Daily, **07:00** | Does nothing except on the dates in `CTO_CARRYOVER_REMINDER_DATES` (default Dec 1, Dec 10, Dec 16). On those days: Supervisors/Unit Heads (or fallback submitters) and HR get the list of employees with at-risk CTO and no reason; the COH gets the count of reasons waiting for a decision. |
 
 The old yearly task `forfeit_expired_cto` (section 13 of the earlier guide)

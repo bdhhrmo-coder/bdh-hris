@@ -214,9 +214,10 @@ def tasks(request):
         to_finalize.append({"period": period,
                             "need": int(rules.num("peers_per_ratee", period)) - raters.counted_peers(period).count(),
                             "proposed": period.raters.filter(status=A.PROPOSED).select_related("rater"),
-                            "candidates": Employee.objects.filter(is_active=True, archived_at__isnull=True,
-                                                                  sections__in=period.employee.sections.all())
-                            .exclude(pk__in=[period.employee_id, acting.pk]).distinct()})
+                            "proposed_ids": set(period.raters.filter(status=A.PROPOSED)
+                                                .values_list("rater_id", flat=True)),
+                            "candidates": raters.peer_candidates(period.employee, exclude=[acting.pk],
+                                                                 day=period.end_date)})
     from .monitoring import form_minutes
 
     # Progress (v1.1 §7.4; gap 7): forms of periods still being rated.
@@ -227,10 +228,10 @@ def tasks(request):
     return render(request, "performance/tasks.html", {
         "progress": {"total": total, "done": done, "left": round(left)} if total else None,
         "tasks": raters.tasks_for(acting), "mine": mine, "to_finalize": to_finalize,
-        "proposed": mine.raters.filter(status=A.PROPOSED).select_related("rater") if mine else [],
-        "colleagues": Employee.objects.filter(is_active=True, archived_at__isnull=True,
-                                              sections__in=acting.sections.all()).exclude(pk=acting.pk).distinct()
-        if mine else [],
+        "done": current.filter(status=A.SUBMITTED).select_related("period__employee").order_by("-submitted_at"),
+        "proposed_ids": set(mine.raters.filter(status=A.PROPOSED).values_list("rater_id", flat=True)) if mine
+        else set(),
+        "colleagues": raters.peer_candidates(acting, day=mine.end_date) if mine else [],
         "limit": int(rules.num("peer_proposals", mine)) if mine else 0,
         "cosp_forms": results.cosp_forms_waiting(acting)})
 

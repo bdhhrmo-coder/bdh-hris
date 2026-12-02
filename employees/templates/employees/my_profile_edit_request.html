@@ -35,7 +35,7 @@
   </div>
 </div>
 <p class="muted">Changes here are held for HR Administrator approval before they take effect.</p>
-<p><a href="{% url 'employees:employee_assignments' request.user.employee.pk %}">My assignment history (personnel actions)</a> · <a href="{% url 'employees:holidays' %}">Holiday list</a></p>
+<p class="link-row"><a href="{% url 'employees:employee_assignments' request.user.employee.pk %}">My assignment history (personnel actions)</a> · <a href="{% url 'employees:holidays' %}">Holiday list</a></p>
 
 {% if pending %}
 <div class="locked-note">

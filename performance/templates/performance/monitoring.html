@@ -2,7 +2,7 @@
 {% block title %}Performance Monitoring — BDH HRMS{% endblock %}
 {% block content %}
 <h1>Performance Monitoring</h1>
-<form method="get" class="row-actions"><select name="window" aria-label="Window">{% for w in windows %}<option value="{{ w.pk }}" {% if w == window %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select><button class="btn-secondary">Show</button> <a href="?scope=cosp">COSP periods ending within 90 days</a></form>
+<form method="get" class="form-row"><label>Rating window <select name="window">{% for w in windows %}<option value="{{ w.pk }}" {% if w == window %}selected{% endif %}>{{ w.name }}</option>{% endfor %}</select></label><button class="btn-secondary">Show</button> <a href="?scope=cosp">COSP periods ending within 90 days</a></form>
 <p class="muted">{{ count }} period(s){% if window %} in {{ window.name }}{% elif cosp %} (COSP){% endif %}.</p>
 <div class="card"><h2 class="mt-0">Still to do</h2><ul>
   <li>Flags to review: {{ queues.flags }}</li><li>Comments to screen: {{ queues.comments }}</li>
@@ -21,5 +21,5 @@
   {% if sup_given %}<h3>Each supervisor's ratings next to the peers' ratings of the same staff</h3><div class="table-scroll"><table><tr><th>Supervisor</th><th>Forms</th><th>Average given</th><th>Peers' average, same staff</th></tr>
   {% for r in sup_given %}<tr><td>{{ r.supervisor.full_name }}</td><td>{{ r.n }}</td><td>{{ r.mean }}</td><td>{% if r.peer_mean is not None %}{{ r.peer_mean }} <small>(n={{ r.peer_n }})</small>{% else %}—{% endif %}</td></tr>{% endfor %}</table></div>{% endif %}
   <p class="field-help">A gap is a prompt to look, not proof of bias. Flags and the contest route still decide individual cases.</p></div>
-{% if window %}<p><a href="{% url 'performance:rr_feed' %}?window={{ window.pk }}">R&amp;R feed (Excel, Final results)</a> · <a href="{% url 'performance:register' %}">Deduction register</a></p>{% endif %}
+{% if window %}<p class="link-row"><a href="{% url 'performance:rr_feed' %}?window={{ window.pk }}">R&amp;R feed (Excel, Final results)</a> · <a href="{% url 'performance:register' %}">Deduction register</a></p>{% endif %}
 {% endblock %}

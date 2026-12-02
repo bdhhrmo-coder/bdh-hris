@@ -895,6 +895,7 @@ class OpeningBalanceTests(TestCase):
         with self.assertRaises(ValidationError):
             void_opening_line(self.org.hr_admin, line, "wrong", self.org.hr_admin.user, self.TODAY)
 
+    @override_settings(CTO_OPENING_BALANCE_DATE=date(2026, 11, 30))
     def test_locked_after_the_cutoff_date(self):
         from .opening import void_opening_line
 
@@ -908,6 +909,24 @@ class OpeningBalanceTests(TestCase):
     def test_lock_date_comes_from_settings(self):
         with self.assertRaises(ValidationError):
             self._add(today=date(2026, 11, 1))
+
+    def test_round1_default_lock_is_jan_8_2027_and_earned_year_stays_2026(self):
+        # Owner Decision 1A (2026-12-02): entry stays open until Jan 8, 2027; date earned still in 2026.
+        from django.conf import settings
+
+        self.assertEqual(settings.CTO_OPENING_BALANCE_DATE, date(2027, 1, 8))
+        self.assertEqual(settings.CTO_OPENING_EARNED_YEAR, 2026)
+        self._add(today=date(2027, 1, 8))
+        with self.assertRaises(ValidationError):
+            self._add(today=date(2027, 1, 9))
+
+    @override_settings(CTO_OPENING_BALANCE_DATE=date(2026, 11, 30))
+    def test_round1_closed_page_shows_greyed_button_and_reason(self):
+        client = Client()
+        client.force_login(self.org.hr_admin.user)
+        html = client.get(reverse("cto:opening_balances") + f"?employee={self.emp.pk}").content.decode()
+        self.assertIn('disabled aria-disabled="true"', html)
+        self.assertIn("Exception CTO Claim", html)
 
     def test_one_opening_record_per_employee_in_the_database(self):
         from django.db import IntegrityError

@@ -194,6 +194,13 @@ def leave_balance_rows(section=None):
         .order_by("name")
     )
 
+    # Round 1 issue 4 (owner Decision 2A, 2026-12-02): Forced Leave is taken from VL, so it has no balance of
+    # its own; the report shows the days taken this year (of 5) for Regular staff instead.
+    from types import SimpleNamespace
+
+    from leave.forced import forced_taken
+
+    year = date.today().year
     rows = []
     for employee in employees_qs.distinct().order_by("surname", "first_name", "middle_name", "employee_id"):
         balances = []
@@ -202,5 +209,7 @@ def leave_balance_rows(section=None):
                 balances.append(compute_available_balance(employee, lt))
             else:
                 balances.append(None)
+        balances.append(forced_taken(employee, year) if employee.employment_status == "REGULAR" else None)
         rows.append({"employee": employee, "balances": balances})
-    return leave_types, rows
+    return leave_types + [SimpleNamespace(name=f"Forced Leave taken {year} (of 5)", code="FORCED_TAKEN", pk=None,
+                                                  balance_tracking="FORCED_TAKEN")], rows
