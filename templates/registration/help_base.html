@@ -1,0 +1,42 @@
+{% load static %}<!doctype html>
+{# Public help page linked from the login page (p1-login-v2). Standalone, same look as the login card. #}
+<html lang="en" data-theme="light">{# fixed: the login page never follows the light/dark setting #}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if test_system %}[TEST] {% endif %}{% block title %}{% endblock %} - BDH HRMS</title>
+  <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
+  <link rel="stylesheet" href="{% static 'css/login.css' %}">
+  <style>.login-bg { background-image: var(--photo-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>
+</head>
+<body class="login-page{% if test_system %} is-test-system{% endif %}">
+  {% if test_system %}<div class="test-system-bar" role="status">TEST SYSTEM &mdash; NOT FOR REAL REQUESTS. Records here are not valid.</div>{% endif %}
+  {% include "registration/_login_backdrop.html" %}
+  <main class="login-wrap">
+    <div class="login-stage help-stage">
+      <div class="login-card help-card">
+        <header class="card-head">
+          <img class="card-seal" src="{% static 'images/bdh-seal-384.png' %}" width="92" height="92" alt="Bataraza District Hospital seal">
+          {% block heading %}{% endblock %}
+          <svg class="card-wave" viewBox="0 0 600 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="helpWaveGold" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#b8892a"/><stop offset="0.3" stop-color="#f4d77c"/>
+                <stop offset="0.5" stop-color="#fff1b8"/><stop offset="0.7" stop-color="#f4d77c"/>
+                <stop offset="1" stop-color="#b8892a"/>
+              </linearGradient>
+            </defs>
+            <rect class="wave-white" x="0" y="0" width="600" height="84"/>
+            <path class="wave-navy" d="M0 0 H600 V8 Q300 84 0 8 Z"/>
+            <path fill="url(#helpWaveGold)" d="M0 7 Q300 82 600 7 L600 17 Q300 118 0 17 Z"/>
+          </svg>
+        </header>
+        <div class="help-body">
+          {% block body %}{% endblock %}
+          <p class="help-back"><a href="{% url 'login' %}">&larr; Back to log in</a></p>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

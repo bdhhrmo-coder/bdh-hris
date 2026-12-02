@@ -18,12 +18,12 @@ class BDHAuthenticationForm(AuthenticationForm):
     """
 
     username = forms.CharField(
-        label="Username or Employee ID",
+        label="Employee ID / Username",
         widget=forms.TextInput(
             attrs={
                 "autofocus": True,
                 "autocomplete": "username",
-                "placeholder": "Enter your username",
+                "placeholder": "Enter your ID or username",
                 "class": "input-control",
             }
         ),
@@ -42,6 +42,6 @@ class BDHAuthenticationForm(AuthenticationForm):
     remember_me = forms.BooleanField(required=False, label="Remember me")
 
     error_messages = {
-        "invalid_login": "Invalid username or password.",
+        "invalid_login": "Invalid Employee ID / username or password.",  # owner 2026-11-29, decision 5B
         "inactive": "This account has been deactivated. Contact your System Administrator.",
     }

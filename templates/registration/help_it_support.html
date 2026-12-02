@@ -1,0 +1,77 @@
+{% extends "registration/help_base.html" %}
+{% comment %}
+  IT Support and Privacy Notice (owner's text of 2026-11-29). Changed on the owner's
+  decision 1A: "Access to records is logged." -> "Changes to records are logged."
+  Names, emails and the phone number come from settings.HELP_CONTACTS (.env), never
+  from this file (owner decision 2A).
+{% endcomment %}
+{% block title %}IT Support and Privacy Notice{% endblock %}
+{% block heading %}
+<h1>BDH HRMS: IT Support and Privacy Notice</h1>
+<p class="help-sub">Bataraza District Hospital | Human Resource Management Unit</p>
+{% endblock %}
+{% block body %}
+
+<section id="support" aria-labelledby="h-support">
+  <h2 id="h-support">Need help with your HRMS account?</h2>
+  <p>The BDH Human Resource Management System (HRMS) is where you view your employment records, file leave and other requests, and check your duty schedule. If something isn't working, we're here to help.</p>
+
+  <h3>Who to contact for what</h3>
+  <div class="help-table-wrap"><table class="help-table">
+    <thead><tr><th scope="col">Your concern</th><th scope="col">Contact</th></tr></thead>
+    <tbody>
+      <tr><td>Login problems, password reset, account access, pages not loading, system errors</td><td>ICTU (IT Support)</td></tr>
+      <tr><td>Wrong or incomplete employee information, problems with leave, CTO, undertime, overtime, duty exchange, or your duty schedule</td><td>HR (HRMS Administrator)</td></tr>
+      <tr><td>Not sure which one?</td><td>Contact HR. We will pass it to the right person.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>How to ask for help</h3>
+  <p>Please include:</p>
+  <ul>
+    <li>Your full name and Employee ID</li>
+    <li>Your section or unit</li>
+    <li>What happened, in a few words</li>
+    <li>The date and time it happened</li>
+    <li>A screenshot of the error, if you have one. Please crop out anything you don't need to share.</li>
+  </ul>
+
+  <h3>Keep your account safe</h3>
+  <ul>
+    <li>Never share your password, even with a coworker or a supervisor.</li>
+    <li>HRMS Support will never ask for your password. Never type it into a request form or a message.</li>
+    <li>Use only your own account. Using someone else's login is not allowed.</li>
+    <li>Log out when you finish, especially on a shared computer.</li>
+    <li>Tell us right away if you notice activity on your account that you don't recognize.</li>
+  </ul>
+</section>
+
+<section id="privacy" aria-labelledby="h-privacy">
+  <h2 id="h-privacy">Your personal information</h2>
+  <p>The HRMS keeps your personal and employment information so that BDH can process your leave, duty schedule, and other HR services. We handle it under the Data Privacy Act of 2012 (RA 10173).</p>
+  <ul>
+    <li>Only people who need your information for their work can see it.</li>
+    <li>Changes to records are logged.</li>
+    <li>HRMS emails are kept short. They give a reference number and ask you to open the HRMS on the hospital network. They never include your password or personal details.</li>
+    <li>You can ask HR to correct your record at any time.</li>
+  </ul>
+  <p>For questions or concerns about your personal data, contact the BDH Data Protection Officer:
+    {% firstof contacts.dpo_name "[to be confirmed]" %} / Email:
+    {% if contacts.dpo_email %}<a href="mailto:{{ contacts.dpo_email }}">{{ contacts.dpo_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
+</section>
+
+<section id="contact" aria-labelledby="h-contact">
+  <h2 id="h-contact">Contact us</h2>
+  <p><strong>ICTU (IT Support)</strong><br>
+    Email: {% if contacts.ictu_email %}<a href="mailto:{{ contacts.ictu_email }}">{{ contacts.ictu_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
+  <p><strong>Human Resource Management Unit (HRMS Administrator)</strong><br>
+    Email: {% if contacts.hr_email %}<a href="mailto:{{ contacts.hr_email }}">{{ contacts.hr_email }}</a>{% else %}[to be confirmed]{% endif %}
+    | Phone: {% if contacts.hr_phone %}<a href="tel:{{ contacts.hr_phone|cut:'-'|cut:' ' }}">{{ contacts.hr_phone }}</a>{% else %}[to be confirmed]{% endif %}</p>
+  <p>Bataraza District Hospital, Barangay Marangas, Bataraza, Palawan</p>
+  <p><strong>Support hours:</strong> Monday to Friday, 8:00 AM to 5:00 PM, except holidays.<br>
+    Sent your message after hours, on a weekend, or on a holiday? We will answer on the next working day.<br>
+    For urgent system-wide problems, please contact ICTU directly.</p>
+</section>
+
+<p class="help-tagline">Supporting Our People. Enabling Right Care.</p>
+{% endblock %}
