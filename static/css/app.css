@@ -634,9 +634,14 @@ button:active, .btn:active { transform: scale(0.98); }
 .line-grid > label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; }
 .line-grid .line-reason { grid-column: span 2; }
 /* AM / PM / OT in-out on a correction line (dry-run item 10, 2026-11-03). */
-.line-grid .time-pairs { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem; }
-.line-grid .time-pairs > label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; }
-@media (max-width: 900px) { .line-grid .time-pairs { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Round 1 issue 7 (2026-12-02): three in/out pairs (AM, PM, OT) on their own row across the card; each time
+   field at least 130 px; the pairs wrap to a second row when the card is narrow and never pass its edge. */
+.line-grid .time-pairs { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 0.5rem 0.75rem; min-width: 0; }
+.line-grid .time-pair { margin: 0; padding: 0.3rem 0.6rem 0.6rem; border: 1px solid var(--gray-200); border-radius: 8px; display: grid; grid-template-columns: repeat(2, minmax(130px, 1fr)); gap: 0.5rem; min-width: 0; }
+.line-grid .time-pair legend { font-size: 0.78rem; font-weight: 700; color: var(--navy-900); padding: 0 0.3rem; }
+.line-grid .time-pair label { font-size: 0.8rem; font-weight: 600; color: var(--gray-600); display: grid; gap: 0.2rem; min-width: 0; }
+.line-grid .time-pair input { width: 100%; min-width: 130px; }
+@media (max-width: 420px) { .line-grid .time-pair { grid-template-columns: 1fr; } }
 .line-grid .line-reason-wide { grid-column: 1 / -1; }
 .line-checks { display: grid; gap: 0.3rem; font-size: 0.85rem; }
 .inline-check { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
@@ -1097,3 +1102,5 @@ button.btn-tap[disabled] { opacity: 0.5; cursor: not-allowed; }
 @media print { .oic-banner { display: none; } }
 .oic-queue-label { background: #fff7e0; border-left: 4px solid #E5B83F; color: #173D72; padding: .4rem .7rem; margin: 0 0 .8rem; border-radius: 4px; font-size: .88rem; }
 @media print { .oic-queue-label { display: none; } }
+/* Round 1 issue 7: a time field never shrinks below the width that shows "12:00 PM" and its clock icon. */
+input[type="time"] { min-width: 130px; }
