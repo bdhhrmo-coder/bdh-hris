@@ -12,6 +12,7 @@ from . import deductions as dd, results, scoring
 from .models import (Comment, CospForm, Deduction, DeductionCriterion, EvaluationPeriod as P, Indicator, PMSetting,
                      RaterAssignment as A, RatingWindow, Response)
 from .test_raters import Base, person
+from .availability import disable_after_tests as tearDownModule, enable_for_tests as setUpModule  # noqa: F401 (module switched on for its tests)
 
 TODAY = timezone.localdate()
 

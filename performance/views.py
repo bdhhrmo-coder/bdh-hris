@@ -12,8 +12,8 @@ from django.utils import timezone
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
-from . import raters, rules
-from .models import (ClinicalSection, EvaluationPeriod as P, PMSetting, RaterAssignment as A, RatingWindow,
+from . import name_access, raters, rules
+from .models import (NameAccess, ClinicalSection, EvaluationPeriod as P, PMSetting, RaterAssignment as A, RatingWindow,
                      WordingOverride)
 from .seed_data import SETTING_LABELS, SETTINGS
 
@@ -103,7 +103,10 @@ def periods(request):
                 for msg in warnings or []:
                     messages.warning(request, msg)
             else:
-                _run(request, lambda: rules.close_window(acting, request.user, w), "Window closed.")
+                filed = _run(request, lambda: rules.close_window(acting, request.user, w), "Window closed.")
+                if filed:
+                    messages.info(request, f"{len(filed)} X7 incident(s) filed for unfinished tasks; they wait for "
+                                           "HR validation under Performance Incidents.")
         elif what == "plan":
             from outonpass.models import CospContractPeriod
 
@@ -128,7 +131,9 @@ def periods(request):
 
 
 def sees_rater_names(acting, period):
-    return rules.is_hr_admin(acting) and acting.pk != period.employee_id
+    """HR staff see identified raters' names; peers' and subordinates' names only with
+    the COH's approval (owner decisions 2026-12-01, name_access.py)."""
+    return rules.is_hr(acting) and acting.pk != period.employee_id
 
 
 @login_required
@@ -152,6 +157,17 @@ def period_detail(request, pk):
             a = get_object_or_404(A, pk=request.POST.get("assignment"), period=period)
             _run(request, lambda: raters.hr_remove_rater(acting, request.user, a, request.POST.get("reason")),
                  "Rater removed.")
+        elif what == "ask_names":
+            _run(request, lambda: name_access.request_access(acting, request.user, period, request.POST.get("reason")),
+                 "Request sent to the Chief of Hospital.")
+        elif what == "ask_identity":
+            _run(request, lambda: name_access.request_disclosure(
+                acting, request.user, period, request.POST.get("requested_for"), request.POST.get("case_ref"),
+                request.POST.get("reason")), "Disclosure request sent to the Chief of Hospital.")
+        elif what == "released":
+            req = get_object_or_404(NameAccess, pk=request.POST.get("request"), period=period)
+            _run(request, lambda: name_access.mark_released(acting, request.user, req, request.POST.get("released_to")),
+                 "Release recorded.")
         else:
             from . import results
 
@@ -160,14 +176,19 @@ def period_detail(request, pk):
     from . import results
 
     ctx = {"period": period, "names": sees_rater_names(acting, period), "is_admin": rules.is_hr_admin(acting),
-           "assignments": period.raters.select_related("rater").order_by("group", "pk"),
+           "assignments": name_access.label_assignments(acting, period,
+                                                        period.raters.select_related("rater").order_by("group", "pk")),
+           "full_names": name_access.has_access(acting, period),
+           "name_requests": [(r, name_access.disclosed_names(acting, r)) for r in period.name_requests.select_related(
+               "requested_by", "decided_by", "released_by")],
            "counts": period.raters.values("group", "status").annotate(n=Count("pk")).order_by("group"),
            "groups": [g for g in A.GROUPS if g[0] != A.SELF],
            "opens_on": period.end_date - timedelta(days=int(rules.number_for("cosp_open_days_before_end", period.end_date))),
            "employees": Employee.objects.filter(is_active=True, archived_at__isnull=True).exclude(pk=period.employee_id)}
     ctx.update(results.period_context(acting, period))
+    ctx["flagged"] = name_access.label_assignments(acting, period, ctx["flagged"])
     # v1.1 §7.5: viewing raw comments or flagged forms leaves an audit entry (once a day per person).
-    if ctx["names"] and (ctx["flagged"].exists() or ctx["pending_comments"].exists()) and not period.events.filter(
+    if ctx["names"] and (ctx["flagged"] or ctx["pending_comments"].exists()) and not period.events.filter(
             action="viewed_raw", user=request.user, at__date=timezone.localdate()).exists():
         rules.log(period, "viewed_raw", request.user)
     return render(request, "performance/period.html", ctx)
@@ -274,3 +295,31 @@ def rate_autosave(request, pk):
     except ValidationError as exc:
         return HttpResponse(" ".join(exc.messages))
     return HttpResponse(f"Saved {timezone.localtime():%I:%M %p}.")
+
+
+@login_required
+def periods_bulk(request, what):
+    """Compute all / Release all that are ready, after a confirmation page (gap 3)."""
+    from . import results
+
+    acting = _acting(request)
+    if what not in ("compute", "release"):
+        raise PermissionDenied("Unknown action.")
+    allowed = rules.is_hr(acting) if what == "compute" else rules.is_hr_admin(acting)
+    if not allowed:
+        raise PermissionDenied("HR computes results; an HR Administrator releases them.")
+    if request.method == "POST":
+        ids = [int(x) for x in request.POST.getlist("period") if x.isdigit()]
+        if not ids:
+            messages.error(request, "Nobody was ticked. Nothing was changed.")
+            return redirect("performance:periods_bulk", what=what)
+        res = _run(request, lambda: results.bulk_run(acting, request.user, what, ids), None)
+        if res:
+            done, failed = res
+            messages.success(request, f"{done} result(s) {'computed' if what == 'compute' else 'released'}.")
+            for period, why in failed:
+                messages.warning(request, f"{period.employee.full_name}: not done ({why})")
+        return redirect("performance:periods")
+    included, skipped = results.bulk_candidates(acting, what)
+    return render(request, "performance/periods_bulk.html", {
+        "tabs": SETUP_TABS, "what": what, "included": included, "skipped": skipped})

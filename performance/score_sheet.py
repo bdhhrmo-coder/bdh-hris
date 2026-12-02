@@ -12,7 +12,7 @@ from printouts.stamps import Stamp, actor_name, actor_position, format_when
 from . import deductions, rules, scoring
 from .models import EvaluationPeriod as P
 
-FORM_CODE = "[form code to be assigned by HRMO]"
+FORM_CODE = ""  # owner decision 2026-12-01: no form code needed
 
 
 def reference_no(period):

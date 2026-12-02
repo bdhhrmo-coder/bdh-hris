@@ -48,7 +48,7 @@ SETTING_LABELS = {
     "deduction_review_days": "Deduction review window (working days)", "cosp_rating_days":
     "COSP forms due after the period ends (working days)", "pre_expiry_days": "Pre-expiry period: days before the contract ends",
     "pre_expiry_replace_days": "A COSP period ending this close to pre-expiry is replaced by it (days)",
-    "regular_track_enabled": "Regular employees included (1 = yes; waits for CSC FO and PHRMO)",
+    "regular_track_enabled": "Regular employees included (1 = yes; switched on by owner decision 2026-12-01)",
     "cosp_open_days_before_end": "COSP periods open this many days before they end (daily job)",
     "band_exemplary": "Exemplary from", "band_strong": "Strong from", "band_solid": "Solid from",
     "band_developing": "Developing from", "dev_commitments": "Commitments per development plan",

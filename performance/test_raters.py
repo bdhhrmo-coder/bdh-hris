@@ -18,6 +18,7 @@ from outonpass.models import CospContractPeriod
 
 from . import raters, rules
 from .models import EvaluationPeriod as P, Indicator, PMSetting, RaterAssignment as A, RatingWindow
+from .availability import disable_after_tests as tearDownModule, enable_for_tests as setUpModule  # noqa: F401 (module switched on for its tests)
 
 TODAY = timezone.localdate()
 
@@ -102,10 +103,10 @@ class TrackAndPeriodTests(Base):
                          start_date=TODAY - timedelta(days=1), end_date=TODAY + timedelta(days=5))
         self.assertEqual(rules.track_for(oic, TODAY), P.RANK)  # OIC lines never count
 
-    def test_regular_track_waits_for_the_setting(self):
+    def test_regular_track_follows_the_setting(self):
+        self.assertTrue(rules.in_scope(self.erh, TODAY))  # switched on by migration 0005 (owner, 2026-12-01)
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
         self.assertFalse(rules.in_scope(self.erh, TODAY))
-        PMSetting.objects.create(key="regular_track_enabled", value="1", effective_from=TODAY, approval_ref="CSC FO")
-        self.assertTrue(rules.in_scope(self.erh, TODAY))
 
     def test_cosp_plan_first_and_later_contract(self):
         new = person("pmnew", section=self.nursing, unit=self.er, hired=date(2027, 1, 1))
@@ -125,6 +126,7 @@ class TrackAndPeriodTests(Base):
         self.assertTrue(P.objects.filter(employee=new, status=P.PLANNED).exists())
 
     def test_open_window_creates_periods_for_eligible_only(self):
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
         new = person("pmfirst", section=self.nursing, unit=self.er, hired=TODAY - timedelta(days=200))
         CospContractPeriod.objects.create(employee=new, start_date=TODAY - timedelta(days=200),
                                           end_date=TODAY + timedelta(days=200), entered_by=self.hra.user)
@@ -141,6 +143,24 @@ class TrackAndPeriodTests(Base):
         self.assertNotIn(self.erh.pk, got)   # regular track not enabled yet
         self.assertNotIn(self.coh.pk, got)
 
+
+    def test_regular_track_setting_read_on_the_opening_day(self):
+        """G-11 (2026-12-01): the setting switched on today must count for a
+        semester whose midpoint has already passed."""
+        self.window.status = RatingWindow.CLOSED
+        self.window.save()
+        PMSetting.objects.create(key="regular_track_enabled", value="0", effective_from=TODAY, approval_ref="TEST OFF")
+        PMSetting.objects.create(key="regular_track_enabled", value="1", effective_from=TODAY, approval_ref="TEST ONLY")
+        w = rules.create_window(self.hra, self.hra.user, "2097-S2", TODAY, TODAY + timedelta(days=20))
+        w.start_date, w.end_date = TODAY - timedelta(days=170), TODAY + timedelta(days=10)  # midpoint long past
+        w.save()
+        self.assertFalse(rules.in_scope(self.erh, rules.midpoint(w.start_date, w.end_date)))  # old reading: out
+        rules.open_window(self.hra, self.hra.user, w)
+        got = set(P.objects.filter(window=w).values_list("employee_id", flat=True))
+        self.assertIn(self.erh.pk, got)       # regular supervisor now included
+        self.assertNotIn(self.coh.pk, got)    # COH still never evaluated
+        late = person("pmlate", section=self.nursing, unit=self.er, hired=TODAY - timedelta(days=5), status="REGULAR")
+        self.assertFalse(rules.semestral_eligible(late, w))  # hired after the midpoint: still out
 
 class RaterTests(Base):
     def test_rank_and_file_self_and_supervisor(self):
@@ -267,16 +287,15 @@ class RatingFormTests(Base):
 
 
 class PeriodPageTests(Base):
-    def test_names_only_for_hr_admins_and_never_own(self):
+    def test_names_for_hr_staff_and_never_own(self):
+        # owner decision 2026-12-01 (1b): HR Processors and HR Administrators see identified raters
         p = self.period(self.n[0])
         raters.build_assignments(p, self.hra.user)
         url = reverse("performance:period", args=[p.pk])
         self.client.force_login(self.hra.user)
         self.assertContains(self.client.get(url), self.erh.full_name)
         self.client.force_login(self.hrp.user)
-        r = self.client.get(url)
-        self.assertNotContains(r, self.erh.full_name)
-        self.assertContains(r, "Counts")
+        self.assertContains(self.client.get(url), self.erh.full_name)
         own = self.period(self.hra, track=P.RANK)
         self.client.force_login(self.hra.user)
         self.assertEqual(self.client.get(reverse("performance:period", args=[own.pk])).status_code, 403)

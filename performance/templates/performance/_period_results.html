@@ -27,7 +27,7 @@
 </div>
 {% if is_admin %}
 {% if flagged %}<div class="card"><h2 class="mt-0">Flags to review</h2>
-  {% for a in flagged %}<form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="assignment" value="{{ a.pk }}">{{ a.get_group_display }}{% if names %} ({{ a.rater.full_name }}){% endif %}: <strong>{{ a.flags }}</strong>
+  {% for a in flagged %}<form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="assignment" value="{{ a.pk }}">{{ a.get_group_display }} ({{ a.shown_name }}): <strong>{{ a.flags }}</strong>
     <input type="text" name="reason" x-model="r" placeholder="Reason to void" aria-label="Reason"><button name="what" value="flag_keep" class="btn-secondary">Keep</button><button name="what" value="flag_void" :disabled="!r.trim()">Void</button></form>{% endfor %}
   <p class="field-help">A rating is never voided just because it is low.</p></div>{% endif %}
 {% if pending_comments %}<div class="card"><h2 class="mt-0">Comments to screen</h2>

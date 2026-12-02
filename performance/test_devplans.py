@@ -16,6 +16,7 @@ from . import devplans as dp, monitoring as mon, raters
 from .models import (Deduction, DevCheckin as K, DevPlan, EvaluationPeriod as P, RaterAssignment as A,
                      RatingWindow)
 from .test_raters import Base, person
+from .availability import disable_after_tests as tearDownModule, enable_for_tests as setUpModule  # noqa: F401 (module switched on for its tests)
 
 TODAY = timezone.localdate()
 

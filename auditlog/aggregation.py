@@ -318,6 +318,13 @@ def _rows_from_holidays_and_history():
 # Administrators only (Design Package v1.1 §7.1). Notes are shown only where
 # they are a reason someone typed for a step.
 PM_PERIOD_ACTIONS = {
+    "names_access_requested": ("Access to raters' names requested", True),
+    "names_access_approved": ("Access to raters' names approved by the COH", True),
+    "names_access_denied": ("Access to raters' names denied by the COH", True),
+    "identity_requested": ("Disclosure of raters' names requested (due process)", True),
+    "identity_approved": ("Disclosure of raters' names approved by the COH", True),
+    "identity_denied": ("Disclosure of raters' names denied by the COH", True),
+    "identity_released": ("Raters' names released in writing", True),
     "created": ("Period created", False), "opened": ("Period opened", False),
     "planned": ("Period planned", False), "cancelled": ("Period cancelled", True),
     "rater_added": ("Rater added", True), "rater_removed": ("Rater removed", True),
