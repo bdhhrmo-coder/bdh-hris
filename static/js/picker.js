@@ -33,10 +33,10 @@
       });
 
     var wrap = document.createElement("div");
-    wrap.className = "picker";
+    wrap.className = "emp-picker";
     var input = document.createElement("input");
     input.type = "text";
-    input.className = "picker-input";
+    input.className = "emp-picker-input";
     input.setAttribute("role", "combobox");
     input.setAttribute("aria-autocomplete", "list");
     input.setAttribute("aria-expanded", "false");
@@ -47,12 +47,12 @@
     if (label) input.setAttribute("aria-label", label);
     if (sel.id) { input.id = sel.id + "-picker"; var lab = document.querySelector('label[for="' + sel.id + '"]'); if (lab) lab.htmlFor = input.id; }
     var list = document.createElement("ul");
-    list.className = "picker-list";
+    list.className = "emp-picker-list";
     list.id = id + "-list";
     list.setAttribute("role", "listbox");
     list.hidden = true;
     var note = document.createElement("p");
-    note.className = "picker-note";
+    note.className = "emp-picker-note";
     note.setAttribute("aria-live", "polite");
 
     sel.parentNode.insertBefore(wrap, sel);
@@ -60,7 +60,7 @@
     wrap.appendChild(list);
     wrap.appendChild(note);
     wrap.appendChild(sel);
-    sel.classList.add("picker-native");
+    sel.classList.add("emp-picker-native");
     sel.tabIndex = -1;
     sel.setAttribute("aria-hidden", "true");
 
@@ -88,7 +88,7 @@
         var li = document.createElement("li");
         li.id = id + "-opt-" + i;
         li.setAttribute("role", "option");
-        li.className = "picker-option";
+        li.className = "emp-picker-option";
         li.textContent = it.label;
         if (it.meta) { var m = document.createElement("small"); m.textContent = " " + it.meta; li.appendChild(m); }
         li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(i); });
