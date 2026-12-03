@@ -57,6 +57,12 @@ def _ledger_total(employee, leave_type, start_date=None, end_date=None):
     return qs.aggregate(total=Sum("days"))["total"] or Decimal("0")
 
 
+def calendar_year_bounds(as_of_date):
+    """First and last day of the calendar year that non-cumulative leave (Wellness, SPL, Emergency) is
+    granted for; unused days expire at the end of it."""
+    return date(as_of_date.year, 1, 1), date(as_of_date.year, 12, 31)
+
+
 def compute_available_balance(employee, leave_type, as_of_date=None):
     """
     Returns the available balance as a Decimal, or None if this leave type
@@ -76,7 +82,7 @@ def compute_available_balance(employee, leave_type, as_of_date=None):
             earned = annual * grants
             return earned + _ledger_total(employee, leave_type, end_date=as_of_date)
         else:
-            year_start = date(as_of_date.year, 1, 1)
+            year_start = calendar_year_bounds(as_of_date)[0]
             used_this_year = _ledger_total(employee, leave_type, start_date=year_start, end_date=as_of_date)
             return annual + used_this_year
 
