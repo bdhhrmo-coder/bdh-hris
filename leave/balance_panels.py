@@ -25,7 +25,7 @@ from django.conf import settings
 from django.db.models import Sum
 from django.utils import timezone
 
-from .balance_cards import CARD_CODES, SHORT_NAMES
+from .balance_cards import CARD_CODES, SHORT_NAMES, card_notes
 from .balances import _ledger_total, compute_available_balance
 from .models import LeaveApplication, LeaveCreditTransaction, LeaveType
 from .permissions import is_chief_of_hospital
@@ -96,12 +96,13 @@ def leave_panels(employee, today=None):
             continue
         name = SHORT_NAMES.get(code, lt.name)
         pending = _pending_days(employee, lt)
+        notes = card_notes(employee, lt, today)  # same notes as the Home cards (Round 2 item 1)
         if lt.balance_tracking == LeaveType.TRACKING_UNTRACKED:
             used = (LeaveApplication.objects.filter(LeaveApplication.counted_q(), employee=employee, leave_type=lt,
                                                     start_date__year=today.year)
                     .aggregate(t=Sum("number_of_days"))["t"] or ZERO)
             panels.append({"name": name, "type_id": lt.pk, "value": "No fixed limit", "state": "neutral",
-                           "sub": "Granted when justified under hospital policy. Expires Dec 31.",
+                           "sub": "Granted when justified under hospital policy." + "".join(f" {n}." for n in notes),
                            "segments": [], "rows": [("Used this year", days(used)), ("Pending", days(pending))]})
             continue
         b = leave_breakdown(employee, lt, today)
@@ -126,7 +127,7 @@ def leave_panels(employee, today=None):
         panels.append({
             "name": name, "type_id": lt.pk, "value": days(max(available, ZERO)), "state": state,
             "sub": (f"After pending: {days(max(after, ZERO))}" if pending else "No pending applications")
-                   + ("  ·  Expires Dec 31" if code in ("WELLNESS",) else ""),
+                   + "".join(f" · {n}" for n in notes),
             "segments": [
                 {"kind": "used", "pct": _pct(b["used"], total), "label": "Used"},
                 {"kind": "pending", "pct": _pct(min(pending, max(available, ZERO)), total), "label": "Pending"},

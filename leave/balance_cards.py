@@ -45,7 +45,27 @@ CARD_CODES = {
 SHORT_NAMES = {"VL": "Vacation Leave", "SL": "Sick Leave", "WELLNESS": "Wellness Leave",
                "EMERGENCY": "Emergency Leave", "COSP_LEAVE": "COSP Leave",
                "SPL": "Special Privilege Leave"}
-NON_CUMULATIVE_NOTE = "Expires Dec 31"
+
+
+def card_notes(employee, leave_type, today):
+    """The short notes a balance card shows for this leave type, shared by the Home cards and the
+    Apply for leave panels (Round 2 item 1, 2026-12-03), so both always say the same thing:
+      - non-cumulative types (Wellness, SPL, Emergency): "Expires <end of the calendar year>", from the same
+        year rule the balance uses (leave.balances.calendar_year_bounds);
+      - VL for Regular staff with 10+ VL days: "Forced Leave: X of 5 days taken this year" (leave.forced),
+        shown at zero too."""
+    from .balances import calendar_year_bounds
+    from .forced import CHARGED_TO_CODE, forced_status
+
+    notes = []
+    if not leave_type.is_cumulative and leave_type.balance_tracking != LeaveType.TRACKING_ACCRUED:
+        end = calendar_year_bounds(today)[1]
+        notes.append(f"Expires {end:%b} {end.day}")
+    if leave_type.code == CHARGED_TO_CODE:
+        fs = forced_status(employee, today)
+        if fs and fs["applies"]:
+            notes.append(f"Forced Leave: {fs['taken']:g} of {fs['required']:g} days taken this year")
+    return notes
 
 
 def status_colour(remaining, total):
@@ -92,13 +112,7 @@ def balance_cards(employee, today=None):
         lt = types.get(code)
         if lt is None:
             continue
-        note = NON_CUMULATIVE_NOTE if code in ("WELLNESS", "EMERGENCY", "SPL") else ""
-        if code == "VL":  # Forced Leave is taken from VL (Round 1, Decision 2A): show this year's count
-            from .forced import forced_status
-
-            fs = forced_status(employee, today)
-            if fs and fs["applies"]:
-                note = f"Forced Leave: {fs['taken']:g} of {fs['required']:g} days taken this year"
+        note = " · ".join(card_notes(employee, lt, today))
         if lt.balance_tracking == LeaveType.TRACKING_UNTRACKED:
             cards.append(_card(code, SHORT_NAMES.get(code, lt.name), None,
                                _emergency_used_this_year(employee, lt, today), note, lt.pk))
