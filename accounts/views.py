@@ -9,12 +9,6 @@ from .forms import BDHAuthenticationForm
 
 SESSION_EXPIRED_MESSAGE = "Session expired. Please log in again."
 
-# ?next= targets that must never be used after login: going "next" to the
-# login page itself is a redirect loop, /logout/ only accepts POST (a GET
-# shows an error page), and /admin/ is Django's staff-only panel.
-_BAD_NEXT_PREFIXES = ("/hris/login", "/login", "/logout", "/admin")
-
-
 def landing_url(user):
     """Where a signed-in person starts: the homepage, for every role
     (Batch 4, owner decision 2026-10-09). The Dashboard stays as the
@@ -69,11 +63,10 @@ class BDHLoginView(LoginView):
         return context
 
     def get_redirect_url(self):
-        """The ?next= page, unless it would loop or break (see _BAD_NEXT_PREFIXES)."""
-        url = super().get_redirect_url()
-        if url and url.lower().startswith(_BAD_NEXT_PREFIXES):
-            return ""
-        return url
+        """Always the homepage after logging in (owner, 2026-12-06: "every time the employee logs in, it will
+        land on the homepage"). A ?next= page (a bookmark, or the page open when the session timed out) is no
+        longer followed; the person goes on from Home. Replaces "return to the ?next= page" (Batch 2)."""
+        return ""
 
     def get_default_redirect_url(self):
         return landing_url(self.request.user)
@@ -105,7 +98,7 @@ class BDHPasswordChangeView(PasswordChangeView):
     password here clears that flag."""
 
     template_name = "registration/password_change.html"
-    success_url = reverse_lazy("notifications:notification_list")
+    success_url = reverse_lazy("homepage:home")  # owner 2026-12-06: Home after login, incl. the first password change
 
     def form_valid(self, form):
         response = super().form_valid(form)

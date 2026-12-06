@@ -259,18 +259,9 @@ STORAGES = {
 MEDIA_ROOT = os.environ.get("BDH_HRIS_MEDIA_ROOT", str(BASE_DIR / "secure_media"))
 
 LOGIN_URL = "login"
-# "Notifications" is deliberately the landing page: it's the one screen the
-# sidebar shows to every role, Employee through System Administrator (see
-# templates/base.html) — Dashboard and Audit Log are HR/AO/COH/SysAdmin-only
-# (dashboard/permissions.py, auditlog/permissions.py) and would 403 for a
-# plain Employee or Supervisor. The scaffold default of "/admin/" left every
-# non-staff login landing on the bare Django admin, so this was changed as
-# part of deployment prep — flagging it here since it changes what a person
-# sees right after signing in, even though it touches no permission logic.
-LOGIN_REDIRECT_URL = "notifications:notification_list"
-# (Batch 2, Item 1) accounts.views.BDHLoginView now picks the landing page
-# per person - Dashboard for the roles that can see it, Notifications for
-# everyone else; LOGIN_REDIRECT_URL above is only the fallback.
+# Everyone lands on the homepage after logging in, every time (owner decisions 2026-10-09 and 2026-12-06).
+# accounts.views.BDHLoginView always sends people there and ignores ?next=; this is only Django's fallback.
+LOGIN_REDIRECT_URL = "homepage:home"
 
 # An expired login form (old tab, browser history, Back button) used to
 # show Django's "403 CSRF verification failed" page. This shows the login

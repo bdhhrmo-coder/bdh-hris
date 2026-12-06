@@ -54,12 +54,13 @@ class LoginPageTests(TestCase):
         for u in urls:
             self.assertFalse(u.startswith(("http://", "https://", "//")), u)
 
-    def test_csrf_and_next_kept(self):
+    def test_csrf_kept_and_next_ignored(self):
+        # Owner, 2026-12-06: every login lands on the homepage, whatever page asked for it.
         html = self.page(self.client.get(LOGIN + "?next=/leave/mine/"))
         self.assertIn("csrfmiddlewaretoken", html)
-        self.assertIn('name="next" value="/leave/mine/"', html)
+        self.assertIn('name="next" value=""', html)
         r = self.client.post(LOGIN, {"username": "DEMO-001", "password": PASSWORD, "next": "/leave/mine/"})
-        self.assertRedirects(r, "/leave/mine/", fetch_redirect_response=False)
+        self.assertRedirects(r, "/hris/home/", fetch_redirect_response=False)
 
     def test_failed_login_keeps_id_drops_password_and_message_is_generic(self):
         r = self.client.post(LOGIN, {"username": "DEMO-001", "password": "wrong-one"})
