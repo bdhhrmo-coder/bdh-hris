@@ -21,7 +21,7 @@
     <thead><tr><th scope="col">Your concern</th><th scope="col">Contact</th></tr></thead>
     <tbody>
       <tr><td>Login problems, password reset, account access, pages not loading, system errors</td><td>ICTU (IT Support)</td></tr>
-      <tr><td>Wrong or incomplete employee information, problems with leave, CTO, undertime, overtime, duty exchange, or your duty schedule</td><td>HR (HRMS Administrator)</td></tr>
+      <tr><td>Wrong or incomplete employee information, problems with leave, CTO, undertime, overtime, duty exchange, or your duty schedule</td><td>Human Resource Management Unit (HR Administrator)</td></tr>
       <tr><td>Not sure which one?</td><td>Contact HR. We will pass it to the right person.</td></tr>
     </tbody>
   </table></div>
@@ -64,7 +64,7 @@
   <h2 id="h-contact">Contact us</h2>
   <p><strong>ICTU (IT Support)</strong><br>
     Email: {% if contacts.ictu_email %}<a href="mailto:{{ contacts.ictu_email }}">{{ contacts.ictu_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
-  <p><strong>Human Resource Management Unit (HRMS Administrator)</strong><br>
+  <p><strong>Human Resource Management Unit (HR Administrator)</strong><br>
     Email: {% if contacts.hr_email %}<a href="mailto:{{ contacts.hr_email }}">{{ contacts.hr_email }}</a>{% else %}[to be confirmed]{% endif %}
     | Phone: {% if contacts.hr_phone %}<a href="tel:{{ contacts.hr_phone|cut:'-'|cut:' ' }}">{{ contacts.hr_phone }}</a>{% else %}[to be confirmed]{% endif %}</p>
   <p>Bataraza District Hospital, Barangay Marangas, Bataraza, Palawan</p>

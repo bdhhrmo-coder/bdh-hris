@@ -113,6 +113,12 @@ def cosp_form(request, pk):
 @login_required
 def reviews(request):
     acting = _acting(request)
+    # Round 2, Decision 3A (owner 2026-12-06): only the people who see this page in the menu (approvers and
+    # HR, the pm_reviewer flag) may open it; a typed link from anyone else is refused. Access only narrowed.
+    from employees.navigation import _flags
+
+    if not _flags(request, acting).get("pm_reviewer"):
+        raise PermissionDenied("Performance Reviews and Contests is for approvers and HR.")
     if request.method == "POST":
         what = request.POST.get("what")
         if what in ("review_ok", "review_return"):

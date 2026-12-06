@@ -763,6 +763,14 @@ Plan: `docs/plan-2026-11-29-hrms-ui-refresh-and-admin-modules.md` (branch `plan-
 
 ---
 
+## 17A. Test round 2 (owner 2026-12-03 / 2026-12-06; branch `fix-r2`, from `fix-r1-part1`, not merged)
+- **Picker (PK-1):** its classes start with `emp-` (`static/js/picker.js`); the old name `picker-list` clashed with File for a Group's list, kept the picker's list open after a pick and hid File for a Group's employee list.
+- **Balance notes (FL-1):** Home cards and Apply for leave panels take their notes from one function (`leave/balance_cards.py card_notes`): "Forced Leave: X of 5 days taken this year" (Regular, 10+ VL, shown at zero) and "Expires <year end>" for non-cumulative types from `leave/balances.py calendar_year_bounds`.
+- **Help contacts:** read from `.env` (`BDH_HRIS_HELP_ICTU_EMAIL`, `BDH_HRIS_HELP_HR_EMAIL`, `BDH_HRIS_HELP_HR_PHONE`); real values only in the server `.env`. Label "Human Resource Management Unit (HR Administrator)" in both places on the page (Decision 1A). The login page's Forgot password note sends people to "ICTU (IT Support)" (Decision 2A).
+- **Performance Reviews and Contests** opens only for the people whose menu shows it (approvers and HR, flag `pm_reviewer`); others get 403 (Decision 3A, access narrowed).
+- **K-06:** no code change; the menu shows Performance for every role once `BDH_HRIS_PERFORMANCE_START=` is blank (test `employees/test_r2_performance_menu.py`, role x page matrix).
+- Decision 4B: the picker and FL-1 fixes are not yet in `fix-r1-core`; to be done before Deploy 1.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.

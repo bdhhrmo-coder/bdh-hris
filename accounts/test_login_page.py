@@ -91,7 +91,7 @@ class LoginPageTests(TestCase):
         self.assertEqual(other.session.get_expiry_age(), 60 * 60 * 24 * 14)
 
     def test_forgot_note_is_the_existing_text(self):
-        self.assertRegex(self.page(), r"contact your HR Administrator or\s+System Administrator to have your password reset")
+        self.assertIn("Please contact ICTU (IT Support) to have your password reset.", self.page())  # Round 2, Decision 2A
 
     def test_help_page_opens_without_login_and_shows_the_owner_text(self):
         for name in ("help_it_support", "help_privacy"):

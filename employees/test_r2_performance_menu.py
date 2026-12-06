@@ -112,3 +112,22 @@ class PerformanceMenuMatrixTests(TestCase):
                 self.assertEqual(pm, BEFORE_START.get(label, []), label)
                 self.assertEqual("Performance" in [g["label"] for g in groups], label in BEFORE_START, label)
                 self.assertEqual(jump, menu_urls, label)
+
+
+class ReviewsPageAccessTests(PerformanceMenuMatrixTests):
+    """Round 2, Decision 3A (2026-12-06): Performance Reviews and Contests opens only for the roles whose menu
+    shows it."""
+
+    def test_matrix_in_use(self):  # covered by the parent class
+        pass
+
+    def test_before_start_date(self):
+        pass
+
+    def test_reviews_page_follows_the_menu(self):
+        with override_settings(PERFORMANCE_START_DATE=None):
+            for label, e in self.people.items():
+                self.client.force_login(e.user)
+                code = self.client.get(reverse("performance:reviews")).status_code
+                expected = 200 if "Performance Reviews and Contests" in EXPECTED[label] else 403
+                self.assertEqual(code, expected, label)
