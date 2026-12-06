@@ -120,6 +120,14 @@
     </section>
   </div>
 
+  {% if request.user.employee %}
+  {# Stage 2 extra: own latest requests; loaded after the page shows (below the first screen). #}
+  <section class="card home-list-card" aria-labelledby="h-myreq" hx-get="{% url 'homepage:my_requests_block' %}" hx-trigger="load" hx-swap="innerHTML">
+    <h2 id="h-myreq" class="home-card-title">My Requests</h2>
+    <p class="home-empty">Loading...</p>
+  </section>
+  {% endif %}
+
   {% if scope == "self" %}
   <div class="home-pair">
     <section class="card home-list-card" aria-labelledby="h-mine">
@@ -178,6 +186,20 @@
         <small>{{ e.start_date|date:"D, M j" }}{% if e.end_date != e.start_date %}–{{ e.end_date|date:"D, M j" }}{% endif %}{% if e.start_time %}, {{ e.start_time|time:"g:i A" }}{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.is_trip %} &middot; Travel{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}
     </ul>
     {% else %}<p class="home-empty">Nothing scheduled for you this week.</p>{% endif %}
+  </section>
+
+  {% comment %}Stage 2 extra: HR Services ("Quick Links" in Image 3). Every row opens a page inside the HRMS (chevron,
+     not an "opens elsewhere" icon). Pages that do not exist yet say "Coming soon" and are not links.{% endcomment %}
+  <section class="card home-list-card" aria-labelledby="h-hrservices">
+    <h2 id="h-hrservices" class="home-card-title">{% icon "briefcase" %}HR Services</h2>
+    <ul class="home-rows">
+      {% if request.user.employee %}<li><a href="{% url 'employees:my_profile_edit_request' %}"><span class="row-main">My Profile and Records</span>{% icon "chevron-right" %}</a></li>{% endif %}
+      <li><a href="{% url 'announcements:list' %}"><span class="row-main">Hospital Issuances <small>Office Orders, policies and activities</small></span>{% icon "chevron-right" %}</a></li>
+      <li><a href="{% url 'activities:calendar' %}"><span class="row-main">Training and Activities Calendar</span>{% icon "chevron-right" %}</a></li>
+      <li><a href="{% url 'help_support' %}"><span class="row-main">Contact HR Unit <small>Help &amp; Support</small></span>{% icon "chevron-right" %}</a></li>
+      <li class="is-soon" aria-disabled="true"><span class="row-main">HR Policies and Manuals</span><span class="soon">Coming soon</span></li>
+      <li class="is-soon" aria-disabled="true"><span class="row-main">HR Forms and Templates</span><span class="soon">Coming soon</span></li>
+    </ul>
   </section>
 </aside>
 </div>

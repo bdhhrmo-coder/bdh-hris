@@ -793,6 +793,13 @@ Display only; every figure comes from the functions that drew the old cards (CLA
 - Made-up data, queries per load: Employee 280 (Stage 1: 254), HR Administrator 244 + 192 for the role block loaded afterwards. To be tuned in Stage 3 if the test PC feels slow.
 - Tests: `homepage/test_stage2.py`; `homepage/tests.py` and `test_role_cards.py` read the role figures from the role block.
 
+### 17B Stage 2 extras — My Requests and HR Services (branch `p1-home-extras`, from `p1-home`, not merged)
+- **My Requests** (main column, under Announcements | My Pending Actions; loaded after the page, `homepage:my_requests_block`, 403 without an employee record): the person's **own** 6 latest requests across leave, CTO use, CTO claims, Exchange of Duty (as either party), formal attendance corrections, Official Business / Errand / OT lines, date changes and Out-on-Pass (once in use). Columns: Request, Dates, Filed, Status (the module's own wording, as text), **Now with**. **No Reference column (H5).**
+- **"Now with"** names an office, never a person (`homepage/my_requests.py`): worked out from the status and the module's step order (CLAUDE.md §6.2). First step from the shared lookup for that person (unit head → section head → AO, the AO's own → COH; the COH's own → HR); then HR → AO → COH → "the Capitol" (regular leave, Travel Order); Local Official Errand → AO after endorsement; formal correction → ICTU or HR by validator; CTO claims use their stored current step; group (batch) lines say "In approval (group request)" because their route depends on the filer. Display only; no rule reads it.
+- **HR Services** card (right column; "Quick Links" in Image 3): My Profile and Records, Hospital Issuances (Announcements), Training and Activities Calendar, Contact HR Unit (Help & Support); **HR Policies and Manuals** and **HR Forms and Templates** show "Coming soon" and are not links. Chevrons, not "opens elsewhere" icons.
+- **HTMX fragments are rendered without the page-wide context processors** (`views._fragment`): the "For my role" block fell from 192 to 23 queries, My Requests is 16. Home itself: Employee 280, HR Administrator 236.
+- Tests: `homepage/test_extras.py` (incl. a check that no template comment shows on the page).
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.

@@ -1621,3 +1621,20 @@ html[data-theme="dark"] .tint-amber { background: #3a2c12; } html[data-theme="da
 .summary-split { flex-direction: column; gap: 0.1rem; }
 .summary-split > span { white-space: nowrap; }
 .summary-split strong { font-size: 1.3rem; }
+
+/* --- Homepage Stage 2 extras: My Requests table and HR Services card ---------------------------------------- */
+.myreq-table { width: 100%; font-size: 0.88rem; }
+.myreq-table th, .myreq-table td { padding: 0.5rem 0.6rem; vertical-align: top; }
+.myreq-table td small { display: block; color: var(--gray-600); font-size: 0.8rem; }
+.myreq-table td:nth-child(2), .myreq-table td:nth-child(3) { white-space: nowrap; }
+.home-rows li.is-soon { color: var(--gray-600); }
+.home-rows .soon { flex: none; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px;
+  background: var(--gray-100); color: var(--gray-600); }
+@media (max-width: 640px) {
+  .myreq-table thead { display: none; }
+  .myreq-table, .myreq-table tbody, .myreq-table tr, .myreq-table td { display: block; width: 100%; }
+  .myreq-table tr { padding: 0.5rem 0; border-top: 1px solid var(--gray-200); }
+  .myreq-table td { padding: 0.1rem 0; white-space: normal !important; }
+  .myreq-table td:nth-child(3) { display: none; }
+  .myreq-table td:nth-child(5):not(:empty)::before { content: "Now with: "; color: var(--gray-600); }
+}

@@ -35,8 +35,8 @@ class HomeCardsTests(TestCase):
 
     def test_employee(self):
         self.assertEqual(self.labels(person("hcemp")),
-                         ["My HR Summary", "Announcements", "My Pending Actions", "My approved leave and CTO",
-                          "My schedule this week", "This week"])
+                         ["My HR Summary", "Announcements", "My Pending Actions", "My Requests",
+                          "My approved leave and CTO", "My schedule this week", "This week", "HR Services"])
 
     def test_cosp_balances_show_cosp_leave_not_vacation(self):
         e = person("hccosp", status="COSP")
@@ -49,12 +49,14 @@ class HomeCardsTests(TestCase):
     def test_supervisor(self):
         lab = Section.objects.get(name="Laboratory Section")
         self.assertEqual(self.labels(person("hcsup", R.SUPERVISOR, section=lab)),
-                         ["My HR Summary", "Announcements", "My Pending Actions", "For my role", "This week"])
+                         ["My HR Summary", "Announcements", "My Pending Actions", "My Requests", "For my role",
+                          "This week", "HR Services"])
 
     def test_hr_ao_coh(self):
         for role in (R.HR_ADMINISTRATOR, R.ADMINISTRATIVE_OFFICER, R.CHIEF_OF_HOSPITAL):
             self.assertEqual(self.labels(person(f"hc{role[:8].lower()}", role)),
-                             ["My HR Summary", "Announcements", "My Pending Actions", "For my role", "This week"])
+                             ["My HR Summary", "Announcements", "My Pending Actions", "My Requests", "For my role",
+                          "This week", "HR Services"])
 
     def test_ictu_and_system_admin(self):
         self.client.force_login(person("hcsys", R.SYSTEM_ADMINISTRATOR).user)

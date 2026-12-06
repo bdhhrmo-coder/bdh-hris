@@ -2,10 +2,12 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.template.loader import render_to_string
 from django.utils import timezone
 
-from employees.permissions import get_acting_employee
+from employees.permissions import can_list_employees, get_acting_employee
 
 from . import kpis
 
@@ -88,7 +90,10 @@ def role_block(request):
     req_ids, only = _request_filter(request, acting, scope, ids)
     pending_lc = kpis.pending_leave_cto(ids=req_ids, only=only)
     pending_apps = kpis.pending_applications(ids=req_ids, only=only)
-    return render(request, "homepage/_role_block.html", {
+    # A fragment: rendered without the page-wide context processors (sidebar menu, counts), which the page that
+    # loads it has already worked out; that saved about 150 queries per load.
+    return _fragment("homepage/_role_block.html", {
+        "can_list_employees": can_list_employees(acting),
         "scope": scope, "absent_count": len(absent), "pending_lc_count": len(pending_lc),
         "pending_apps_total": sum(n for _, n in pending_apps),
         "pending_involved_only": not kpis.sees_all_requests(acting),
@@ -96,6 +101,23 @@ def role_block(request):
         "month_leave": kpis.on_leave_this_month(ids=ids, with_type=with_type),
         "month_cto": kpis.on_cto_this_month(ids=ids),
     })
+
+
+@login_required
+def my_requests_block(request):
+    """Stage 2 extra: the person's own latest requests with the office each one waits at (decision H5: no
+    Reference column). Loaded by HTMX after the page shows. Own records only."""
+    from .my_requests import my_recent_requests
+
+    acting = get_acting_employee(request.user)
+    if acting is None:
+        raise PermissionDenied("My Requests lists an employee's own requests.")
+    return _fragment("homepage/_my_requests.html", {"rows": my_recent_requests(acting, request.user)})
+
+
+def _fragment(template, context):
+    """An HTMX fragment: no page-wide context processors are run (they belong to the full page)."""
+    return HttpResponse(render_to_string(template, context))
 
 
 def _banner_url():

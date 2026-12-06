@@ -9,5 +9,6 @@ urlpatterns = [
     path("absent-today/", views.absent_list, name="absent_list"),
     path("pending-leave-cto/", views.pending_leave_list, name="pending_leave_list"),
     path("pending-applications/", views.pending_applications_list, name="pending_applications_list"),
-    path("role-block/", views.role_block, name="role_block"),  # homepage Stage 2, decision H4
+    path("role-block/", views.role_block, name="role_block"),
+    path("my-requests/", views.my_requests_block, name="my_requests_block"),  # homepage Stage 2, decision H4
 ]
