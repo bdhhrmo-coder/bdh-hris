@@ -64,6 +64,7 @@
         <span class="summary-body">
           {% if cto_tile %}<strong>{{ cto_tile.remaining|floatformat:"-2" }}</strong>{% else %}<strong class="summary-na">Not applicable</strong>{% endif %}
           <span class="summary-caption">CTO balance (days)</span>
+          {% if cto_tile.upcoming %}<span class="summary-caption">{{ cto_tile.upcoming }}</span>{% endif %}
         </span>
       </a>
       <a class="summary-tile tint-purple" href="{% url 'homepage:pending_applications_list' %}">
