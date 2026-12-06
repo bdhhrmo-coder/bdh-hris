@@ -161,6 +161,28 @@ class FinalDecisionTests(ComputedBase):
         d = dd.file(*args, evidence_ref="memo", final_ref="Decision 02", mr_status="DENIED")
         self.assertEqual(d.get_mr_status_display(), "A Motion for Reconsideration was filed and denied")
 
+    def test_none_filed_waits_for_the_15_day_period(self):
+        """Owner decision 2026-12-06 (4B), RACCS Rule 12 Sec. 84."""
+        crit = DeductionCriterion.objects.get(code="R7")
+        args = (self.erh, self.erh.user, self.n[0], crit, TODAY - timedelta(days=30), "Final decision",
+                Decimal("0.50"))
+        kw = dict(evidence_ref="memo", final_ref="Decision 03", mr_status="NONE")
+        with self.assertRaises(ValidationError):  # no date received
+            dd.file(*args, **kw)
+        with self.assertRaises(ValidationError):  # in the future
+            dd.file(*args, received_on=TODAY + timedelta(days=1), **kw)
+        with self.assertRaises(ValidationError) as cm:  # last day to file: still open
+            dd.file(*args, received_on=TODAY - timedelta(days=15), **kw)
+        self.assertIn("Motion for Reconsideration until", str(cm.exception))
+        d = dd.file(*args, received_on=TODAY - timedelta(days=16), **kw)
+        self.assertEqual(d.decision_received_on, TODAY - timedelta(days=16))
+
+    def test_denied_needs_no_date(self):
+        d = dd.file(self.erh, self.erh.user, self.n[0], DeductionCriterion.objects.get(code="R7"),
+                    TODAY - timedelta(days=3), "t", Decimal("0.50"), evidence_ref="memo", final_ref="Decision 04",
+                    mr_status="DENIED")
+        self.assertIsNone(d.decision_received_on)
+
     def test_other_criteria_ignore_it(self):
         d = dd.file(self.erh, self.erh.user, self.n[0], DeductionCriterion.objects.get(code="R1"),
                     TODAY - timedelta(days=3), "t", Decimal("0.50"), evidence_ref="memo", mr_status="DENIED")

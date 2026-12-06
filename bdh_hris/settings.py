@@ -304,6 +304,12 @@ OUT_ON_PASS_START_DATE = date.fromisoformat(_oop_start) if _oop_start else None
 _pm_start = os.environ.get("BDH_HRIS_PERFORMANCE_START", "2027-01-11").strip()
 PERFORMANCE_START_DATE = date.fromisoformat(_pm_start) if _pm_start else None
 
+# Period to file a Motion for Reconsideration, in days from receipt of the decision
+# (RACCS Rule 12, Sec. 84: fifteen (15) days; no extension). A deduction under a
+# criterion that needs a final decision, with "no MR filed", is accepted only after
+# this period has run out (owner decision 2026-12-06, 4B).
+PM_MR_FILING_DAYS = 15
+
 # Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, pending). Policy numbers
 # kept here, not in code. Minutes unless the name says hours.
 OUT_ON_PASS_RULES = {

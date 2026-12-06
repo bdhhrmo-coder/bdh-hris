@@ -9,8 +9,10 @@ it) -> the COH decides -> otherwise Final when the window closes.
 Only Final deductions dated inside a period count; per-criterion caps first,
 then the period cap (scoring.py)."""
 
+from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -72,9 +74,28 @@ def usable_criteria(employee):
     return qs
 
 
+def mr_filing_days():
+    return int(getattr(settings, "PM_MR_FILING_DAYS", 15))
+
+
+def mr_period_error(received_on, today):
+    """Owner decision 2026-12-06 (4B): 'No MR filed' counts only after the period to file one has run out.
+    RACCS Rule 12, Sec. 84: within fifteen (15) days from receipt of the decision; no extension allowed."""
+    if received_on is None:
+        raise ValidationError("Give the date the employee received the decision, so the system can check that "
+                              "the period to file a Motion for Reconsideration has run out.")
+    if received_on > today:
+        raise ValidationError("The date the decision was received cannot be in the future.")
+    last_day = received_on + timedelta(days=mr_filing_days())
+    if today <= last_day:
+        raise ValidationError(f"The employee may still file a Motion for Reconsideration until "
+                              f"{last_day:%b %d, %Y} ({mr_filing_days()} days from receipt). The decision is not "
+                              f"final yet. File this incident after that date.")
+
+
 @transaction.atomic
 def file(acting, user, employee, criterion, incident_date, description, points, evidence_ref="", final_ref="",
-         auto_source="", today=None, mr_status=""):
+         auto_source="", today=None, mr_status="", received_on=None):
     if acting is not None and acting.pk == employee.pk:
         raise ValidationError("You cannot file a deduction about yourself.")
     if not criterion.is_active or not criterion.points_options:
@@ -94,12 +115,16 @@ def file(acting, user, employee, criterion, incident_date, description, points, 
     if criterion.needs_final_ref and mr_status not in (D.MR_NONE, D.MR_DENIED):
         raise ValidationError("Only a final decision counts: say whether a Motion for Reconsideration was filed. "
                               "A decision with an MR still pending, or granted, cannot be filed.")
-    if incident_date > (today or timezone.localdate()):
+    today = today or timezone.localdate()
+    if criterion.needs_final_ref and mr_status == D.MR_NONE:
+        mr_period_error(received_on, today)
+    if incident_date > today:
         raise ValidationError("The incident date cannot be in the future.")
     d = D.objects.create(employee=employee, criterion=criterion, incident_date=incident_date,
                          description=description.strip(), evidence_ref=(evidence_ref or "").strip(),
                          final_decision_ref=(final_ref or "").strip(), points=points,
                          mr_status=mr_status if criterion.needs_final_ref else "",
+                         decision_received_on=received_on if criterion.needs_final_ref else None,
                          filed_by=acting if acting is not None else employee, auto_source=auto_source)
     _log(d, "file", user, auto_source)
     from leave.permissions import hr_employees

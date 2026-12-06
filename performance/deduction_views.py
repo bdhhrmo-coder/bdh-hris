@@ -45,7 +45,9 @@ def incidents(request):
         d = _run(request, lambda: dd.file(acting, request.user, emp, crit, _date(request.POST.get("incident_date")),
                                           request.POST.get("description"), request.POST.get("points"),
                                           request.POST.get("evidence_ref"), request.POST.get("final_ref"),
-                                          mr_status=request.POST.get("mr_status", "")),
+                                          mr_status=request.POST.get("mr_status", ""),
+                                          received_on=_date(request.POST["decision_received_on"])
+                                          if request.POST.get("decision_received_on") else None),
                  "Filed. HR validates it next.")
         return redirect("performance:incident", pk=d.pk) if d else redirect("performance:incidents")
     return render(request, "performance/incidents.html", {
@@ -53,7 +55,7 @@ def incidents(request):
         "filed": Deduction.objects.filter(filed_by=acting).select_related("criterion", "employee"),
         "waiting": dd.waiting_for(acting), "criteria": DeductionCriterion.objects.filter(is_active=True)
         .exclude(points_options=""), "employees": Employee.objects.filter(is_active=True, archived_at__isnull=True)
-        .exclude(pk=acting.pk), "today": timezone.localdate(),
+        .exclude(pk=acting.pk), "today": timezone.localdate(), "mr_days": dd.mr_filing_days(),
         "register": rules.is_hr(acting) or rules.is_ao(acting, True) or rules.is_coh(acting, True)})
 
 

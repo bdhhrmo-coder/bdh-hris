@@ -114,7 +114,8 @@ class DeductionOnceTests(ComputedBase):
     def test_hr_marks_r7_at_validation(self):
         d = dd.file(self.erh, self.erh.user, self.n[0], DeductionCriterion.objects.get(code="R7"),
                     TODAY - timedelta(days=3), "AWOL decision", Decimal("0.50"), evidence_ref="memo",
-                    final_ref="Decision 01", mr_status="NONE")
+                    final_ref="Decision 01", mr_status="NONE",
+                    received_on=TODAY - timedelta(days=20))
         dd.validate(self.hrp, self.hrp.user, d, True, in_attendance=True)
         d.refresh_from_db()
         self.assertTrue(d.in_attendance)

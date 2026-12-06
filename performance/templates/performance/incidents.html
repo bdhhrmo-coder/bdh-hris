@@ -8,7 +8,7 @@
 <div class="card"><h2 class="mt-0">Filed by me</h2><ul>{% for d in filed %}<li><a href="{% url 'performance:incident' d.pk %}">{{ d.employee.full_name }} — {{ d.criterion }}</a> · {{ d.get_status_display }}</li>{% empty %}<li class="empty-note">None.</li>{% endfor %}</ul></div>
 <form method="post" class="card">{% csrf_token %}
   <h2 class="mt-0">File an incident</h2>
-  <p class="muted">Only final decisions on validated incidents count. Another HR person validates it, the employee may explain, and the AO decides. The employee sees who filed it.</p>
+  <p class="muted">Only final decisions on validated incidents count. For a criterion that needs a final decision with no Motion for Reconsideration filed, the {{ mr_days }}-day period to file one must have run out. Another HR person validates it, the employee may explain, and the AO decides. The employee sees who filed it.</p>
   <div class="grid-2">
     <label>Employee <select name="employee" required data-picker>{% for e in employees %}<option value="{{ e.pk }}" data-meta="{{ e.employee_id }}">{{ e.full_name }}</option>{% endfor %}</select></label>
     <label>Criterion <select name="criterion" required>{% for c in criteria %}<option value="{{ c.pk }}">{{ c }} ({{ c.points_options }}){% if c.applies_to == "SUPERVISOR" %} — supervisors{% endif %}</option>{% endfor %}</select></label>
@@ -17,6 +17,7 @@
     <label>Evidence (reference) <input type="text" name="evidence_ref" maxlength="200" required></label>
     <label>Final decision reference (if the criterion needs it) <input type="text" name="final_ref" maxlength="200"></label>
     <label>Motion for Reconsideration (if the criterion needs a final decision) <select name="mr_status"><option value="">—</option><option value="NONE">No Motion for Reconsideration was filed</option><option value="DENIED">A Motion for Reconsideration was filed and denied</option></select></label>
+    <label>Date the employee received the decision (needed for "No Motion for Reconsideration was filed") <input type="date" name="decision_received_on" max="{{ today|date:'Y-m-d' }}"></label>
   </div>
   <label>What happened <textarea name="description" rows="3" required></textarea></label>
   <button type="submit">File</button>

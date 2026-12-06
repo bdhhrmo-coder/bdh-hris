@@ -333,6 +333,9 @@ class Deduction(models.Model):
     MR_CHOICES = [(MR_NONE, "No Motion for Reconsideration was filed"),
                   (MR_DENIED, "A Motion for Reconsideration was filed and denied")]
     mr_status = models.CharField("Motion for Reconsideration", max_length=6, choices=MR_CHOICES, blank=True)
+    # Owner decision 2026-12-06 (4B): "none filed" counts only once the period to file an MR has run out
+    # (RACCS Rule 12, Sec. 84: 15 days from receipt; settings.PM_MR_FILING_DAYS).
+    decision_received_on = models.DateField("Date the employee received the decision", null=True, blank=True)
     points = models.DecimalField(max_digits=5, decimal_places=2)
     status = models.CharField(max_length=10, choices=STATUSES, default=FILED)
     filed_by = models.ForeignKey(EMP, on_delete=models.PROTECT, related_name="+")
