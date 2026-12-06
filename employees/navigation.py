@@ -281,15 +281,34 @@ def sidebar_menu(request):
 
 
 def _quick_actions(flags):
-    """Home's Quick actions row (Part 1b; replaces the old Quick links card):
-    the everyday pages, one click away, each shown only if the person may use it."""
-    acts = [("File leave", "leave:leave_apply", "file-text", "all"),
-            ("CTO", "cto:my_cto", "clock-3", "cto_eligible"),
-            ("My requests", None, "folder-open", "all"),
-            ("My schedule", "schedules:mine", "calendar-days", "all"),
-            ("Attendance correction", "attendance:formal_correction_apply", "fingerprint", "all"),
-            ("File for a group", "official_requests:batch_file", "users-round", "can_file_batch"),
-            ("Dashboard", "dashboard:dashboard_home", "chart-column", "can_view_dashboard"),
-            ("Announcements", "announcements:list", "megaphone", "all")]
-    return [{"label": a, "url": reverse(n) if n else reverse("menu_group", args=["mine"]), "icon": i}
-            for a, n, i, f in acts if flags.get(f)]
+    """Home's five quick-action tiles (homepage plan Stage 2, Image 3; replaces the Part 1b pills). Each tile, and
+    each choice inside one, shows only if the person may use it. A tile with several choices opens a small list;
+    without scripts it opens its first choice."""
+    def ok(flag):
+        return bool(flags.get(flag))
+
+    def tile(label, icon, colour, choices):
+        if not ok("has_employee"):  # every tile is about the person's own records
+            return None
+        choices = [{"label": c, "url": reverse(n)} for c, n, f in choices if ok(f)]
+        if not choices:
+            return None
+        return {"label": label, "icon": icon, "colour": colour, "url": choices[0]["url"],
+                "choices": choices if len(choices) > 1 else []}
+
+    tiles = [
+        tile("File Leave / CTO Request", "calendar-plus", "blue",
+             [("Leave", "leave:leave_apply", "has_employee"), ("CTO", "cto:my_cto", "cto_eligible")]),
+        tile("Request Exchange of Duty", "arrow-left-right", "green",
+             [("Exchange of Duty", "exchange:exchange_apply", "has_employee")]),
+        tile("Submit HR Request", "file-plus", "purple",
+             [("Attendance correction", "attendance:formal_correction_apply", "has_employee"),
+              ("Official Business / Local Official Errand", "official_requests:request_apply", "has_employee"),
+              ("File for a group", "official_requests:batch_file", "can_file_batch"),
+              ("Out-on-Pass", "outonpass:mine", "oop_mine")]),
+        tile("Update My Profile", "user-pen", "orange", [("My Profile", "employees:my_profile_edit_request",
+                                                          "has_employee")]),
+        # Until HR documents exist (prompt item 2e), My Duty Schedule takes Image 3's "Access HR Documents" place.
+        tile("My Duty Schedule", "calendar-days", "teal", [("My Duty Schedule", "schedules:mine", "has_employee")]),
+    ]
+    return [t for t in tiles if t]

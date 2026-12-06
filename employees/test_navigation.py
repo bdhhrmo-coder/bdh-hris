@@ -214,9 +214,11 @@ class MenuLookTests(TestCase):
 
     def test_coh_quick_actions_have_no_cto(self):
         self.client.force_login(person("lookcoh", R.CHIEF_OF_HOSPITAL).user)
-        labels = [q["label"] for q in self.client.get("/hris/home/").context["quick_actions"]]
-        self.assertNotIn("CTO", labels)
-        self.assertIn("Dashboard", labels)
+        # Homepage Stage 2: the File Leave / CTO tile offers Leave only (CTO does not apply to the COH).
+        tiles = {q["label"]: q for q in self.client.get("/hris/home/").context["quick_actions"]}
+        leave_tile = tiles["File Leave / CTO Request"]
+        self.assertEqual(leave_tile["choices"], [])
+        self.assertEqual(leave_tile["url"], reverse("leave:leave_apply"))
 
 
 class PerformanceMenuByRoleTests(TestCase):

@@ -23,8 +23,9 @@ def person(username, role=None, status="REGULAR", section=None):
 
 
 def card_labels(html):
-    section = html.split('aria-label="Key figures"')[1].split("</section>")[0]
-    return re.findall(r'<p class="kpi-label">([^<]+)</p>', section)
+    """Homepage Stage 2 (owner, 2026-12-06; Image 3): the headings of the Home cards, in order."""
+    return [re.sub(r"<[^>]+>|\s+", " ", h).strip().split("  ")[0].strip()
+            for h in re.findall(r'<h2 id="h-[a-z]+" class="home-card-title">(.*?)</h2>', html, re.S)]
 
 
 class HomeCardsTests(TestCase):
@@ -34,32 +35,33 @@ class HomeCardsTests(TestCase):
 
     def test_employee(self):
         self.assertEqual(self.labels(person("hcemp")),
-                         ["My pending requests", "Absent today", "My balances", "My schedule this week"])
+                         ["My HR Summary", "Announcements", "My Pending Actions", "My approved leave and CTO",
+                          "My schedule this week", "This week"])
 
     def test_cosp_balances_show_cosp_leave_not_vacation(self):
         e = person("hccosp", status="COSP")
         self.client.force_login(e.user)
-        html = self.client.get(reverse("homepage:home")).content.decode()
-        self.assertIn("COSP Leave", html)
-        self.assertNotIn("Vacation Leave", html)
+        r = self.client.get(reverse("homepage:home"))
+        self.assertEqual([t["short"] for t in r.context["leave_tiles"]], ["COSP Leave"])
+        self.assertContains(r, "COSP Leave")
+        self.assertNotContains(r, "Vacation Leave")
 
     def test_supervisor(self):
         lab = Section.objects.get(name="Laboratory Section")
         self.assertEqual(self.labels(person("hcsup", R.SUPERVISOR, section=lab)),
-                         ["Waiting for my action", "Absent today", "Pending requests I handle"])
+                         ["My HR Summary", "Announcements", "My Pending Actions", "For my role", "This week"])
 
     def test_hr_ao_coh(self):
         for role in (R.HR_ADMINISTRATOR, R.ADMINISTRATIVE_OFFICER, R.CHIEF_OF_HOSPITAL):
             self.assertEqual(self.labels(person(f"hc{role[:8].lower()}", role)),
-                             ["Waiting for my action", "Absent today", "Pending applications", "Headcount"])
+                             ["My HR Summary", "Announcements", "My Pending Actions", "For my role", "This week"])
 
-    def test_ictu_and_system_admin_max_five(self):
-        ictu = self.labels(person("hcictu", R.ICTU_STAFF))
-        self.assertEqual(ictu[0], "Waiting for my action")
-        sysadmin = self.labels(person("hcsys", R.SYSTEM_ADMINISTRATOR))
-        self.assertEqual(sysadmin[0], "User accounts and roles")
-        self.assertNotIn("Waiting for my action", sysadmin)
-        self.assertLessEqual(max(len(ictu), len(sysadmin)), 5)
+    def test_ictu_and_system_admin(self):
+        self.client.force_login(person("hcsys", R.SYSTEM_ADMINISTRATOR).user)
+        html = self.client.get(reverse("homepage:home")).content.decode()
+        self.assertIn("User accounts and roles", html)
+        self.client.force_login(person("hcictu", R.ICTU_STAFF).user)
+        self.assertNotIn("User accounts and roles", self.client.get(reverse("homepage:home")).content.decode())
 
 
 class DashboardLayoutTests(TestCase):

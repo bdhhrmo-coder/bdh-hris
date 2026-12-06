@@ -2,145 +2,182 @@
 {% load ui %}
 {% block title %}Home — BDH HRMS{% endblock %}
 {% block page_background %}
-{# Batch 10: the homepage shows its photo (under a light overlay) instead of the logo watermark. #}
+{# The faded hospital-seal background stays (owner decision Nov 30); cards sit on top of it. #}
 {% if watermark_url %}<div class="home-background" aria-hidden="true" style="--home-photo: url('{{ watermark_url }}')"></div>{% endif %}
 {% endblock %}
 {% block content %}
+{% comment %}Homepage plan Stage 2 (owner, 2026-12-06; Image 3). Main column: banner, quick actions, My HR
+   Summary, Announcements | My Pending Actions, then the person's own items. Right column: profile card and
+   This week (Calendar and Scheduled Activities replace it in Stage 3a). No figure here has a new rule.{% endcomment %}
+<div class="home-grid">
+<div class="home-main">
 
-<div class="home-hero">
-  <h1>{{ header_greeting }}{% if request.user.employee %}, {{ request.user.employee.first_name }}{% endif %}</h1>
-  <p>{{ header_today|date:"l, F j, Y" }} &middot; <span class="as-of">Figures as of {{ as_of|date:"g:i A" }}</span></p>
-</div>
-
-{% if quick_actions %}
-<nav class="quick-actions" aria-label="Quick actions">
-  {% for q in quick_actions %}<a href="{{ q.url }}">{% icon q.icon %}{{ q.label }}</a>{% endfor %}
-</nav>
-{% endif %}
-
-{% comment %}Cards per role (Batch 6, owner-approved): actions first, max 5. Rules for each figure are
-unchanged (CLAUDE.md 8B); homepage/views.py _role_cards() decides which cards show.{% endcomment %}
-<section class="kpi-grid" aria-label="Key figures">
-  {% if show_accounts %}
-  <a class="kpi-card" href="{% url 'admin:index' %}">
-    <p class="kpi-label">User accounts and roles</p>
-    <p class="kpi-sub">Create and deactivate accounts, assign roles (Django admin).</p>
-  </a>
-  {% endif %}
-
-  {% if show_waiting %}
-  <div class="kpi-card">
-    <p class="kpi-label">Waiting for my action</p>
-    <p class="kpi-value">{{ waiting_total }}</p>
-    {% if waiting %}
-    <ul class="kpi-list">
-      {% for label, count, url_name in waiting %}<li><a href="{% url url_name %}">{{ label }}</a><strong>{{ count }}</strong></li>{% endfor %}
-    </ul>
-    {% else %}<p class="kpi-sub">Nothing waiting for you.</p>{% endif %}
-  </div>
-  {% endif %}
-
-  {% if performance_todo %}
-  <div class="kpi-card">
-    <p class="kpi-label">Performance tasks</p>
-    <ul class="kpi-list">{% for label, url in performance_todo %}<li><a href="{{ url }}">{{ label }}</a></li>{% endfor %}</ul>
-  </div>
-  {% endif %}
-
-  {% if show_personal %}
-  <a class="kpi-card" href="{% url 'homepage:pending_applications_list' %}">
-    <p class="kpi-label">My pending requests</p>
-    <p class="kpi-value">{{ pending_apps_total }}</p>
-    <p class="kpi-sub">{% if pending_apps_total %}Waiting at an approval step{% else %}Nothing pending{% endif %}</p>
-  </a>
-  {% endif %}
-
-  <div class="kpi-card">
-    <p class="kpi-label">Absent today</p>
-    <div class="kpi-split">
-      <div>
-        <p class="kpi-value">{% if scope != "self" %}<a href="{% url 'homepage:absent_list' %}" aria-label="{{ absent_count }} absent today, see list">{{ absent_count }}</a>{% else %}{{ absent_count }}{% endif %}</p>
-      </div>
-      <div>
-        <span class="kpi-pending">{% if scope != "self" %}<a href="{% url 'homepage:pending_leave_list' %}" class="text-inherit">{{ pending_lc_count }}</a>{% else %}{{ pending_lc_count }}{% endif %}</span>
-        <span class="kpi-sub">pending leave/CTO</span>
-      </div>
+  <section class="home-banner" aria-labelledby="home-title"{% if banner_url %} style="--banner-photo: url('{{ banner_url }}')"{% endif %}>
+    <div class="banner-text">
+      <p class="banner-greet">{{ header_greeting }}{% if request.user.employee %}, {{ request.user.employee.first_name }}{% endif %} &middot; {{ header_today|date:"l, F j, Y" }}</p>
+      <p class="banner-welcome">Welcome to the</p>
+      <h1 id="home-title" class="banner-title">Bataraza District Hospital</h1>
+      <p class="banner-system">Human Resource Management System</p>
+      <span class="banner-rule" aria-hidden="true"></span>
+      <p class="banner-tagline">Supporting Our People. Enabling Right Care.</p>
     </div>
-    <p class="kpi-sub">On approved or recorded leave, or approved CTO, today{% if scope == "sections" %} &mdash; your sections{% endif %}. Pending is not counted as absent.</p>
-  </div>
+    <svg class="banner-curves" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+      <path d="M150 200 C 260 170, 330 120, 400 40" fill="none" stroke="currentColor" stroke-width="3"/>
+      <path d="M210 200 C 300 180, 360 140, 400 95" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".7"/>
+    </svg>
+  </section>
 
-  {% if not show_personal %}
-  <a class="kpi-card" href="{% url 'homepage:pending_applications_list' %}">
-    <p class="kpi-label">{% if pending_involved_only %}Pending requests I handle{% else %}Pending applications{% endif %}</p>
-    <p class="kpi-value">{{ pending_apps_total }}</p>
-    <p class="kpi-sub">Waiting at an approval step{% if pending_involved_only %} &mdash; waiting for me or acted on by me{% endif %}</p>
-  </a>
+  {% if quick_actions %}
+  <nav class="home-tiles" aria-label="Quick actions">
+    {% for t in quick_actions %}
+    {% if t.choices %}
+    <div class="home-tile-wrap" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+      <a class="home-tile" href="{{ t.url }}" @click.prevent="open = !open" :aria-expanded="open.toString()" aria-haspopup="true">
+        <span class="tile-icon tile-{{ t.colour }}">{% icon t.icon %}</span><span class="tile-label">{{ t.label }}</span>
+      </a>
+      <ul class="tile-choices" x-show="open" x-cloak>
+        {% for c in t.choices %}<li><a href="{{ c.url }}">{{ c.label }}{% icon "chevron-right" %}</a></li>{% endfor %}
+      </ul>
+    </div>
+    {% else %}
+    <a class="home-tile" href="{{ t.url }}"><span class="tile-icon tile-{{ t.colour }}">{% icon t.icon %}</span><span class="tile-label">{{ t.label }}</span></a>
+    {% endif %}
+    {% endfor %}
+  </nav>
   {% endif %}
 
-  {% if show_headcount %}
-  {% if can_list_employees %}<a class="kpi-card" href="{% url 'employees:employee_list' %}">{% else %}<div class="kpi-card">{% endif %}
-    <p class="kpi-label">Headcount</p>
-    <p class="kpi-value">{{ headcount }}</p>
-    <p class="kpi-sub">Active employees (archived records not counted)</p>
-  {% if can_list_employees %}</a>{% else %}</div>{% endif %}
+  {% if request.user.employee %}
+  <section class="card home-summary" aria-labelledby="h-summary">
+    <h2 id="h-summary" class="home-card-title">{% icon "chart-column" %}My HR Summary</h2>
+    <div class="summary-tiles">
+      <a class="summary-tile tint-blue" href="{% url 'leave:leave_apply' %}">
+        {% icon "calendar-days" %}
+        <span class="summary-body">
+          {% if leave_tiles %}
+          <span class="summary-split">{% for c in leave_tiles %}<span><strong>{{ c.remaining|floatformat:"-2" }}</strong> <small>{{ c.short }}</small></span>{% endfor %}</span>
+          {% else %}<strong>&ndash;</strong>{% endif %}
+          <span class="summary-caption">Leave credits (days)</span>
+        </span>
+      </a>
+      <a class="summary-tile tint-green" href="{% if cto_tile %}{% url 'cto:my_cto' %}{% else %}#{% endif %}"{% if not cto_tile %} aria-disabled="true" tabindex="-1"{% endif %}>
+        {% icon "refresh-cw" %}
+        <span class="summary-body">
+          {% if cto_tile %}<strong>{{ cto_tile.remaining|floatformat:"-2" }}</strong>{% else %}<strong class="summary-na">Not applicable</strong>{% endif %}
+          <span class="summary-caption">CTO balance (days)</span>
+        </span>
+      </a>
+      <a class="summary-tile tint-purple" href="{% url 'homepage:pending_applications_list' %}">
+        {% icon "calendar-check" %}
+        <span class="summary-body"><strong>{{ my_pending }}</strong><span class="summary-caption">Pending requests</span></span>
+      </a>
+      <a class="summary-tile tint-amber" href="{% url 'menu_group' 'mine' %}">
+        {% icon "undo-2" %}
+        <span class="summary-body"><strong>{{ returned_total }}</strong><span class="summary-caption">Returned to me</span></span>
+      </a>
+    </div>
+    <p class="as-of">Figures as of {{ as_of|date:"g:i A" }}. Leave and CTO show what you can use now; pending requests are not yet deducted.</p>
+  </section>
   {% endif %}
 
-  {% if show_personal %}
-  <a class="kpi-card" href="{% url 'leave:leave_apply' %}">
-    <p class="kpi-label">My balances</p>
-    <ul class="kpi-list">
-      {% for c in my_balances %}<li><span>{{ c.name }}</span><strong>{% if c.remaining is None %}No fixed limit{% else %}{{ c.remaining|floatformat:"-2" }} day{{ c.remaining|pluralize }}{% endif %}</strong></li>
-      {% if c.upcoming %}<li><small class="kpi-sub">{{ c.upcoming }}</small></li>{% endif %}
-      {% empty %}<li><span>No balances recorded yet</span></li>{% endfor %}
-    </ul>
-  </a>
+  <div class="home-pair">
+    <section class="card home-list-card" aria-labelledby="h-ann">
+      <div class="home-card-head">
+        <h2 id="h-ann" class="home-card-title">{% icon "megaphone" %}Announcements</h2>
+        <a href="{% url 'announcements:list' %}">View All{% icon "chevron-right" %}</a>
+      </div>
+      {% if announcements %}
+      <ul class="home-rows">
+        {% for a in announcements %}
+        <li><a href="{% url 'announcements:detail' a.pk %}">
+          <span class="row-dot{% if a.is_new %} is-new{% endif %}" aria-hidden="true"></span>
+          <span class="row-main"><strong>{{ a.title }}</strong>
+            <small>{% icon "calendar-days" %}{{ a.date_issued|date:"M j, Y" }}{% if a.is_new %} <span class="sr-only">(new)</span><span class="row-new" aria-hidden="true">New</span>{% endif %}</small></span>
+          {% icon "chevron-right" %}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="home-empty">No announcements.</p>{% endif %}
+    </section>
 
-  <a class="kpi-card" href="{% url 'schedules:mine' %}">
-    <p class="kpi-label">My schedule this week</p>
-    {% if my_week %}
-    <ul class="kpi-list">
-      {% for day, code in my_week %}<li><span>{{ day|date:"D, M j" }}</span><strong>{{ code }}</strong></li>{% endfor %}
-    </ul>
-    {% else %}<p class="kpi-sub">No recorded duty schedule covers this week yet.</p>{% endif %}
-  </a>
+    <section class="card home-list-card" aria-labelledby="h-pending">
+      <div class="home-card-head">
+        <h2 id="h-pending" class="home-card-title">{% icon "clipboard-list" %}My Pending Actions
+          {% if pending_total %}<span class="title-badge" aria-label="{{ pending_total }} in total">{{ pending_total }}</span>{% endif %}</h2>
+      </div>
+      {% if pending_total %}
+      <ul class="home-rows">
+        {% for label, count, url_name in waiting %}
+        <li><a href="{% url url_name %}"><span class="row-main">{{ label }} <small>waiting for you</small></span><span class="pill">{{ count }}</span>{% icon "chevron-right" %}</a></li>
+        {% endfor %}
+        {% for label, count, url_name in returned %}
+        <li><a href="{% url url_name %}"><span class="row-main">{{ label }} <small>returned to you for correction</small></span><span class="pill">{{ count }}</span>{% icon "chevron-right" %}</a></li>
+        {% endfor %}
+        {% for label, url in performance_todo %}
+        <li><a href="{{ url }}"><span class="row-main">{{ label }} <small>performance</small></span>{% icon "chevron-right" %}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="home-empty">Nothing waiting for you.</p>{% endif %}
+    </section>
+  </div>
+
+  {% if scope == "self" %}
+  <div class="home-pair">
+    <section class="card home-list-card" aria-labelledby="h-mine">
+      <div class="home-card-head"><h2 id="h-mine" class="home-card-title">{% icon "calendar-check" %}My approved leave and CTO</h2></div>
+      {% if my_upcoming %}
+      <ul class="home-rows">
+        {% for r in my_upcoming %}
+        <li><a href="{% url r.url_name r.pk %}"><span class="row-main"><strong>{{ r.kind }}</strong>{% if r.kind == "Leave" %} <small>{{ r.what }}</small>{% endif %}</span>
+          <span class="row-date">{{ r.start|date:"M j" }}{% if r.end != r.start %}–{{ r.end|date:"M j" }}{% endif %}</span>{% icon "chevron-right" %}</a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="home-empty">No approved leave or CTO coming up.</p>{% endif %}
+    </section>
+    <section class="card home-list-card" aria-labelledby="h-week">
+      <div class="home-card-head"><h2 id="h-week" class="home-card-title">{% icon "calendar-days" %}My schedule this week</h2>
+        <a href="{% url 'schedules:mine' %}">Open{% icon "chevron-right" %}</a></div>
+      {% if my_week %}
+      <ul class="home-rows compact">
+        {% for day, code in my_week %}<li><span class="row-main">{{ day|date:"D, M j" }}</span><strong>{{ code }}</strong></li>{% endfor %}
+      </ul>
+      {% else %}<p class="home-empty">No duty schedule for this week.</p>{% endif %}
+    </section>
+  </div>
+  {% else %}
+  {# Decision H4: the role figures stay until the role tabs (Stage 3b); loaded after the page shows. #}
+  <section class="card home-role" aria-labelledby="h-role" hx-get="{% url 'homepage:role_block' %}" hx-trigger="load" hx-swap="innerHTML">
+    <h2 id="h-role" class="home-card-title">For my role</h2>
+    <p class="home-empty">Loading...</p>
+  </section>
   {% endif %}
-</section>
 
-{% if scope != "self" %}
-{% comment %}Dry-run item 7 (2026-11-03): who is on leave and on CTO this month, side by side.{% endcomment %}
-<div class="home-columns home-month">
-  <div class="card">
-    <h2 class="mt-0">On leave this month <small class="muted">({{ month_leave|length }})</small></h2>
-    {% if month_leave %}
-    <ul class="kpi-list">
-      {% for r in month_leave %}<li><span>{{ r.employee.full_name }}<br><small class="muted">{{ r.what|join:", " }} &middot; {{ r.section }}</small></span><strong>{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></li>{% endfor %}
-    </ul>
-    {% else %}<p class="kpi-sub">No approved or recorded leave this month{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
-  </div>
-  <div class="card">
-    <h2 class="mt-0">On CTO this month <small class="muted">({{ month_cto|length }})</small></h2>
-    {% if month_cto %}
-    <ul class="kpi-list">
-      {% for r in month_cto %}<li><span>{{ r.employee.full_name }}<br><small class="muted">{{ r.section }}</small></span><strong>{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</strong></li>{% endfor %}
-    </ul>
-    {% else %}<p class="kpi-sub">No approved CTO this month{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
-  </div>
+  {% if show_accounts %}
+  <a class="card home-admin-link" href="{% url 'admin:index' %}">{% icon "user-cog" %}<span><strong>User accounts and roles</strong><br><small>Create and deactivate accounts, assign roles (System Administration).</small></span></a>
+  {% endif %}
 </div>
-{% endif %}
 
-{# Phase 3, E5: activities and approved trips this week (Mon-Sun) the person may see. #}
-<div class="card">
-  <div class="split-row spread"><h2 class="mt-0">This week</h2><a href="{% url 'activities:calendar' %}?view=week">Open the calendar</a></div>
-  {% if this_week %}
-  <ul class="this-week-list">
-    {% for e in this_week %}<li><a href="{{ e.url }}">{{ e.title }}</a>
-      <small class="muted">&middot; {{ e.start_date|date:"D, M j" }}{% if e.end_date != e.start_date %}–{{ e.end_date|date:"D, M j" }}{% endif %}{% if e.start_time %}, {{ e.start_time|time:"g:i A" }}{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.is_trip %} &middot; Travel{% endif %}</small></li>{% endfor %}
-  </ul>
-  {% else %}<p class="kpi-sub">Nothing scheduled for you this week.</p>{% endif %}
-</div>
+<aside class="home-side" aria-label="My profile and this week">
+  {% if request.user.employee %}{% with e=request.user.employee %}
+  <section class="card profile-card">
+    {% avatar e "lg" %}
+    <div>
+      <p class="profile-name">{{ e.first_name }} {{ e.surname }}{% if e.name_extension %} {{ e.name_extension }}{% endif %}</p>
+      {% if e.position %}<p class="profile-line">{{ e.position }}</p>{% endif %}
+      {% for s in e.sections.all %}<p class="profile-line">{{ s.display_name }}</p>{% endfor %}
+      <a class="btn-soft" href="{% url 'employees:my_profile_edit_request' %}">{% icon "user-round" %}View My Profile</a>
+    </div>
+  </section>
+  {% endwith %}{% endif %}
 
-{# Part 1b: the old "Quick links" card is now the Quick actions row at the top. #}
-<div>
-    {% block announcements_panel %}{% if announcements_panel_template %}{% include announcements_panel_template %}{% endif %}{% endblock %}
+  <section class="card home-list-card" aria-labelledby="h-thisweek">
+    <div class="home-card-head"><h2 id="h-thisweek" class="home-card-title">{% icon "calendar-days" %}This week</h2>
+      <a href="{% url 'activities:calendar' %}?view=week">Calendar{% icon "chevron-right" %}</a></div>
+    {% if this_week %}
+    <ul class="home-rows">
+      {% for e in this_week %}<li><a href="{{ e.url }}"><span class="row-main"><strong>{{ e.title }}</strong>
+        <small>{{ e.start_date|date:"D, M j" }}{% if e.end_date != e.start_date %}–{{ e.end_date|date:"D, M j" }}{% endif %}{% if e.start_time %}, {{ e.start_time|time:"g:i A" }}{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.is_trip %} &middot; Travel{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}
+    </ul>
+    {% else %}<p class="home-empty">Nothing scheduled for you this week.</p>{% endif %}
+  </section>
+</aside>
 </div>
 {% endblock %}

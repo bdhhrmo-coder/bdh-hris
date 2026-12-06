@@ -74,17 +74,21 @@ class HomepageTests(TestCase):
 
     def test_pending_becomes_absent_on_next_load(self):
         app = leave(self.staff, "VL", "SUBMITTED")
-        self.assertEqual(self.page(self.hr).context["absent_count"], 0)
+        block = "homepage:role_block"
+        self.assertEqual(self.page(self.hr, block).context["absent_count"], 0)
         app.status = "RECORDED"
         app.save()
-        self.assertEqual(self.page(self.hr).context["absent_count"], 1)
-        self.assertEqual(self.page(self.hr).context["pending_lc_count"], 0)
+        self.assertEqual(self.page(self.hr, block).context["absent_count"], 1)
+        self.assertEqual(self.page(self.hr, block).context["pending_lc_count"], 0)
 
     def test_employee_sees_number_only(self):
         leave(self.other, "SL", "RECORDED")
+        # Homepage Stage 2 (decision H6): an employee's Home shows no hospital-wide absent figure at all.
         page = self.page(self.staff)
-        self.assertEqual(page.context["absent_count"], 1)
+        self.assertNotIn("absent_count", page.context)
         self.assertNotContains(page, reverse("homepage:absent_list"))
+        self.assertEqual(self.page(self.staff, "homepage:role_block").status_code, 403)
+        self.assertEqual(self.page(self.hr, "homepage:role_block").context["absent_count"], 1)
         self.assertEqual(self.page(self.staff, "homepage:absent_list").status_code, 403)
         self.assertEqual(self.page(self.staff, "homepage:pending_leave_list").status_code, 403)
 
@@ -95,7 +99,7 @@ class HomepageTests(TestCase):
         self.assertIn("Labstaff", page)
         self.assertNotIn("Pharmstaff", page)
         self.assertNotIn("Sick Leave", page)
-        self.assertEqual(self.page(self.sup).context["absent_count"], 1)
+        self.assertEqual(self.page(self.sup, "homepage:role_block").context["absent_count"], 1)
 
     def test_only_hr_sees_the_specific_leave_type(self):
         leave(self.staff, "SL", "RECORDED")
@@ -117,12 +121,13 @@ class HomepageTests(TestCase):
         leave(self.other, "VL", "SUBMITTED")
         OfficialRequest.objects.create(employee=self.other, request_type=OfficialRequest.OFFICIAL_TIME, purpose="x",
                                        start_date=TODAY, end_date=TODAY)
-        self.assertEqual(self.page(self.ao).context["pending_apps_total"], 3)    # AO sees all
+        block = "homepage:role_block"  # Stage 2: role figures load in the "For my role" block (decision H4)
+        self.assertEqual(self.page(self.ao, block).context["pending_apps_total"], 3)    # AO sees all
         # HR Processor and Supervisor: only requests they handle (owner 2026-11-03, dry-run item 4).
-        self.assertEqual(self.page(self.hr).context["pending_apps_total"], 1)   # only the request waiting for HR
-        self.assertEqual(self.page(self.sup).context["pending_apps_total"], 1)  # the one waiting for them
-        self.assertEqual(self.page(self.staff).context["pending_apps_total"], 1)  # own request only
-        self.assertEqual(self.page(self.cosp).context["pending_apps_total"], 0)
+        self.assertEqual(self.page(self.hr, block).context["pending_apps_total"], 1)   # only the request waiting for HR
+        self.assertEqual(self.page(self.sup, block).context["pending_apps_total"], 1)  # the one waiting for them
+        self.assertEqual(self.page(self.staff).context["my_pending"], 1)  # own request only (My HR Summary)
+        self.assertEqual(self.page(self.cosp).context["my_pending"], 0)
         mine = self.page(self.staff, "homepage:pending_applications_list").content.decode()
         self.assertNotIn("Pharmstaff", mine)
 
@@ -130,7 +135,7 @@ class HomepageTests(TestCase):
         leave(self.staff, "VL", "ENDORSED_BY_SUPERVISOR")  # Regular leave at the HR step (2026-11-03)
         waiting = dict((label, n) for label, n, _ in self.page(self.hr).context["waiting"])
         self.assertEqual(waiting.get("Leave"), 1)
-        self.assertEqual(self.page(self.staff).context["waiting_total"], 0)
+        self.assertEqual(self.page(self.staff).context["pending_total"], 0)
 
     # -- landing, header, watermark -----------------------------------------------------
 
@@ -215,11 +220,13 @@ class ThisMonthListsTests(TestCase):
         CTOUsageApplication.objects.create(employee=staff, start_date=today, end_date=today, number_of_days=1,
                                            status=CTOUsageApplication.APPROVED)
         self.client.force_login(hr.user)
-        r = self.client.get("/hris/home/")
+        self.assertContains(self.client.get("/hris/home/"), reverse("homepage:role_block"))
+        r = self.client.get(reverse("homepage:role_block"))
         self.assertContains(r, "On CTO this month")
         self.assertContains(r, staff.full_name)
         self.client.force_login(staff.user)
         self.assertNotContains(self.client.get("/hris/home/"), "On CTO this month")
+        self.assertEqual(self.client.get(reverse("homepage:role_block")).status_code, 403)
 
 
 class PendingInvolvementTests(TestCase):
@@ -236,7 +243,7 @@ class PendingInvolvementTests(TestCase):
 
     def total(self, who):
         self.client.force_login(who.user)
-        return self.client.get(reverse("homepage:home")).context["pending_apps_total"]
+        return self.client.get(reverse("homepage:role_block")).context["pending_apps_total"]
 
     def test_hr_processor_sees_only_what_waits_for_them(self):
         leave(self.staff, "VL", "SUBMITTED")

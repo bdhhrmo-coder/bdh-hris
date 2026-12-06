@@ -782,6 +782,17 @@ Plan: project doc `claude/HRMS_homepage_plan_2026-12-06.md` (decisions H1-H9). D
 - **Speed:** the "waiting for my action" counts are worked out once per page (`homepage.kpis.waiting_for_me_once`, shared by Home and the sidebar). Made-up data, Home queries per load before → after: Supervisor / Unit Head / Chief Nurse 314 → 260, HR Processor 270 → 225, HR Administrator 234 → 197, AO 262 → 232, COH 280 → 205, Employee 252 → 254 (+1 role lookup for the account menu).
 - Tests: `homepage/test_shell.py`.
 
+### 17B Stage 2 — Home page core (branch `p1-home`, from `p1-home-shell`, not merged; roll-out after Dec 18)
+Display only; every figure comes from the functions that drew the old cards (CLAUDE.md 8B unchanged). Layout from Image 3 (`homepage/templates/homepage/home.html`):
+- **Banner:** greeting and date, "Welcome to the / Bataraza District Hospital / Human Resource Management System", gold rule, tagline; photo `static/images/home-banner.jpg` (crop of the login photo, no metadata; setting `HOME_BANNER_IMAGE`) fading into navy, gold curves. Montserrat for the headline only (H7). The faded page background stays.
+- **Five quick-action tiles** (`employees/navigation.py _quick_actions`): File Leave / CTO Request, Request Exchange of Duty, Submit HR Request, Update My Profile, My Duty Schedule (in the place of Image 3's "Access HR Documents" until HR documents exist). A tile with several choices opens a small list (Alpine); without scripts it opens the first choice. Each choice shows only if the person may use it; no employee record = no tiles. Dashboard is no longer a quick action (it stays in the menu).
+- **My HR Summary:** leave credits (Regular VL and SL; COSP their COSP Leave), CTO days ("Not applicable" for the COH), own pending requests, own requests **Returned to me** (H1, `kpis.returned_to_me`), all from `leave/balance_cards.py` and the existing counts.
+- **Announcements** (latest 3 the person may see, red "New" for 7 days, View All) beside **My Pending Actions** (what waits for the person, what was returned to them, performance tasks; red total badge). **Profile changes** now count as waiting for an HR Administrator (never their own), so they also show in the Approvals count.
+- **Employees (scope self):** "My approved leave and CTO" (own dates from today on, H6, `kpis.my_upcoming_leave_cto`; no hospital-wide absent figure) and "My schedule this week". **HR, AO, COH, Supervisors:** a **"For my role"** block loaded after the page shows (`homepage:role_block`, H4; 403 for employees) with Absent today, pending, headcount (hospital-wide scope only) and this month's leave and CTO, in the same scope as before; it gives way to the role tabs in Stage 3b.
+- **Right column:** profile card (photo/initials, name, position, sections, View My Profile) and "This week" (activities; becomes Calendar and Scheduled Activities in Stage 3a). Below 1100 px everything is one column.
+- Made-up data, queries per load: Employee 280 (Stage 1: 254), HR Administrator 244 + 192 for the role block loaded afterwards. To be tuned in Stage 3 if the test PC feels slow.
+- Tests: `homepage/test_stage2.py`; `homepage/tests.py` and `test_role_cards.py` read the role figures from the role block.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.
