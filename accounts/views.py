@@ -124,3 +124,29 @@ def help_page(request, template_name="registration/help_it_support.html"):
     from django.shortcuts import render
 
     return render(request, template_name, {"contacts": getattr(settings, "HELP_CONTACTS", {})})
+
+
+# -- Homepage plan Stage 1 (owner, 2026-12-06) -----------------------------------------------------
+
+def settings_page(request):
+    """Settings: Appearance (light / dark / device), Change password (link to the existing page) and the
+    profile photo (the existing upload / change / remove). Nothing new is stored here."""
+    from django.shortcuts import render
+
+    from employees.models import EmployeePhoto
+    from employees.permissions import get_acting_employee
+
+    me = get_acting_employee(request.user)
+    return render(request, "accounts/settings.html", {
+        "me": me,
+        "has_photo": me is not None and EmployeePhoto.objects.filter(employee=me).exists(),
+        "photo_max_mb": getattr(settings, "PROFILE_PHOTO_MAX_MB", 2),
+    })
+
+
+def help_support(request):
+    """Help & Support inside the HRMS: two blocks, HR assistance and IT Support. Same contacts as the public
+    help page (settings.HELP_CONTACTS from the server .env; blank shows "[to be confirmed]")."""
+    from django.shortcuts import render
+
+    return render(request, "accounts/help_support.html", {"contacts": getattr(settings, "HELP_CONTACTS", {})})

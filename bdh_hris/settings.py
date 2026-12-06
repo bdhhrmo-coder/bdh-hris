@@ -147,6 +147,7 @@ TEMPLATES = [
                 "homepage.context_processors.page_watermark",
                 "homepage.context_processors.test_system",
                 "accounts.context_processors.oic_banner",
+                "accounts.context_processors.account_menu",  # homepage Stage 1
                 "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
                 "auditlog.context_processors.audit_log_link",

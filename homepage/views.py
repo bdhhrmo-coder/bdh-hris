@@ -63,7 +63,7 @@ def home(request):
         "pending_apps": pending_apps,
         "pending_apps_total": sum(n for _, n in pending_apps),
         "pending_involved_only": scope != "self" and not kpis.sees_all_requests(acting),
-        "waiting": kpis.waiting_for_me(acting, request.user),
+        "waiting": kpis.waiting_for_me_once(request, acting, request.user),
         "watermark_url": watermark_url(),
     }
     ctx["waiting_total"] = sum(n for _, n, _ in ctx["waiting"])

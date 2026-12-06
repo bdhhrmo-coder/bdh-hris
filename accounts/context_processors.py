@@ -26,3 +26,28 @@ def oic_banner(request):
         if label not in acting_as:
             acting_as.append(label)
     return {"oic_banner": items, "oic_banner_waits": waits, "oic_queue_label": " and ".join(acting_as)}
+
+
+def account_menu(request):
+    """Homepage plan Stage 1 (2026-12-06): the roles listed in the top bar's account menu.
+    Worked out only when the menu is drawn, once per page."""
+    user = getattr(request, "user", None)
+    if user is None or not user.is_authenticated:
+        return {}
+    cache = []
+
+    def roles():
+        if not cache:
+            from employees.permissions import get_acting_employee
+
+            me = get_acting_employee(user)
+            labels = []
+            if me is not None:
+                for ra in me.active_role_assignments().select_related("section", "unit"):
+                    label = ra.scope_label + (" (OIC)" if ra.is_oic else "")
+                    if label not in labels:
+                        labels.append(label)
+            cache.append(labels or ["Employee"])
+        return cache[0]
+
+    return {"account_roles": roles}

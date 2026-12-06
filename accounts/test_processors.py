@@ -95,8 +95,11 @@ class ProcessorNameTests(TestCase):
         self.assertEqual(names[A.RECOMMENDED_BY_AO], "")
         self.assertEqual(names[A.FOR_CAPITOL_APPROVAL], "")
         page = self.client.get(reverse("leave:leave_detail", args=[a.pk]))
+        # The page content only: since homepage Stage 1 the top bar's account menu shows the viewer's OWN full
+        # name (here the COH, who acted last), which is not a processor display.
+        body = page.content.decode().split('<main class="app-main">', 1)[1]
         for full in ("Ramos, Lorna", "Villa, Carmen", "Lim, Paolo", "Bautista", "Aquino"):
-            self.assertNotContains(page, full)
+            self.assertNotIn(full, body)
         self.assertContains(page, "L. Ramos")
         self.assertContains(page, "P. Lim")
 

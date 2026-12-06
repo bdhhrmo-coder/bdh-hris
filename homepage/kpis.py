@@ -303,3 +303,15 @@ def waiting_for_me(acting_employee, user):
     if not pm_in_use():  # before the Performance start date (2026-12-02)
         items = [i for i in items if i[2] != "performance:reviews"]
     return [i for i in items if i[1]]
+
+
+def waiting_for_me_once(request, acting_employee, user):
+    """waiting_for_me, worked out once per page: Home and the sidebar counts share it (homepage plan Stage 1,
+    2026-12-06; before, every Home load did it twice). Same rules, same result."""
+    if request is None:
+        return waiting_for_me(acting_employee, user)
+    cached = getattr(request, "_bdh_waiting_for_me", None)
+    if cached is None or cached[0] != getattr(acting_employee, "pk", None):
+        cached = (getattr(acting_employee, "pk", None), waiting_for_me(acting_employee, user))
+        request._bdh_waiting_for_me = cached
+    return cached[1]

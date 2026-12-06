@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Settings — BDH HRMS{% endblock %}
+{% block content %}
+<h1 class="menu-title">{% icon "settings" %}Settings</h1>
+{% comment %}Homepage plan Stage 1 (owner, 2026-12-06): three things only. Appearance and the photo reuse the
+   existing features (Part 1c, Part 1d); Change password links to the existing page, unchanged.{% endcomment %}
+{% if me %}
+{% include "components/display_and_photo.html" with display_heading="Appearance" %}
+{% else %}
+<div class="card">
+  <h2 class="mt-0">Appearance</h2>
+  <form method="post" action="{% url 'set_theme' %}" class="theme-choice">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <fieldset><legend class="sr-only">Light or dark mode</legend>
+      {% for value, label in ui_theme_choices %}<label class="theme-option"><input type="radio" name="theme" value="{{ value }}"{% if ui_theme == value %} checked{% endif %}> {{ label }}</label>{% endfor %}
+    </fieldset>
+    <button type="submit" class="btn-sm">Save display</button>
+  </form>
+</div>
+{% endif %}
+<div class="card">
+  <h2 class="mt-0">Password</h2>
+  <p class="muted">Change the password you use to log in. Never share it, even with HR or ICTU.</p>
+  <a class="btn" href="{% url 'password_change' %}">{% icon "key-round" %}Change password</a>
+</div>
+{% endblock %}

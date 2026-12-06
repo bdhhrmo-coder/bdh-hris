@@ -22,7 +22,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import oic, oic_hr
-from accounts.views import BDHLoginView, BDHPasswordChangeView, help_page, home
+from accounts.views import BDHLoginView, BDHPasswordChangeView, help_page, help_support, home, settings_page
 from employees.menu_views import menu_group
 from accounts.theme import set_theme
 
@@ -50,6 +50,8 @@ urlpatterns = [
     path("hris/home/", include("homepage.urls")),
     path("hris/menu/<slug:key>/", menu_group, name="menu_group"),  # Part 1b card pages
     path("hris/theme/", set_theme, name="set_theme"),  # Part 1c light / dark mode
+    path("hris/settings/", login_required(settings_page), name="settings_page"),  # homepage Stage 1
+    path("hris/help/support/", login_required(help_support), name="help_support"),  # homepage Stage 1
     path("login/", RedirectView.as_view(pattern_name="login", permanent=False, query_string=True)),
     path("admin/", admin.site.urls),
     # Batch 11: browsers also ask for /favicon.ico directly; send them to the BDH logo icon.

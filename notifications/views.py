@@ -72,3 +72,13 @@ def unread_count(request):
     acting_employee = get_acting_employee(request.user)
     count = acting_employee.notifications.filter(is_read=False).count() if acting_employee else 0
     return JsonResponse({"count": count, "label": badge_label(count)})
+
+
+@login_required
+@never_cache
+def latest(request):
+    """Homepage plan Stage 1: the bell's short list, the latest 5 of the person's OWN notifications.
+    Opening one goes through open_notification, so it is marked read exactly as on the full page."""
+    acting_employee = _own_employee(request)
+    return render(request, "notifications/_latest.html",
+                  {"notifications": list(acting_employee.notifications.all()[:5])})

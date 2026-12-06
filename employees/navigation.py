@@ -214,10 +214,10 @@ def _hr_or_ao_fallback(acting, roles):
     return len(others) <= 1
 
 
-def _queue_counts(acting, user):
-    from homepage.kpis import waiting_for_me
+def _queue_counts(acting, user, request=None):
+    from homepage.kpis import waiting_for_me_once
 
-    return {url: count for _, count, url in waiting_for_me(acting, user)}
+    return {url: count for _, count, url in waiting_for_me_once(request, acting, user)}
 
 
 def sidebar_menu(request):
@@ -228,7 +228,7 @@ def sidebar_menu(request):
         return {}
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
-    counts = _queue_counts(acting, user) if (flags["approver"] or flags["correction_validator"]) else {}
+    counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 
@@ -261,6 +261,8 @@ def sidebar_menu(request):
                            "count": sum(i["count"] for i in items)})
     if best[0] is None and not any(g["current"] for g in groups):
         seg = "/" + path.strip("/").split("/")[0] + "/"  # e.g. /leave/apply/ -> Leave of the same module
+        if seg == "/hris/":  # Settings, Help & Support (homepage Stage 1) are not Home pages
+            seg = "/"
         for g in groups:
             for item in g["items"]:
                 if seg != "/" and item["url"].startswith(seg):

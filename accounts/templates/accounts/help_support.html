@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Help &amp; Support — BDH HRMS{% endblock %}
+{% block content %}
+{% comment %}Homepage plan Stage 1 (owner, 2026-12-06). Same contacts and wording as the public IT Support and
+   Privacy Notice page; contacts come from settings.HELP_CONTACTS (server .env), never from this file.{% endcomment %}
+<h1 class="menu-title">{% icon "circle-help" %}Help &amp; Support</h1>
+<div class="help-blocks">
+  <section class="card" aria-labelledby="h-hr">
+    <h2 id="h-hr" class="mt-0">HR assistance</h2>
+    <p>Wrong or incomplete employee information, problems with leave, CTO, undertime, overtime, duty exchange, or your duty schedule.</p>
+    <p class="help-contact"><strong>Human Resource Management Unit (HR Administrator)</strong><br>
+      {% icon "mail" %}Email: {% if contacts.hr_email %}<a href="mailto:{{ contacts.hr_email }}">{{ contacts.hr_email }}</a>{% else %}[to be confirmed]{% endif %}<br>
+      {% icon "phone" %}Phone: {% firstof contacts.hr_phone "[to be confirmed]" %}</p>
+    <p class="muted mb-0">Not sure which one? Contact HR. We will pass it to the right person.</p>
+  </section>
+  <section class="card" aria-labelledby="h-it">
+    <h2 id="h-it" class="mt-0">IT Support</h2>
+    <p>Login problems, password reset, account access, pages not loading, system errors.</p>
+    <p class="help-contact"><strong>ICTU (IT Support)</strong><br>
+      {% icon "mail" %}Email: {% if contacts.ictu_email %}<a href="mailto:{{ contacts.ictu_email }}">{{ contacts.ictu_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
+    <p class="muted mb-0">HRMS Support will never ask for your password.</p>
+  </section>
+</div>
+<div class="card">
+  <h2 class="mt-0">When you ask for help, please include</h2>
+  <ul class="mb-0">
+    <li>Your full name and Employee ID</li>
+    <li>Your section or unit</li>
+    <li>What happened, in a few words</li>
+    <li>The date and time it happened</li>
+    <li>A screenshot of the error, if you have one. Please crop out anything you don't need to share.</li>
+  </ul>
+</div>
+<p class="link-row"><a href="{% url 'help_it_support' %}">Full IT Support and Privacy Notice</a></p>
+{% endblock %}

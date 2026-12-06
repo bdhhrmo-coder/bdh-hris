@@ -773,6 +773,15 @@ Plan: `docs/plan-2026-11-29-hrms-ui-refresh-and-admin-modules.md` (branch `plan-
 - **Schedule-change notice (Decision 3A, 2026-12-06):** the system keeps one rule, at least 24 hours before the first affected duty (§8.1, Phase 6). The policy's "24–72 hours" wording is to be changed to match at its next revision; no code change.
 - **MR period (Decision 4B, 2026-12-06):** see §13C "Final" for R7 and X10.
 
+## 17B. Homepage plan — Stage 1 shell (owner plan approved 2026-12-06; branch `p1-home-shell`, from `fix-r2`, not merged; roll-out after Dec 18)
+Plan: project doc `claude/HRMS_homepage_plan_2026-12-06.md` (decisions H1-H9). Display only; no rule, route or permission changed.
+- **Top bar** (`templates/base.html`): menu button (always shown; below 1024 px it opens the slide-over, on desktop it hides/shows the sidebar, remembered in this browser only via `localStorage` `bdh-nav-hidden` and `html.nav-hidden`), seal + "BDH HRMS", **"Go to a page..." in the middle** (`templates/components/page_jump.html`; a second copy in the sidebar shows only below 768 px), **bell with a short list** (latest 5 own notifications, `notifications:latest`, opening one goes through the existing `open_notification`), **account menu** (own photo or initials + first name → full name, role lines `accounts.context_processors.account_menu`, My Profile, Settings, Log out). Greeting, date, Change password, the Log out link and the light/dark switch left the top bar (the Home heading keeps the greeting and date until Stage 2).
+- **Sidebar bottom group** under a divider: Settings, Notifications (unread count), Help & Support, **Log out** (light red for contrast on the navy menu; same secure POST form).
+- **Settings** (`/hris/settings/`, `accounts.views.settings_page`): Appearance (the Part 1c setting), Profile photo (Part 1d; `my_photo` now honours a same-site `next`), Change password (link to the existing page). The Display/photo cards are one include shared with My Profile (`templates/components/display_and_photo.html`).
+- **Help & Support** (`/hris/help/support/`, `accounts.views.help_support`): HR assistance and IT Support blocks; contacts from `settings.HELP_CONTACTS` (.env), blank = "[to be confirmed]".
+- **Speed:** the "waiting for my action" counts are worked out once per page (`homepage.kpis.waiting_for_me_once`, shared by Home and the sidebar). Made-up data, Home queries per load before → after: Supervisor / Unit Head / Chief Nurse 314 → 260, HR Processor 270 → 225, HR Administrator 234 → 197, AO 262 → 232, COH 280 → 205, Employee 252 → 254 (+1 role lookup for the account menu).
+- Tests: `homepage/test_shell.py`.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.
