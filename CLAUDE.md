@@ -800,6 +800,14 @@ Display only; every figure comes from the functions that drew the old cards (CLA
 - **HTMX fragments are rendered without the page-wide context processors** (`views._fragment`): the "For my role" block fell from 192 to 23 queries, My Requests is 16. Home itself: Employee 280, HR Administrator 236.
 - Tests: `homepage/test_extras.py` (incl. a check that no template comment shows on the page).
 
+### 17B Stage 3a — Calendar and Duty Schedule (branch `p1-home-cal`, from `p1-home-extras`, not merged; owner Option A, 2026-12-06: built now, rolled out after go-live)
+Display only (`homepage/calendar.py`); no rule changes, nothing stored.
+- **Calendar** (right column, in place of "This week"; loaded after the page, `homepage:calendar_block`, `?month=YYYY-MM`, previous/next and "Back to this month" by HTMX): Monday-to-Sunday month grid, today circled (`aria-current`). A round dot = activities or approved trips the person may see (the Activities module's own rules, `activities.views._entries`, cancelled left out); a square mark = the person's **own** approved leave or CTO (same rules as balances). Each marked day is written out for screen readers and opens that week in the Activity Calendar. Never another person's leave or its type.
+- **Scheduled Activities** (under the calendar): the same entries from today for the next 14 days, at most 5.
+- **My Duty Schedule** (main column; employees beside "My approved leave and CTO", approvers above "For my role"): the next 7 days from **RECORDED** schedules only (CLAUDE.md 8A), each day with its shift code and times, "Off duty" or "Not scheduled", and the person's own approved leave, CTO or exchange of duty written out. No recorded schedule: "No duty schedule for this week" (H8). Replaces "My schedule this week" (`_my_week` removed).
+- Queries (made-up data): Home Employee 291 (Stage 2 extras: 280), HR Administrator 247 (236); calendar fragment 11–17.
+- Tests: `homepage/test_stage3a.py`; `activities/tests.py` now looks for "Scheduled Activities" on Home.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.

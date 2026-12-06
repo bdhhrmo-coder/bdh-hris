@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from employees.permissions import can_list_employees, get_acting_employee
 
-from . import kpis
+from . import calendar, kpis
 
 
 def watermark_url():
@@ -71,8 +71,9 @@ def home(request):
     ctx.update(_role_cards(acting, scope))
     ctx["pending_total"] += len(ctx["performance_todo"])
     ctx.update(_summary(acting))
-    from activities.views import this_week  # Phase 3, E5: "This week" box (becomes Scheduled Activities in 3a)
-    ctx["this_week"] = this_week(acting)
+    # Stage 3a: Scheduled Activities (under the calendar, which loads after the page) and the Duty Schedule card.
+    ctx["scheduled"] = calendar.scheduled_activities(acting)
+    ctx["duty_week"] = calendar.my_duty_week(acting)
     ctx["announcements"] = _latest_announcements(acting)
     if scope == "self":
         ctx["my_upcoming"] = kpis.my_upcoming_leave_cto(acting)  # decision H6
@@ -113,6 +114,23 @@ def my_requests_block(request):
     if acting is None:
         raise PermissionDenied("My Requests lists an employee's own requests.")
     return _fragment("homepage/_my_requests.html", {"rows": my_recent_requests(acting, request.user)})
+
+
+@login_required
+def calendar_block(request):
+    """Stage 3a: the month calendar (activities and trips the person may see, plus their own approved leave and
+    CTO). ?month=YYYY-MM moves between months; loaded and swapped by HTMX."""
+    from datetime import datetime
+
+    acting = get_acting_employee(request.user)
+    today = timezone.localdate()
+    try:
+        month = datetime.strptime(request.GET.get("month", ""), "%Y-%m").date()
+        if not 2000 <= month.year <= 2100:
+            raise ValueError
+    except ValueError:
+        month = today
+    return _fragment("homepage/_calendar.html", calendar.month_grid(acting, month.year, month.month, today))
 
 
 def _fragment(template, context):
@@ -177,23 +195,7 @@ def _role_cards(acting, scope):
     from performance.home import todo
 
     ctx["performance_todo"] = todo(acting) if pm_in_use() else []
-    if personal and acting is not None:  # balances now come from _summary (My HR Summary)
-        ctx["my_week"] = _my_week(acting)
     return ctx
-
-
-def _my_week(acting):
-    """The next 7 days from RECORDED duty schedules (planned shifts, not
-    attendance). Empty list = no recorded schedule covers this week."""
-    from datetime import timedelta
-
-    from schedules.models import DutySchedule, ScheduleCell
-
-    today = timezone.localdate()
-    cells = (ScheduleCell.objects.filter(row__employee=acting, date__gte=today, date__lt=today + timedelta(days=7),
-                                         row__schedule__status=DutySchedule.RECORDED)
-             .select_related("shift").order_by("date"))
-    return [(c.date, c.shift.code if c.shift_id else "—") for c in cells]
 
 
 def _names_allowed(scope):

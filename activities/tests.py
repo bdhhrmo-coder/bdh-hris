@@ -327,7 +327,7 @@ class HomeAndSheetTests(Base):
         self.assertContains(self.client.get(reverse("homepage:home")), "Huddle now")
         self.client.force_login(self.pharmer.user)
         page = self.client.get(reverse("homepage:home"))
-        self.assertContains(page, "This week")
+        self.assertContains(page, "Scheduled Activities")  # homepage Stage 3a: the "This week" box, renamed
         self.assertNotContains(page, "Huddle now")
 
     def test_week_sheet_hr_ao_coh_only(self):

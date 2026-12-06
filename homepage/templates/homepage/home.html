@@ -128,8 +128,11 @@
   </section>
   {% endif %}
 
+  {% comment %}Stage 3a: the Duty Schedule card (RECORDED schedules only, decision H8 when none). Employees see it
+     beside their own approved leave and CTO; approvers see it above the "For my role" block.{% endcomment %}
   {% if scope == "self" %}
   <div class="home-pair">
+    {% include "homepage/_duty.html" %}
     <section class="card home-list-card" aria-labelledby="h-mine">
       <div class="home-card-head"><h2 id="h-mine" class="home-card-title">{% icon "calendar-check" %}My approved leave and CTO</h2></div>
       {% if my_upcoming %}
@@ -141,17 +144,11 @@
       </ul>
       {% else %}<p class="home-empty">No approved leave or CTO coming up.</p>{% endif %}
     </section>
-    <section class="card home-list-card" aria-labelledby="h-week">
-      <div class="home-card-head"><h2 id="h-week" class="home-card-title">{% icon "calendar-days" %}My schedule this week</h2>
-        <a href="{% url 'schedules:mine' %}">Open{% icon "chevron-right" %}</a></div>
-      {% if my_week %}
-      <ul class="home-rows compact">
-        {% for day, code in my_week %}<li><span class="row-main">{{ day|date:"D, M j" }}</span><strong>{{ code }}</strong></li>{% endfor %}
-      </ul>
-      {% else %}<p class="home-empty">No duty schedule for this week.</p>{% endif %}
-    </section>
   </div>
   {% else %}
+  {% if request.user.employee %}
+  {% include "homepage/_duty.html" %}
+  {% endif %}
   {# Decision H4: the role figures stay until the role tabs (Stage 3b); loaded after the page shows. #}
   <section class="card home-role" aria-labelledby="h-role" hx-get="{% url 'homepage:role_block' %}" hx-trigger="load" hx-swap="innerHTML">
     <h2 id="h-role" class="home-card-title">For my role</h2>
@@ -164,7 +161,7 @@
   {% endif %}
 </div>
 
-<aside class="home-side" aria-label="My profile and this week">
+<aside class="home-side" aria-label="My profile, calendar and HR services">
   {% if request.user.employee %}{% with e=request.user.employee %}
   <section class="card profile-card">
     {% avatar e "lg" %}
@@ -177,15 +174,22 @@
   </section>
   {% endwith %}{% endif %}
 
-  <section class="card home-list-card" aria-labelledby="h-thisweek">
-    <div class="home-card-head"><h2 id="h-thisweek" class="home-card-title">{% icon "calendar-days" %}This week</h2>
-      <a href="{% url 'activities:calendar' %}?view=week">Calendar{% icon "chevron-right" %}</a></div>
-    {% if this_week %}
+  {% comment %}Stage 3a: the month calendar (loaded after the page shows) and Scheduled Activities, in place of the
+     "This week" box. Same Activities visibility rules; own approved leave and CTO marked on the calendar.{% endcomment %}
+  <section class="card home-cal" aria-labelledby="h-cal" hx-get="{% url 'homepage:calendar_block' %}" hx-trigger="load" hx-swap="innerHTML">
+    <h2 id="h-cal" class="home-card-title">Calendar</h2>
+    <p class="home-empty">Loading...</p>
+  </section>
+
+  <section class="card home-list-card" aria-labelledby="h-sched">
+    <div class="home-card-head"><h2 id="h-sched" class="home-card-title">{% icon "calendar-check" %}Scheduled Activities</h2>
+      <a href="{% url 'activities:calendar' %}?view=week" aria-label="Open this week in the Activity Calendar">Open{% icon "chevron-right" %}</a></div>
+    {% if scheduled %}
     <ul class="home-rows">
-      {% for e in this_week %}<li><a href="{{ e.url }}"><span class="row-main"><strong>{{ e.title }}</strong>
+      {% for e in scheduled %}<li><a href="{{ e.url }}"><span class="row-main"><strong>{{ e.title }}</strong>
         <small>{{ e.start_date|date:"D, M j" }}{% if e.end_date != e.start_date %}–{{ e.end_date|date:"D, M j" }}{% endif %}{% if e.start_time %}, {{ e.start_time|time:"g:i A" }}{% endif %}{% if e.venue %} &middot; {{ e.venue }}{% endif %}{% if e.is_trip %} &middot; Travel{% endif %}</small></span>{% icon "chevron-right" %}</a></li>{% endfor %}
     </ul>
-    {% else %}<p class="home-empty">Nothing scheduled for you this week.</p>{% endif %}
+    {% else %}<p class="home-empty">Nothing scheduled for you in the next two weeks.</p>{% endif %}
   </section>
 
   {% comment %}Stage 2 extra: HR Services ("Quick Links" in Image 3). Every row opens a page inside the HRMS (chevron,
