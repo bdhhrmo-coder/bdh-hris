@@ -101,18 +101,19 @@ class MyRequestsTests(TestCase):
 
 
 class HrServicesTests(TestCase):
-    def test_rows_and_coming_soon_are_not_links(self):
+    def test_rows_link_to_existing_pages(self):
         self.client.force_login(emp("x2svc").user)
         html = self.client.get(reverse("homepage:home")).content.decode()
         start = html.index('id="h-hrservices"')
         card = html[start:html.index("</aside>", start)]
         for name in ("announcements:list", "activities:calendar", "help_support", "employees:my_profile_edit_request"):
             self.assertIn(reverse(name), card)
-        for soon in ("HR Policies and Manuals", "HR Forms and Templates"):
-            start = card.index(soon)
+        # HR Documents (owner plan 2026-12-06): the two former "Coming soon" rows open its two tabs.
+        for row, tab in (("HR Policies and Manuals", "policies"), ("HR Forms and Templates", "forms")):
+            start = card.index(row)
             line = card[card.rindex("<li", 0, start):card.index("</li>", start)]
-            self.assertNotIn("<a ", line)
-            self.assertIn("Coming soon", line)
+            self.assertIn(reverse("hrdocs:library") + f"?tab={tab}", line)
+        self.assertNotIn("Coming soon", card)
 
     def test_no_template_comment_leaks_onto_the_page(self):
         self.client.force_login(emp("x2leak").user)

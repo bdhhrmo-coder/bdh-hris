@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}HR Documents — BDH HRMS{% endblock %}
+{% block content %}
+{% comment %}HR Documents (owner plan 2026-12-06): the current approved version of each HR policy, manual, form and
+template the person may see. Drafts, scheduled, superseded and retired documents never show here.{% endcomment %}
+<div class="split-row spread">
+  <h1 class="menu-title">{% icon "file-text" %}HR Documents</h1>
+  {% if is_hr %}<a class="btn-secondary" href="{% url 'hrdocs:manage' %}">Manage HR Documents</a>{% endif %}
+</div>
+<p class="muted" style="margin-top:-.4rem">The current approved version of every HR policy, manual and form. Need help? <a href="{% url 'help_support' %}">Help &amp; Support</a></p>
+<nav class="tab-row" aria-label="HR Documents">
+  {% for key, label, n in tabs %}<a class="tab{% if tab == key %} is-active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} ({{ n }})</a>{% endfor %}
+</nav>
+<form method="get" class="filter-bar card"><div class="form-row">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label>Search title or code<input type="search" name="q" value="{{ q }}" size="30"></label>
+  <label>Category<select name="category"><option value="">All categories</option>{% for c in categories %}<option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></label>
+  <button type="submit">Filter</button>
+  {% if q or category %}<a href="?tab={{ tab }}">Clear</a>{% endif %}
+</div></form>
+<div class="card"><div class="table-scroll">
+<table>
+  <thead><tr><th>Title</th><th>Code</th><th>Rev.</th><th>Effective</th><th>{% if tab == "forms" %}Type{% else %}Category{% endif %}</th><th><span class="sr-only">Action</span></th></tr></thead>
+  <tbody>
+  {% for r in rows %}{% with doc=r.doc rev=r.rev %}
+  <tr>
+    <td><a href="{% url 'hrdocs:document' doc.pk %}"><strong>{{ doc.title }}</strong></a>
+      {% if r.children %}<br><small class="muted">{{ r.children }} related form{{ r.children|pluralize }}</small>{% endif %}
+      {% if doc.online_page %}<br><small class="muted">Filed and approved in the HRMS</small>{% endif %}</td>
+    <td>{{ doc.code|default:"–" }}</td>
+    <td>{{ rev.revision }}</td>
+    <td>{{ rev.effective_date|date:"M j, Y" }}</td>
+    <td>{% if tab == "forms" %}{{ doc.get_kind_display }}{% else %}{{ doc.category }}{% endif %}</td>
+    <td>{% include "hrdocs/_action.html" %}</td>
+  </tr>{% endwith %}
+  {% empty %}<tr><td colspan="6" class="empty-note">{% if q or category %}Nothing matches. Try another word or category.{% else %}No documents here yet.{% endif %}</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

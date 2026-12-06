@@ -1,10 +1,14 @@
 from django.urls import path
 
 from . import views_manage as m
+from . import views_staff as s
 
 app_name = "hrdocs"
 
 urlpatterns = [
+    path("", s.library, name="library"),
+    path("<int:pk>/", s.document, name="document"),
+    path("<int:pk>/file/", s.current_file, name="file"),
     path("manage/", m.manage_list, name="manage"),
     path("manage/add/", m.document_add, name="add"),
     path("manage/<int:pk>/", m.manage_document, name="manage_document"),

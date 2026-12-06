@@ -28,7 +28,7 @@ class QuickActionTilesTests(TestCase):
         self.client.force_login(e.user)
         labels = [t["label"] for t in self.client.get(reverse("homepage:home")).context["quick_actions"]]
         self.assertEqual(labels, ["File Leave / CTO Request", "Request Exchange of Duty", "Submit HR Request",
-                                  "Update My Profile", "My Duty Schedule"])
+                                  "Update My Profile", "HR Documents"])
 
     def test_tile_with_several_choices_opens_a_list_and_falls_back_to_the_first(self):
         t = tiles(self.client, emp("s2choice"))["Submit HR Request"]

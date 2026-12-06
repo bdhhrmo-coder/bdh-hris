@@ -44,6 +44,7 @@ MENU = [
     ("home", "Home", "house", "Your summary, quick actions and announcements.", [
         ("Home", "homepage:home", "house", "all", "Your summary and the figures for your role.", ""),
         ("Announcements", "announcements:list", "megaphone", "all", "Office Orders, policies and activities.", ""),
+        ("HR Documents", "hrdocs:library", "file-text", "all", "Current HR policies, manuals, forms and templates.", ""),
     ]),
     ("mine", "My Requests", "folder-open", "File and follow your own requests.", [
         ("Leave", "leave:my_applications", "file-text", "all", "File leave and follow your applications.", ""),
@@ -310,7 +311,8 @@ def _quick_actions(flags):
               ("Out-on-Pass", "outonpass:mine", "oop_mine")]),
         tile("Update My Profile", "user-pen", "orange", [("My Profile", "employees:my_profile_edit_request",
                                                           "has_employee")]),
-        # Until HR documents exist (prompt item 2e), My Duty Schedule takes Image 3's "Access HR Documents" place.
-        tile("My Duty Schedule", "calendar-days", "teal", [("My Duty Schedule", "schedules:mine", "has_employee")]),
+        # D6 = A (owner, 2026-12-06): HR Documents takes Image 3's "Access HR Documents" place; My Duty Schedule
+        # stays on the sidebar and on the Home Duty Schedule card (Stage 3a).
+        tile("HR Documents", "file-text", "teal", [("HR Documents", "hrdocs:library", "has_employee")]),
     ]
     return [t for t in tiles if t]

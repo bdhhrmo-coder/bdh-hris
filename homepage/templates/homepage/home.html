@@ -193,7 +193,7 @@
   </section>
 
   {% comment %}Stage 2 extra: HR Services ("Quick Links" in Image 3). Every row opens a page inside the HRMS (chevron,
-     not an "opens elsewhere" icon). Pages that do not exist yet say "Coming soon" and are not links.{% endcomment %}
+     not an "opens elsewhere" icon). HR Policies and Manuals / HR Forms and Templates open the two tabs of HR Documents (owner plan 2026-12-06).{% endcomment %}
   <section class="card home-list-card" aria-labelledby="h-hrservices">
     <h2 id="h-hrservices" class="home-card-title">{% icon "briefcase" %}HR Services</h2>
     <ul class="home-rows">
@@ -201,8 +201,8 @@
       <li><a href="{% url 'announcements:list' %}"><span class="row-main">Hospital Issuances <small>Office Orders, policies and activities</small></span>{% icon "chevron-right" %}</a></li>
       <li><a href="{% url 'activities:calendar' %}"><span class="row-main">Training and Activities Calendar</span>{% icon "chevron-right" %}</a></li>
       <li><a href="{% url 'help_support' %}"><span class="row-main">Contact HR Unit <small>Help &amp; Support</small></span>{% icon "chevron-right" %}</a></li>
-      <li class="is-soon" aria-disabled="true"><span class="row-main">HR Policies and Manuals</span><span class="soon">Coming soon</span></li>
-      <li class="is-soon" aria-disabled="true"><span class="row-main">HR Forms and Templates</span><span class="soon">Coming soon</span></li>
+      <li><a href="{% url 'hrdocs:library' %}?tab=policies"><span class="row-main">HR Policies and Manuals</span>{% icon "chevron-right" %}</a></li>
+      <li><a href="{% url 'hrdocs:library' %}?tab=forms"><span class="row-main">HR Forms and Templates</span>{% icon "chevron-right" %}</a></li>
     </ul>
   </section>
 </aside>
