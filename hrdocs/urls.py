@@ -10,6 +10,7 @@ urlpatterns = [
     path("<int:pk>/", s.document, name="document"),
     path("<int:pk>/file/", s.current_file, name="file"),
     path("manage/", m.manage_list, name="manage"),
+    path("manage/master-list.xlsx", m.master_list, name="master_list"),
     path("manage/add/", m.document_add, name="add"),
     path("manage/<int:pk>/", m.manage_document, name="manage_document"),
     path("manage/<int:pk>/edit/", m.document_edit, name="edit"),

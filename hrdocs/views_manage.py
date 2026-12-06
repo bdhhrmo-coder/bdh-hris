@@ -144,7 +144,17 @@ def manage_document(request, pk):
     rev_rows = [{"rev": r, "state": rules.revision_state(r, current, today),
                  "replaced_on": rules.replaced_on(r, revs, today), "problems": services.publish_problems(r)}
                 for r in sorted(revs, key=lambda r: (r.effective_date or today, r.uploaded_at), reverse=True)]
+    announce = None
+    if current and rules.is_hr_admin(acting):
+        from urllib.parse import urlencode as _enc
+
+        announce = reverse("announcements:create") + "?" + _enc({
+            "announcement_type": "POLICY", "title": doc.title,
+            "reference_no": current.approval_reference,
+            "summary": f"{doc.get_kind_display()} {doc.code} revision {current.revision}, effective "
+                       f"{current.effective_date:%B %d, %Y}. See HR Documents in the HRMS for the current copy."})
     return render(request, "hrdocs/manage_document.html", {
+        "announce": announce,
         "doc": doc, "state": rules.document_state(doc, today, revs), "rev_rows": rev_rows, "current": current,
         "children": doc.children.order_by("title"), "is_admin": rules.is_hr_admin(acting),
         "history": doc.actions.select_related("acted_by__employee", "revision")[:200],
@@ -281,3 +291,18 @@ def revision_file_hr(request, rev_pk):
     """HR opens any revision (drafts, superseded, withdrawn). Downloads are not logged."""
     _hr(request)
     return file_response(get_object_or_404(Rev.objects.select_related("document"), pk=rev_pk))
+
+
+@login_required
+def master_list(request):
+    """The master list (Excel) for HR and internal audit. Exporting is not logged."""
+    from django.http import HttpResponse
+
+    from .masterlist import build
+
+    _hr(request)
+    today = timezone.localdate()
+    resp = HttpResponse(build(today),
+                        content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    resp["Content-Disposition"] = f'attachment; filename="BDH-HRMS_HR_Documents_Master_List_{today:%Y-%m-%d}.xlsx"'
+    return resp

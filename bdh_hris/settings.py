@@ -376,7 +376,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # HR Documents (owner plan and decisions D1-D10, 2026-12-06; docs/plan-2026-12-06-hr-documents.md).
 # Files are kept in MEDIA_ROOT/hr_documents/ and served only through permission checks.
 HR_DOCUMENT_MAX_MB = int(os.environ.get("BDH_HRIS_HR_DOCUMENT_MAX_MB", "25"))
-HR_DOCUMENT_MAX_UNPACKED_MB = 100  # a DOCX/XLSX that opens to more than this is refused (zip bomb guard)
+HR_DOCUMENT_MAX_UNPACKED_MB = 100
+# Retention (owner, from the Records Officer, 2026-12-06): superseded and retired versions are kept at least 3 years
+# after they were replaced or retired. Display only (master list, document page); the HRMS never deletes them.
+HR_DOCUMENT_RETENTION_YEARS = 3  # a DOCX/XLSX that opens to more than this is refused (zip bomb guard)
 # D10 = A: a short fixed list; a change is a one-line edit here (proposed list, to be confirmed by the owner).
 HR_DOCUMENT_CATEGORIES = [
     "Leave and Attendance", "Recruitment and Selection", "Learning and Development", "Performance",

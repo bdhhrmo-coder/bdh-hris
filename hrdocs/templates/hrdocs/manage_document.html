@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui hrdocs_tags %}
 {% block title %}{{ doc.title }} — Manage HR Documents — BDH HRMS{% endblock %}
 {% block content %}
 <p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a></p>
@@ -8,6 +8,7 @@
   <div>
     <a class="btn-secondary" href="{% url 'hrdocs:edit' doc.pk %}">Edit details</a>
     {% if not doc.retired_on %}<a class="btn" href="{% url 'hrdocs:revision_add' doc.pk %}">Upload a new revision</a>{% endif %}
+    {% if announce %}<a class="btn-secondary" href="{{ announce }}">Write an announcement</a>{% endif %}
   </div>
 </div>
 <div class="card">
@@ -32,7 +33,7 @@
     {% for r in rev_rows %}{% with v=r.rev %}
     <tr>
       <td><strong>{{ v.revision }}</strong>{% if v.change_note %}<br><small class="muted">{{ v.change_note }}</small>{% endif %}</td>
-      <td><span class="badge {% if r.state == 'Current' %}badge-approved{% elif r.state == 'Scheduled' or r.state == 'Draft' %}badge-pending{% elif r.state == 'Withdrawn' %}badge-not-approved{% endif %}">{{ r.state }}</span>{% if r.replaced_on %}<br><small class="muted">replaced {{ r.replaced_on|date:"M j, Y" }}</small>{% endif %}</td>
+      <td><span class="badge {% if r.state == 'Current' %}badge-approved{% elif r.state == 'Scheduled' or r.state == 'Draft' %}badge-pending{% elif r.state == 'Withdrawn' %}badge-not-approved{% endif %}">{{ r.state }}</span>{% if r.replaced_on %}<br><small class="muted">replaced {{ r.replaced_on|date:"M j, Y" }}; keep until {{ r.replaced_on|keep_until|date:"M j, Y" }}</small>{% endif %}</td>
       <td>{{ v.effective_date|date:"M j, Y"|default:"–" }}</td>
       <td>{{ v.approved_by|default:"–" }}<br><small class="muted">{{ v.approval_reference|default:"" }}</small></td>
       <td>{% if v.file %}<a href="{% url 'hrdocs:hr_file' v.pk %}"{% if v.file_type == "PDF" %} target="_blank" rel="noopener"{% endif %}>{{ v.file_type }}</a> <small class="muted">{{ v.file_size|filesizeformat }}</small>{% else %}<span class="muted">none</span>{% endif %}</td>

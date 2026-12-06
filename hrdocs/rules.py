@@ -99,3 +99,17 @@ def staff_may_see(doc, acting, today=None, revisions=None):
     if doc.retired_on or not may_view_level(acting, doc.visibility):
         return False
     return current_revision(doc, today, revisions) is not None
+
+
+def keep_until(replaced):
+    """Superseded and retired versions are kept at least this long (owner, from the Records Officer, 2026-12-06:
+    3 years, read as from the date a version was replaced or retired). Shown only; nothing is ever deleted."""
+    from django.conf import settings
+
+    if not replaced:
+        return None
+    years = getattr(settings, "HR_DOCUMENT_RETENTION_YEARS", 3)
+    try:
+        return replaced.replace(year=replaced.year + years)
+    except ValueError:            # Feb 29
+        return replaced.replace(year=replaced.year + years, day=28)
