@@ -46,8 +46,7 @@ STAFF_FORMS = """
 <tr><td><strong>Sample Leave Monitoring Template</strong></td><td>MOCK-HR-01T01</td><td>0</td><td>Dec 1, 2026</td><td>Template</td><td><a class="btn-secondary btn-sm" href="#">Download (XLSX)</a></td></tr>
 <tr><td><strong>Sample Certificate of Leave Credits Request</strong></td><td>MOCK-HR-01F09</td><td>2</td><td>Aug 15, 2026</td><td>Form</td><td><a class="btn-secondary btn-sm" href="#">Open PDF</a></td></tr>
 </tbody></table></div>
-<details style="margin-top:.75rem"><summary><strong>Retired forms (1)</strong> <span class="muted">no longer used</span></summary>
-<p class="muted" style="margin:.4rem 0 0">Sample Nomination Form F03 (MOCK-HR-05F03) &mdash; <span class="badge badge-not-approved">Retired</span> Replaced by the Performance module (nominations are filed there). No download.</p></details></div>
+</div>
 """
 
 POLICY_PAGE = """

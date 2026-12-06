@@ -1,6 +1,8 @@
 # BDH HRMS: HR Documents (Policies and Manuals, Forms and Templates). Plan only, no code
 
-Dec 6, 2026. Branch `plan-hr-documents` (docs only, from `fix-r2` at commit `32a0ef2`). The homepage files mentioned below were read on the homepage branches (`p1-home-shell` to `p1-home-landing`, latest `2078832`), because the Home "HR Services" card exists only there. **No application code, migrations or packages until you approve and give a separate "build" go-ahead.**
+Dec 6, 2026. Branch `plan-hr-documents` (docs only, from `fix-r2` at commit `32a0ef2`). The homepage files mentioned below were read on the homepage branches (`p1-home-shell` to `p1-home-landing`, latest `2078832`), because the Home "HR Services" card exists only there. **No application code, migrations or packages until you give a separate "build" go-ahead.**
+
+**Status: plan and decisions D1-D10 approved by the owner, Dec 6, 2026 (D1 A, D2 A, D3 A, D4 A, D5 A, D6 A, D7 Option 2, D8 A, D9 B, D10 A). Retention of superseded versions: 3 years (owner, from the Records Officer, Dec 6). Build waits for the separate go-ahead.**
 
 Mock-ups (made-up titles and codes, 1366x768, light and dark) are in `docs/plan-hr-documents/`. They were drawn on top of a running test copy, so the top bar and sidebar are the real ones.
 
@@ -14,7 +16,7 @@ Mock-ups (made-up titles and codes, 1366x768, light and dark) are in `docs/plan-
 - **Online forms are not duplicated.** A form the HRMS already handles shows "File in the HRMS" and links to that page, with no paper copy.
 - **Effort:** about **23-32 hours** of building, plus about **6-12 hours of HR time** to load the first 100-145 documents.
 - **Recommended timing:** **Mar 15 - Apr 2**, in the homepage Stage 3 slot. Stage 3a is already built, so that slot has room. Vehicles moves about 1-2 weeks later.
-- **Decisions:** ten, in one batch, in section 11.
+- **Decisions:** all ten settled (section 11). **Intake sheet:** `docs/plan-hr-documents/HR_Documents_Intake_Sheet.xlsx`.
 
 ---
 
@@ -75,6 +77,7 @@ So a document is identified by **code + revision + kind** together. The test dat
 | Master list export (Excel) | **ADD** | About 2 hours of work. It doubles as the ISO-style "master list of documents" for internal audit. |
 | "Due for review" date | **DEFER** | No review cycle exists in BDH policy (none found), and inventing one would put dates nobody keeps on every row. The master list can be sorted by effective date. Add it once BDH sets a review rule. |
 | "Applies to: All / Regular / COSP" | **DROP** | Information only and not access control. The title already says it ("COSP Leave Application"), and it is one more field to keep up to date. |
+| Retired documents | **HR only (D9 = B)** | Staff no longer see a retired document at all; HR sees it with its reason on Manage HR Documents and the master list. Nothing is deleted. |
 | Kind "Procedure" | **DROP** | BDH procedures sit inside the manuals. Four kinds are enough: Policy, Manual, Form, Template. Adding a fifth later is a one-line change. |
 | Read-and-acknowledge, e-signature, approval workflow, comments, version comparison, download counters, email | **NOT IN VERSION 1** | No real need shown. Approval happens outside the system, and download counts would be monitoring of staff with no use. |
 | Online viewer or conversion | **NOT IN VERSION 1** | Files are served exactly as HR supplied them. PDFs open in the browser. |
@@ -92,11 +95,11 @@ So a document is identified by **code + revision + kind** together. The test dat
 | kind | Policy, Manual, Form or Template. Decides the tab (Policy and Manual on tab 1; Form and Template on tab 2) and the file types allowed | Keep |
 | code | Base code as printed (for example `BDH-ADM-HR-01F07`). Optional (the Travel Order has none). **Not unique** | Keep |
 | category | Filter on the staff page. A short list kept in settings (decision D10) | Keep |
-| owner_section | Who keeps it up to date. Shown as "Kept by HR" and used to sort the master list | Keep |
+| owner | Who keeps it up to date, picked from a short fixed list: the sections (HR shown as "HR") plus "Administrative Office (AO)" and "Office of the Chief of Hospital", because many forms (the AO-coded ones) belong to an office that is not a section. Stored as a choice, not a link to the Section table. Shown as "Kept by" and used to sort the master list | Keep |
 | parent | The policy a form belongs to, so the policy page can list its related forms | Keep |
 | visibility | All staff / Supervisors and management / HR and management (section 4). **No default:** HR must choose | Keep |
 | online_page | For forms the HRMS already handles: which HRMS page ("File in the HRMS"), picked from a fixed list. When set, no file is offered to staff | Keep |
-| retired_on, retired_reason | Retired documents show as "Retired" with the reason. Nothing is silently removed | Keep |
+| retired_on, retired_reason | Retired documents disappear from the staff page (D9 = B) and stay on HR's list and the master list with the reason. Nothing is deleted | Keep |
 | created_by, created_at | Who added it | Keep |
 | applies_to, review_due, approval workflow fields | — | Dropped or deferred (section 2) |
 
@@ -141,7 +144,7 @@ The absent approver of an OIC keeps view-only access, as everywhere in the HRMS 
 | Action | Employee | Supervisor | HR Processor | HR Administrator | AO / COH | System Administrator |
 |---|---|---|---|---|---|---|
 | View current documents (by level) | All staff | + Supervisors level | All | All | All | All staff |
-| View drafts, scheduled, superseded, history | — | — | Yes | Yes | — | — |
+| View drafts, scheduled, superseded, retired, history | — | — | Yes | Yes | — | — |
 | Add a document; upload a revision as a **draft**; edit details | — | — | Yes | Yes | — | — |
 | **Publish** a revision; **retire**; **change visibility** | — | — | — (decision D2) | Yes | — | — |
 | Export the master list | — | — | Yes | Yes | — | — |
@@ -161,7 +164,7 @@ The absent approver of an OIC keeps view-only access, as everywhere in the HRMS 
 | File | Screen |
 |---|---|
 | `staff-policies-light.png` / `-dark.png` | **HR Documents**, Policies and Manuals tab (staff) |
-| `staff-forms-light.png` / `-dark.png` | Forms and Templates tab: "File in the HRMS", "Download (DOCX)", "Open PDF", and retired forms folded at the bottom with their reason and no download |
+| `staff-forms-light.png` / `-dark.png` | Forms and Templates tab: "File in the HRMS", "Download (DOCX)", "Open PDF" (retired forms are not shown to staff, D9 = B) |
 | `policy-page-light.png` / `-dark.png` | A policy page with its details, Open PDF, **related forms**, and "Earlier revisions (HR only)" |
 | `hr-list-light.png` / `-dark.png` | **Manage HR Documents** (HR): every document with status Draft / Scheduled / Current / Retired and its visibility |
 | `hr-upload-light.png` / `-dark.png` | Upload a new revision: revision, effective date, approval reference, approved by, file, what changed; Save as draft or Save and publish |
@@ -222,7 +225,7 @@ These counts come from the menu definition and its flags, with Performance count
 - **Backup and restore:**
   - The files and the database must be restored **from the same night**. Otherwise a revision may point to a file that isn't there.
   - A read-only command, `check_hr_documents`, lists any revision whose file is missing or whose fingerprint does not match. ICTU runs it after every restore test.
-- **Retention:** the HRMS keeps every revision indefinitely. How long superseded policies must legally be kept is **to be confirmed** with the Records Officer; I don't know BDH's records disposition schedule.
+- **Retention (owner, Dec 6, from the Records Officer): superseded versions are kept 3 years.** I read this as *at least 3 years after the date a version was replaced*; tell me if it is counted another way. Version 1 never deletes anything by itself: superseded files stay, and the master list shows the date each version was replaced, so HR can see which ones are past 3 years. Any disposal after that follows the hospital's records procedure, by a person, and is not built here. Retired documents follow the same rule from their retirement date.
 
 **Questions for ICTU:**
 1. Does the nightly backup include `secure_media/` (all sub-folders), and is it taken the same night as the database dump?
@@ -242,7 +245,7 @@ These counts come from the menu definition and its flags, with Performance count
 
 **Recommended: one by one.** The real work is typing the facts per document, and the spreadsheet needs that typing too. The bulk tool saves little and adds a live-server step.
 
-**Intake sheet** (one row per document; HR fills it in before loading):
+**Intake sheet:** `docs/plan-hr-documents/HR_Documents_Intake_Sheet.xlsx` (Excel; three tabs: How to fill in, Intake, Lists). Yellow cells to fill in, dropdowns for Kind, Owner, Category, Visible to, Filed in the HRMS? and Format, a made-up example on row 5, room for 200 documents, and an automatic **Check** column that says OK only when the required columns are filled in, a file name and format are given for uploaded files, policies and manuals are PDF, and the same code + revision + kind does not appear twice. The headings and Check column are locked (no password); sorting and filtering still work. The columns are:
 
 | Column | Example (made-up) |
 |---|---|
@@ -254,7 +257,7 @@ These counts come from the menu definition and its flags, with Performance count
 | Effective date | 2026-12-01 |
 | Approved by (position) | Chief of Hospital |
 | Approval reference | Office Order No. MOCK-0002, s. 2026 |
-| Owner section | HR |
+| Owner (kept by) | HR |
 | Category | Leave and Attendance |
 | Visible to | All staff / Supervisors and management / HR and management |
 | Belongs to (parent policy code and title) | MOCK-HR-01 Sample Leave Administration Policy |
@@ -307,7 +310,7 @@ These counts come from the menu definition and its flags, with Performance count
 
 **Access**
 - Access by role and level: each role opens what its level allows, and gets 404 otherwise, on both pages and downloads.
-- Staff can never open drafts, scheduled, superseded, withdrawn or above-level documents, by page or by direct file link.
+- Staff can never open drafts, scheduled, superseded, withdrawn, **retired** or above-level documents, by page or by direct file link; retired documents are not listed for staff (D9 = B) but stay on HR's list with the reason.
 - A download needs a login (anonymous users are sent to the login page); there is no public file address.
 - An OIC in force sees the Supervisors level, and the absent approver keeps view-only access.
 
@@ -343,7 +346,7 @@ These counts come from the menu definition and its flags, with Performance count
 | Risk | What could happen | How the plan handles it | What it can't do |
 |---|---|---|---|
 | **Stale documents** | The library shows a policy BDH has since changed | Each document has an owner section; the master list shows effective dates, and HR can sort by oldest | Nobody is reminded automatically ("due for review" deferred); HR reviews the master list, for example yearly |
-| **Two versions in circulation** | Old paper copies, Google Drive folders or Facebook posts keep the old version alive | Staff see one current version; Office Orders stay in Announcements and link, never copy; retired forms say why | **Old copies outside the HRMS are BDH's to withdraw.** A short memo after loading ("the HRMS is the official source") does more than any code |
+| **Two versions in circulation** | Old paper copies, Google Drive folders or Facebook posts keep the old version alive | Staff see one current version; Office Orders stay in Announcements and link, never copy; retired forms disappear from the staff page (HR keeps the reason) | **Old copies outside the HRMS are BDH's to withdraw.** A short memo after loading ("the HRMS is the official source") does more than any code |
 | **Wrong visibility** | A blank administrative case form opened to all staff | HR must pick a level (no default); only an HR Administrator publishes or changes it; every change is logged; the master list shows each level | A person can still choose the wrong level; the log only makes it traceable |
 | **Wrong approval reference** | A typo makes a document look approved by the wrong order | Required, typed from the signed paper, shown on the document page and the master list | The system can't verify it against the paper |
 | **File and database restored from different nights** | A row points to a missing file | Same-night backups, plus `check_hr_documents` after a restore | Depends on ICTU's backup setup |
@@ -351,7 +354,13 @@ These counts come from the menu definition and its flags, with Performance count
 
 ---
 
-## 11. Decisions (one batch)
+## 11. Decisions (all settled by the owner, Dec 6, 2026)
+
+| D1 | D2 | D3 | D4 | D5 | D6 | D7 | D8 | D9 | D10 |
+|---|---|---|---|---|---|---|---|---|---|
+| A | A | A | A | A | A | Option 2 | A | **B** | A |
+
+Only D9 differs from my recommendation: retired documents are seen by HR only. The options as they were put:
 
 **D1. When does a revision with a future effective date appear?**
 - OPTION A: It appears to staff on its effective date. Until then, the current version stays current and HR sees it as "Scheduled".
@@ -410,9 +419,9 @@ These counts come from the menu definition and its flags, with Performance count
 
 **You (owner)**
 1. Answer D1-D10.
-2. Ask HR to fill in the intake sheet, starting with the 20-30 most-used items. Final files only; approval references from the signed papers.
-3. Confirm the category list (D10).
-4. Ask the Records Officer how long superseded policies must be kept (the HRMS keeps everything meanwhile).
+2. Give HR the intake sheet (`docs/plan-hr-documents/HR_Documents_Intake_Sheet.xlsx`) and ask them to fill it in, starting with the 20-30 most-used items. Final files only; approval references from the signed papers.
+3. Confirm the category list (D10); it is on the sheet's "Lists" tab.
+4. ~~Ask the Records Officer about retention~~ Done: 3 years (Dec 6). Confirm only that it is counted from the date a version was replaced.
 5. After loading, consider a short memo naming the HRMS as the official source and withdrawing old copies.
 6. Give the separate "build" go-ahead when ready.
 
@@ -424,4 +433,4 @@ These counts come from the menu definition and its flags, with Performance count
 
 ---
 
-Do you approve the plan? Reply with your choice.
+**Approved by the owner, Dec 6, 2026. Build starts only on a separate written go-ahead.**
