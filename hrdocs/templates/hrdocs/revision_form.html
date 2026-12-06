@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Upload a new revision — BDH HRMS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a> &rsaquo; <a href="{% url 'hrdocs:manage_document' doc.pk %}">{{ doc.title }}</a></p>
+<h1>Upload a new revision</h1>
+<div class="card form-card">
+  <p class="muted" style="margin-top:0">{% if current %}Current: revision {{ current.revision }}, effective {{ current.effective_date|date:"M j, Y" }}. It stays in use until the new one takes effect, and it is kept, never deleted.{% else %}No revision is current yet.{% endif %}</p>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% include "hrdocs/_fields.html" with form=form %}
+    <div class="field-block">
+      <button type="submit" name="action" value="draft">Save as draft</button>
+      {% if is_admin %}<button type="submit" name="action" value="publish" class="btn-secondary">Save and publish</button>
+      {% else %}<p class="field-help">An HR Administrator publishes it.</p>{% endif %}
+    </div>
+  </form>
+</div>
+{% endblock %}

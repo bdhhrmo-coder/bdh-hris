@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ doc.title }} — Manage HR Documents — BDH HRMS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a></p>
+<div class="split-row spread">
+  <h1>{{ doc.title }}</h1>
+  <div>
+    <a class="btn-secondary" href="{% url 'hrdocs:edit' doc.pk %}">Edit details</a>
+    {% if not doc.retired_on %}<a class="btn" href="{% url 'hrdocs:revision_add' doc.pk %}">Upload a new revision</a>{% endif %}
+  </div>
+</div>
+<div class="card">
+  <dl class="detail-grid" style="display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1.2rem;margin:0">
+    <dt>Status</dt><dd><span class="badge {% if state == 'Current' %}badge-approved{% elif state == 'Retired' %}badge-not-approved{% elif state == 'Scheduled' %}badge-pending{% endif %}">{{ state }}</span>{% if doc.retired_on %} since {{ doc.retired_on|date:"M j, Y" }}: {{ doc.retired_reason }} <small class="muted">(staff don't see it)</small>{% endif %}</dd>
+    <dt>Kind</dt><dd>{{ doc.get_kind_display }}</dd>
+    <dt>Code</dt><dd>{{ doc.code|default:"(none printed)" }}</dd>
+    <dt>Category</dt><dd>{{ doc.category }}</dd>
+    <dt>Kept by</dt><dd>{{ doc.owner }}</dd>
+    <dt>Visible to</dt><dd>{{ doc.get_visibility_display }}</dd>
+    {% if doc.parent %}<dt>Belongs to</dt><dd><a href="{% url 'hrdocs:manage_document' doc.parent.pk %}">{{ doc.parent }}</a></dd>{% endif %}
+    {% if doc.online_page %}<dt>Filed in the HRMS</dt><dd>{{ doc.online_label }} (staff are sent there; no file is offered)</dd>{% endif %}
+  </dl>
+  {% if children %}<p style="margin:1rem 0 0"><strong>Related forms:</strong> {% for c in children %}<a href="{% url 'hrdocs:manage_document' c.pk %}">{{ c }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+</div>
+
+<div class="card">
+  <h2>Revisions</h2>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Rev.</th><th>Status</th><th>Effective</th><th>Approved by / reference</th><th>File</th><th>Uploaded</th><th>Published</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rev_rows %}{% with v=r.rev %}
+    <tr>
+      <td><strong>{{ v.revision }}</strong>{% if v.change_note %}<br><small class="muted">{{ v.change_note }}</small>{% endif %}</td>
+      <td><span class="badge {% if r.state == 'Current' %}badge-approved{% elif r.state == 'Scheduled' or r.state == 'Draft' %}badge-pending{% elif r.state == 'Withdrawn' %}badge-not-approved{% endif %}">{{ r.state }}</span>{% if r.replaced_on %}<br><small class="muted">replaced {{ r.replaced_on|date:"M j, Y" }}</small>{% endif %}</td>
+      <td>{{ v.effective_date|date:"M j, Y"|default:"–" }}</td>
+      <td>{{ v.approved_by|default:"–" }}<br><small class="muted">{{ v.approval_reference|default:"" }}</small></td>
+      <td>{% if v.file %}<a href="{% url 'hrdocs:hr_file' v.pk %}"{% if v.file_type == "PDF" %} target="_blank" rel="noopener"{% endif %}>{{ v.file_type }}</a> <small class="muted">{{ v.file_size|filesizeformat }}</small>{% else %}<span class="muted">none</span>{% endif %}</td>
+      <td>{{ v.uploaded_at|date:"M j, Y" }}<br><small class="muted">{{ v.uploaded_by|short_name }}</small></td>
+      <td>{% if v.published_at %}{{ v.published_at|date:"M j, Y" }}<br><small class="muted">{{ v.published_by|short_name }}</small>{% else %}–{% endif %}</td>
+      <td>{% if r.state == "Draft" %}
+        {% if is_admin %}{% if r.problems %}<small class="muted">To publish: {{ r.problems|join:" " }}</small>{% else %}
+        <form method="post" action="{% url 'hrdocs:publish' v.pk %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn-sm">Publish</button></form>{% endif %}{% endif %}
+        <form method="post" action="{% url 'hrdocs:withdraw' v.pk %}" style="display:inline">{% csrf_token %}<button type="submit" class="btn-sm btn-secondary">Withdraw draft</button></form>
+      {% endif %}</td>
+    </tr>{% endwith %}
+    {% empty %}<tr><td colspan="8" class="empty-note">No revision yet.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  <p class="muted" style="margin:.6rem 0 0">Staff see only the current revision. A revision published with a future effective date stays "Scheduled" and replaces the current one on that date. Superseded and withdrawn revisions are kept for HR.</p>
+</div>
+
+{% if is_admin %}
+<div class="card">
+  {% if doc.retired_on %}
+  <h2>Restore</h2>
+  <form method="post" action="{% url 'hrdocs:restore' doc.pk %}">{% csrf_token %}
+    <label class="field-title" for="restore-reason">Reason *</label><textarea id="restore-reason" name="reason" rows="2" required></textarea>
+    <p><button type="submit">Restore</button></p></form>
+  {% else %}
+  <h2>Retire</h2>
+  <p class="muted">Staff will no longer see this document. HR keeps it, with the reason. Nothing is deleted.</p>
+  <form method="post" action="{% url 'hrdocs:retire' doc.pk %}">{% csrf_token %}
+    <label class="field-title" for="retire-reason">Reason *</label><textarea id="retire-reason" name="reason" rows="2" required placeholder="e.g. Replaced by ..."></textarea>
+    <p><button type="submit" class="btn-secondary">Retire</button></p></form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>History</h2>
+  <ul class="hrdoc-history">
+    {% for a in history %}<li><small class="muted">{{ a.acted_at|date:"M j, Y g:i A" }}</small> · {{ a.get_action_display }}{% if a.acted_by %} by {{ a.acted_by|short_name }}{% endif %}{% if a.note %}: {{ a.note }}{% endif %}</li>
+    {% empty %}<li class="muted">Nothing yet.</li>{% endfor %}
+  </ul>
+</div>
+{% endblock %}

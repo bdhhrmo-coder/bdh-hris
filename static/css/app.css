@@ -1677,3 +1677,8 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .duty-rows .row-main small.today-tag { display: inline; font-weight: 700; color: var(--navy-700); }
 .duty-rows li.duty-off .duty-shift strong { color: var(--gray-600); }
 .card-caption { margin: -0.4rem 0 0.5rem; font-size: 0.8rem; color: var(--gray-600); }
+
+/* --- HR Documents (owner plan 2026-12-06) --------------------------------------------------------------- */
+.hrdoc-history { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
+.hrdoc-history li { padding: 0.3rem 0; border-top: 1px solid var(--gray-200); }
+.hrdoc-history li:first-child { border-top: 0; }

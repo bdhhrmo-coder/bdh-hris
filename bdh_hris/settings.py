@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     "outonpass",
     "performance",
     "activities",
+    "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
 # CLAUDE.md §13: RA 10173 personnel-record retention period, in years, for a
@@ -370,3 +371,21 @@ LOGOUT_REDIRECT_URL = "login"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# HR Documents (owner plan and decisions D1-D10, 2026-12-06; docs/plan-2026-12-06-hr-documents.md).
+# Files are kept in MEDIA_ROOT/hr_documents/ and served only through permission checks.
+HR_DOCUMENT_MAX_MB = int(os.environ.get("BDH_HRIS_HR_DOCUMENT_MAX_MB", "25"))
+HR_DOCUMENT_MAX_UNPACKED_MB = 100  # a DOCX/XLSX that opens to more than this is refused (zip bomb guard)
+# D10 = A: a short fixed list; a change is a one-line edit here (proposed list, to be confirmed by the owner).
+HR_DOCUMENT_CATEGORIES = [
+    "Leave and Attendance", "Recruitment and Selection", "Learning and Development", "Performance",
+    "Rewards and Recognition", "Discipline", "Employee Welfare", "General",
+]
+# Who keeps a document up to date: the sections (HR shown as "HR") plus two offices that are not sections.
+HR_DOCUMENT_OWNERS = [
+    "HR", "Administrative Office (AO)", "Office of the Chief of Hospital", "Medical Services Section",
+    "Nursing Service Section", "Radiology Section", "Laboratory Section", "Pharmacy Section",
+    "Health Information Management Section", "Medical Social Service Section", "Accounting and Finance Section",
+    "General Services Section", "Procurement, Property and Supply Section", "Dietary Section",
+]

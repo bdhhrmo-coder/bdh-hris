@@ -160,6 +160,22 @@ def _rows_from_announcement_actions():
     return rows
 
 
+def _rows_from_hr_documents():
+    """HR Documents (owner plan 2026-12-06): add, edit, upload, publish, withdraw, retire, restore and visibility
+    changes. Standing documents and blank forms, not about one employee, so no employee filter. Reading and
+    downloading are never logged."""
+    from hrdocs.models import HRDocumentAction
+
+    rows = []
+    for row in HRDocumentAction.objects.select_related("document", "acted_by"):
+        rows.append({
+            "timestamp": row.acted_at, "module": "HR Documents", "action": row.get_action_display(),
+            "detail": f"{row.document}" + (f" — {row.note}" if row.note else ""),
+            "actor": row.acted_by, "employee_ids": set(), "employee_display": "—",
+        })
+    return rows
+
+
 def _rows_from_activities():
     """Phase 3: Activity Scheduler (encode, edit, move, cancel) and venue list
     changes. Calendar entries, not about one employee, so no employee filter."""
@@ -404,6 +420,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_document_events(UploadedDocumentEvent.objects.all())
     rows += _rows_from_announcement_actions()
     rows += _rows_from_activities()
+    rows += _rows_from_hr_documents()
     rows += _rows_from_schedule_events()
     rows += _rows_from_exchange_settings()
     rows += _rows_from_holidays_and_history()
@@ -441,6 +458,7 @@ MODULE_CHOICES = [
     "Documents",
     "Announcements",
     "Activities",
+    "HR Documents",
     "Duty Schedule",
     "CTO Carry-over",
     "OIC Designation",

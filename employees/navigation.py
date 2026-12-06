@@ -128,6 +128,8 @@ MENU = [
          "Record an OIC from a signed designation.", "Settings"),
         ("Manage Announcements", "announcements:manage", "megaphone", "can_manage_announcements",
          "Draft, publish and archive announcements.", "Settings"),
+        ("Manage HR Documents", "hrdocs:manage", "file-text", "is_hr",
+         "Policies, manuals, forms and templates: drafts, revisions, publishing.", "Settings"),
         ("Out-on-Pass Setup", "outonpass:setup", "door-open", "is_hr_admin", "Contract periods and opening hours.", "Settings"),
         ("Shift Codes", "schedules:shift_codes", "list", "can_manage_announcements", "Codes used on duty schedules.", "Settings"),
         ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr",
