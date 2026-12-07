@@ -6,6 +6,7 @@
 - Phase 1 is **Job Order only**. Email is out of Phase 1 and stays a later item for the whole HRMS (owner, Dec 7, Option A). Nothing for email is built now.
 - A working day is **Monday to Friday minus the holiday table** (owner, Dec 7, Option A), matching the IRR's definition: "a day where officers and employees are required to render work".
 - The starting lists (service types, target days, priority targets) come from the **Sheets Admin Tracker**, which is in use today (owner, Dec 7). Where the Nov 29 HRMS decisions are newer, they win (section 2).
+- Clock and scope decisions (owner, Dec 7): **5 = A** (completion target = the shorter of priority and service type), **6 = A** (a simple preventive maintenance schedule is built, section 6A), **7 = A** (the ARTA clock starts at the office head's endorsement).
 - Form decisions (owner, Dec 7): **1 = A** (Rev 2 adds "Noted by (Office Head)" and "Received/Assigned by"), **2 = A** (digital stamps), **3 = B** (one technician per job order), **4 = A** (Requested Due Date kept as the requester's wish; the clocks follow the targets).
 
 ---
@@ -16,11 +17,11 @@
 |---|---|
 | **What** | Staff file job orders for GSU (installation, repair, maintenance) and ICTU (IT). The office head endorses, the AO approves, GSU/ICTU assign a technician, the technician records the work, and the requester confirms. The HRMS records, times, reminds and prints 01F47 Rev 2. |
 | **Not in it** | Email, vehicles and trips (Phase 2), per diem (Phase 4), costs and labour hours, inventory, a link to the Requisition Slip (01F32: its number is typed in). |
-| **New tables** | 5: `ServiceType`, `PriorityTarget`, `JobOrder`, `JobOrderHold`, `JobOrderAction`. Reuses Employee, Section/Unit, roles and OIC, Holiday, notifications, documents, Audit Log, digital stamps. |
+| **New tables** | 6: `ServiceType`, `PriorityTarget`, `JobOrder`, `JobOrderHold`, `JobOrderAction`, `PMScheduleLine`. Reuses Employee, Section/Unit, roles and OIC, Holiday, notifications, documents, Audit Log, digital stamps. |
 | **New role** | None. GSU head = the Supervisor line on General Services. ICTU = the existing ICTU Staff role. |
-| **Effort** | About **38–52 h** (my estimate, without email). |
-| **When** | Build Feb 1 – about Feb 26; 3-week pilot; hospital-wide about Mar 22, after the Sheets tracker freeze. |
-| **Decisions open** | 5, 6 and 7 (section 13). |
+| **Effort** | About **46–64 h** (my estimate, without email; 38–52 h plus 8–12 h for the PM schedule, DECISION 6 = A). |
+| **When** | Build Feb 1 – about Mar 5; 3-week pilot; hospital-wide about Mar 29, after the Sheets tracker freeze. Homepage Stage 3b and later phases move about 1 week. |
+| **Decisions open** | 8 (section 13): how PM job orders are approved. |
 
 ---
 
@@ -37,8 +38,8 @@ From the Admin Tracker (in use) unless a newer HRMS decision replaces it.
 | Requester confirmation | Mandatory before closing | **Kept.** Reminders on working days 2 and 5; the office head may confirm instead; never closes by itself |
 | Technician notes | Required for High and Emergency | **Kept** |
 | Priority targets | Low 48 h / 10 d; Medium 48 h / 5 d; High 24 h; Emergency 4 h | **Kept** (response / completion), HR-editable |
-| Service target days | Installation 3/5/5; Repair 1/1/2/3/2/3; Maintenance PM/3/3; IT 2/1/same day/same day/1/2/3/3 | **Kept**, HR-editable. How they combine with the priority targets: DECISION 5 |
-| Preventive maintenance | Scheduled date only, 100% compliance | **DECISION 6** |
+| Service target days | Installation 3/5/5; Repair 1/1/2/3/2/3; Maintenance PM/3/3; IT 2/1/same day/same day/1/2/3/3 | **Kept**, HR-editable. Combined with the priority targets by taking the shorter (DECISION 5 = A) |
+| Preventive maintenance | Scheduled date only, 100% compliance | **Kept** (DECISION 6 = A): PM schedule, section 6A |
 | Escalation | To the AO at the target, all priorities | **Kept**, in-app, one notice per job (Nov 29, C10) |
 | Working days | Holidays excluded | **Kept:** Mon–Fri minus holidays (Dec 7) |
 | Reference | JO + 4 digits, reset each January | **Kept:** JO-2027-0001 |
@@ -99,9 +100,9 @@ FILED ──endorse──► ENDORSED ──approve──► APPROVED ──assi
 
 | Clock | Starts | Stops | Notes |
 |---|---|---|---|
-| **ARTA clock** (3 working days) | DECISION 7 | The AO's approve, return or reject | One extension by the AO with a reason; force-majeure suspension by HR with a reason; never "deemed approved". BDH's own standard for an internal service (RA 11032 covers frontline services to citizens; IRR Rule IV, Sec. 1). |
+| **ARTA clock** (3 working days) | The office head's endorsement, when the AO receives a complete request (DECISION 7 = A; RA 11032 Sec. 9(b)). The office head's time is shown separately on the report | The AO's approve, return or reject | One extension by the AO with a reason; force-majeure suspension by HR with a reason; never "deemed approved". BDH's own standard for an internal service (RA 11032 covers frontline services to citizens; IRR Rule IV, Sec. 1). |
 | **Response** (priority hours) | Approval (Emergency: the call/filing time) | Assignment by GSU head/ICTU | |
-| **Completion** (DECISION 5) | Approval (Emergency: the call/filing time) | Marked done | Paused while on hold; the days held are excluded from on-time rates. |
+| **Completion**: the shorter of the priority target and the service-type target (DECISION 5 = A) | Approval (Emergency: the call/filing time) | Marked done | Paused while on hold; the days held are excluded from on-time rates. |
 
 **Requested Due Date** (Dec 7, 4 = A): kept on the form and printed as the requester's wish. If it falls before the completion target allows, the form suggests a higher priority; the clocks still follow the targets.
 
@@ -115,6 +116,15 @@ FILED ──endorse──► ENDORSED ──approve──► APPROVED ──assi
 - `JobOrderHold`: job, started, ended, reason.
 - `JobOrderAction`: the same log pattern as every other request (actor, acting capacity incl. OIC, action, remark, time). Feeds the stamps, the History table and the Audit Log (module "Job Order").
 - Attachments (a photo of the broken item): the existing documents app, same file rules (PDF/JPG/PNG, 10 MB, 5 files). Optional.
+
+### 6A. Preventive maintenance schedule (DECISION 6 = A)
+
+- `PMScheduleLine`: what (equipment or area, free text), where (location), office (section/unit where it is), service type (Maintenance - Preventive, or an IT type such as Data Backup), receiving office (GSU or ICTU), frequency (monthly, quarterly, every 6 months, yearly), next date, active. No asset register: the item is typed in, as on 01F47.
+- **Kept by** the GSU head (GSU lines) and ICTU staff (IT lines). Every add, change, switch-off and generated job order is logged (Audit Log module "Job Order"). Lines are switched off, never deleted.
+- **On its date** the daily job creates a job order from the line: "From the PM schedule", requesting office = the line's office, priority Low, due = the scheduled date. The next date moves forward by the frequency. How it is approved: DECISION 8.
+- The office where the equipment is confirms the work (office head or any of its staff who may confirm, as for other job orders).
+- **Compliance** (Admin Tracker rule, "scheduled date only"): a PM job counts as compliant when it is marked done **on or before its scheduled date**; on hold does not move the date. Report: PM due, done on time, done late, not done, compliance %.
+- **Before go-live** GSU and ICTU enter their schedule. If GSU has no written PM schedule today, it has to be drawn up first; without it the compliance figure measures nothing.
 
 ---
 
@@ -131,6 +141,7 @@ FILED ──endorse──► ENDORSED ──approve──► APPROVED ──assi
 | Done | The requester and office head: "Please confirm" |
 | Confirmation reminder | Working days 2 and 5 after Done, to the requester and office head |
 | Target passed | One notice per job to the AO and the GSU head / ICTU; plus an "Overdue job orders" card on the AO's Home |
+| PM job order created | The GSU head or ICTU, and the office where the equipment is (information) |
 
 No "waiting for your action" reminders beyond these (the Approvals counts already show them).
 
@@ -142,6 +153,7 @@ No "waiting for your action" reminders beyond these (the Approvals counts alread
 - **Approvals** gains a "Job Orders" card with the waiting count (endorse and approve steps).
 - **Home:** the AO's "Overdue job orders" card; the requester's open job orders appear in My Requests on Home with the stage wording ("Waiting: Office Head", "Waiting: AO", "Assigned to GSU", "In progress", "On hold", "Waiting for your confirmation").
 - **HR Settings:** Service Types and Priority Targets (HR Administrator).
+- **Services → PM Schedule** (GSU head, ICTU; AO and COH view): the schedule lines, next dates and the generated job orders.
 - Job order page: details, the two clocks (due dates and on-time state), on-hold history, attachments, History table, and the buttons for whoever may act now.
 
 Mock-ups: `docs/plan-job-order/mock_new_job_order.png`, `mock_job_order_page.png`.
@@ -166,7 +178,7 @@ Mock-up (made-up names): `docs/plan-job-order/mock_01F47_rev2.png`.
 
 ## 10. Report
 
-Monthly Job Order report (Excel and PDF), scoped as in section 3: counts by office, service type and priority; ARTA on-time rate; response and completion on-time rates (hold days excluded); open and overdue; on hold with reasons; done but not confirmed; Emergency and "Emergency, reclassified"; preventive maintenance compliance (if DECISION 6 = A). No individual technician ranking.
+Monthly Job Order report (Excel and PDF), scoped as in section 3: counts by office, service type and priority; ARTA on-time rate; response and completion on-time rates (hold days excluded); open and overdue; on hold with reasons; done but not confirmed; Emergency and "Emergency, reclassified"; preventive maintenance compliance (section 6A); office-head time to endorse, shown apart from the ARTA clock (DECISION 7 = A). No individual technician ranking.
 
 ---
 
@@ -187,6 +199,8 @@ Monthly Job Order report (Excel and PDF), scoped as in section 3: counts by offi
 - Sensitive IT hidden from HR, GSU and others; "Never type a password" shown; CCTV needs an incident reference and cannot use the Emergency path.
 - Emergency: work starts before approval; the AO cannot reject after work started (reclassify only); the office head endorses afterwards.
 - One technician only; the GSU head may reassign; a technician sees only jobs assigned to them plus the GSU queue if they are the head.
+- Completion due = the shorter of the two targets; ARTA clock starts at endorsement, the office head's time reported apart.
+- PM schedule: a line creates one job order on its date (never twice), the next date moves by the frequency, a switched-off line creates nothing, compliance = done on or before the scheduled date, only the GSU head / ICTU keep their own lines.
 - Clocks across a weekend and a holiday; on hold pauses the work clock; one ARTA extension only; force-majeure suspension; never deemed approved.
 - Requested Due Date earlier than the target shows the priority hint and does not change the clocks.
 - Confirmation reminders on working days 2 and 5; the office head may confirm; no automatic closing; reopen within 7 days only.
@@ -197,33 +211,23 @@ Monthly Job Order report (Excel and PDF), scoped as in section 3: counts by offi
 
 ---
 
-## 13. Decisions for the owner (one batch)
+## 13. Decisions
 
-**DECISION 5: completion target when the priority and the service type give different times**
-The tracker has both: priority (Low 10 days, Medium 5 days, High 24 h, Emergency 4 h) and service type (e.g. Electrical repair 1 day, Network same day).
-- OPTION A: the **shorter** of the two. A Low electrical repair is due in 1 day; a High job is due in 24 h even if its service type allows 3 days.
-- OPTION B: the service type for Low and Medium, the priority for High and Emergency.
-- RECOMMENDED: **A.** One rule, never later than either target. (In practice A and B give the same dates for the current lists; A stays right if HR later edits a number.)
+**Settled Dec 7, 2026 (owner):** 5 = A (shorter of the two targets), 6 = A (build the PM schedule), 7 = A (ARTA clock from the office head's endorsement).
 
-**DECISION 6: preventive maintenance**
-The tracker measures PM against a schedule ("scheduled date only, 100% compliance"). That needs a PM schedule (what, where, how often), which is a feature in itself.
-- OPTION A: build a simple PM schedule (equipment/area, frequency, next date); the HRMS creates the job order on its date and the report shows compliance. About +8–12 h.
-- OPTION B: PM job orders are filed like any Maintenance job; no schedule or compliance figure in Phase 1. Revisit after the pilot.
-- RECOMMENDED: **B** for Phase 1. Ask GSU first whether a written PM schedule exists today; without one, the compliance figure would measure nothing.
-
-**DECISION 7: when the ARTA clock starts**
-RA 11032 Sec. 9(b) counts from receipt of the complete request. The office head's endorsement comes before the AO.
-- OPTION A: from **endorsement** (the AO receives a complete request). The office head's time is shown separately on the report.
-- OPTION B: from **filing** (Nov 29 summary wording). The AO's 3 days include time the request sat with the office head.
-- RECOMMENDED: **A.** It measures the office that is actually acting, and an office head's delay stays visible instead of being charged to the AO.
+**DECISION 8: how a job order from the PM schedule is approved**
+A PM job order is planned work, created by the system on a date; running each one through the office head and the AO adds dozens of approvals a month for work already agreed.
+- OPTION A: the AO **approves the schedule** (each new line and each change to a line goes to the AO once). Job orders created from an approved line start at **Approved** and go straight to the GSU head / ICTU; the stamps show "Approved (PM schedule line, <date>)".
+- OPTION B: every PM job order follows the normal route (office head, then AO).
+- RECOMMENDED: **A.** The approval stays human and recorded, once per line instead of once per job. Any change to what, where or how often goes back to the AO.
 
 ---
 
 ## 14. What I need from you
 
-1. Answers to DECISIONS 5, 6 and 7.
+1. Answer to DECISION 8.
 2. **01F47 Rev 2 through document control** (DICR) with the changes in section 9, and its effective date. The HRMS can be built and tested on the draft; it goes live only with the approved file.
-3. Confirm with **GSU** the current service-type list and targets (from the Admin Tracker), and whether a PM schedule exists (DECISION 6).
+3. Confirm with **GSU** the current service-type list and targets (from the Admin Tracker), and get GSU's (and ICTU's) preventive maintenance schedule: what, where, how often. If none is written down, ask GSU to draw one up before the pilot.
 4. Confirm with **ICTU** that every ICTU staff member has an HRMS account with the ICTU Staff role, and with the **GSU head** that every technician has an active account under General Services.
 5. Pick the pilot offices (proposed: Nursing, Laboratory, HR filing; GSU and ICTU receiving) and the freeze Friday for the Sheets tracker.
 6. A written "build Phase 1" go-ahead after go-live.
