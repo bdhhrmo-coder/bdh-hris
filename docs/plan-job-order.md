@@ -21,7 +21,7 @@
 | **New role** | None. GSU head = the Supervisor line on General Services. ICTU = the existing ICTU Staff role. |
 | **Effort** | About **46–64 h** (my estimate, without email; 38–52 h plus 8–12 h for the PM schedule, DECISION 6 = A). |
 | **When** | Build Feb 1 – about Mar 5; 3-week pilot; hospital-wide about Mar 29, after the Sheets tracker freeze. Homepage Stage 3b and later phases move about 1 week. |
-| **Decisions open** | 8 (section 13): how PM job orders are approved. |
+| **Decisions open** | None. All decisions 1–8 settled Dec 7, 2026. |
 
 ---
 
@@ -121,7 +121,8 @@ FILED ──endorse──► ENDORSED ──approve──► APPROVED ──assi
 
 - `PMScheduleLine`: what (equipment or area, free text), where (location), office (section/unit where it is), service type (Maintenance - Preventive, or an IT type such as Data Backup), receiving office (GSU or ICTU), frequency (monthly, quarterly, every 6 months, yearly), next date, active. No asset register: the item is typed in, as on 01F47.
 - **Kept by** the GSU head (GSU lines) and ICTU staff (IT lines). Every add, change, switch-off and generated job order is logged (Audit Log module "Job Order"). Lines are switched off, never deleted.
-- **On its date** the daily job creates a job order from the line: "From the PM schedule", requesting office = the line's office, priority Low, due = the scheduled date. The next date moves forward by the frequency. How it is approved: DECISION 8.
+- **The AO approves the schedule** (DECISION 8 = A): each new line and each change to what, where or how often goes to the AO once; a line acts only once approved.
+- **On its date** the daily job creates a job order from the approved line: "From the PM schedule", requesting office = the line's office, priority Low, due = the scheduled date, status **Approved** (stamp "Approved (PM schedule line, <date>)"), straight to the GSU head / ICTU. The next date moves forward by the frequency.
 - The office where the equipment is confirms the work (office head or any of its staff who may confirm, as for other job orders).
 - **Compliance** (Admin Tracker rule, "scheduled date only"): a PM job counts as compliant when it is marked done **on or before its scheduled date**; on hold does not move the date. Report: PM due, done on time, done late, not done, compliance %.
 - **Before go-live** GSU and ICTU enter their schedule. If GSU has no written PM schedule today, it has to be drawn up first; without it the compliance figure measures nothing.
@@ -154,9 +155,10 @@ No "waiting for your action" reminders beyond these (the Approvals counts alread
 - **Home:** the AO's "Overdue job orders" card; the requester's open job orders appear in My Requests on Home with the stage wording ("Waiting: Office Head", "Waiting: AO", "Assigned to GSU", "In progress", "On hold", "Waiting for your confirmation").
 - **HR Settings:** Service Types and Priority Targets (HR Administrator).
 - **Services → PM Schedule** (GSU head, ICTU; AO and COH view): the schedule lines, next dates and the generated job orders.
+- **New Job Order page** (revised Dec 7 after the owner's review: less empty space, clear sections). Four numbered sections, each in its own card: (1) Requesting office, with the optional Requested Due Date beside it; (2) What service, as four tiles in one row (Installation, Repair, Maintenance, IT Service, each with a one-line hint), then the service list for that type with its target shown beside it, and the duplicate warning under it; (3) How urgent, as four tiles with each priority's targets written on the tile (Emergency in red, "also phone the technician"); the Requested Due Date hint sits under the tiles; (4) Describe the work: Location and Equipment side by side, Details and the optional photo full width. The route is shown at the top (You → Office Head → AO → GSU/ICTU → You confirm) and a bar at the bottom repeats the choice and the due date beside "File job order". Tiles are real radio buttons (keyboard and screen readers work); on a phone they fold to two per row and every field is one column.
 - Job order page: details, the two clocks (due dates and on-time state), on-hold history, attachments, History table, and the buttons for whoever may act now.
 
-Mock-ups: `docs/plan-job-order/mock_new_job_order.png`, `mock_job_order_page.png`.
+Mock-ups: `docs/plan-job-order/mock_new_job_order.png` (desktop), `mock_new_job_order_phone.png` (phone), `mock_job_order_page.png`.
 
 ---
 
@@ -215,7 +217,7 @@ Monthly Job Order report (Excel and PDF), scoped as in section 3: counts by offi
 
 **Settled Dec 7, 2026 (owner):** 5 = A (shorter of the two targets), 6 = A (build the PM schedule), 7 = A (ARTA clock from the office head's endorsement).
 
-**DECISION 8: how a job order from the PM schedule is approved**
+**DECISION 8 (settled Dec 7, 2026: A): how a job order from the PM schedule is approved**
 A PM job order is planned work, created by the system on a date; running each one through the office head and the AO adds dozens of approvals a month for work already agreed.
 - OPTION A: the AO **approves the schedule** (each new line and each change to a line goes to the AO once). Job orders created from an approved line start at **Approved** and go straight to the GSU head / ICTU; the stamps show "Approved (PM schedule line, <date>)".
 - OPTION B: every PM job order follows the normal route (office head, then AO).
@@ -225,7 +227,6 @@ A PM job order is planned work, created by the system on a date; running each on
 
 ## 14. What I need from you
 
-1. Answer to DECISION 8.
 2. **01F47 Rev 2 through document control** (DICR) with the changes in section 9, and its effective date. The HRMS can be built and tested on the draft; it goes live only with the approved file.
 3. Confirm with **GSU** the current service-type list and targets (from the Admin Tracker), and get GSU's (and ICTU's) preventive maintenance schedule: what, where, how often. If none is written down, ask GSU to draw one up before the pilot.
 4. Confirm with **ICTU** that every ICTU staff member has an HRMS account with the ICTU Staff role, and with the **GSU head** that every technician has an active account under General Services.
