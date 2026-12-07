@@ -316,6 +316,27 @@ class AttendanceCorrectionRequest(models.Model):
         return actions[starts[-1]:] if starts else actions
 
 
+def times_in_words(obj):
+    """'AM in 7:58 AM · PM out 5:02 PM': only the times given (fix-r3 item 4). Works for an
+    AttendanceRecord and an AttendanceCorrectionLine (same six field names)."""
+    parts = []
+    for label, name in (("AM in", "time_in"), ("AM out", "am_out"), ("PM in", "pm_in"), ("PM out", "time_out"),
+                        ("OT in", "ot_in"), ("OT out", "ot_out")):
+        t = getattr(obj, name, None)
+        if t:
+            parts.append(f"{label} {t:%I}".replace(" 0", " ") + f":{t:%M %p}")
+    return " · ".join(parts) or "No times"
+
+
+def entry_summary(record):
+    """One line for an attendance record as it stands ('No entry' when there is none)."""
+    if record is None:
+        return "No entry"
+    if record.is_absent:
+        return "Absent"
+    return times_in_words(record)
+
+
 class AttendanceCorrectionLine(models.Model):
     """One date on a correction request (Batch 2, Item 6: up to 10 dates per
     request, approved or returned together - no line-by-line approval)."""
@@ -338,6 +359,11 @@ class AttendanceCorrectionLine(models.Model):
         help_text="FORMAL: as on the Missed Log Justification Form. Blank for MINOR.",
     )
     reason = models.CharField("Details", max_length=255, blank=True)
+    # fix-r3 item 4 (owner decision 9 = A, 2026-12-07): the day's attendance entry just before the approved
+    # correction overwrote it, kept for HR's "Approved Attendance Corrections" page. Saved at approval from
+    # now on; earlier approvals have earlier_saved False ("not kept").
+    earlier_entry = models.CharField("Entry before the correction", max_length=200, blank=True)
+    earlier_saved = models.BooleanField(default=False)
 
     class Meta:
         ordering = ["date", "pk"]
@@ -367,6 +393,13 @@ class AttendanceCorrectionLine(models.Model):
     @property
     def last_out(self):
         return self.time_out or self.am_out
+
+    @property
+    def corrected_entry(self):
+        """The entry as approved, in the same words as the earlier entry."""
+        if self.is_absent:
+            return "Absent"
+        return f"{times_in_words(self)}{' (overnight)' if self.overnight else ''}"
 
     @property
     def times_display(self):

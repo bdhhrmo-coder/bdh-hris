@@ -119,6 +119,8 @@ MENU = [
          "Load the biometric file.", "Records"),
         ("Minor Attendance Correction", "attendance:minor_correction_create", "clipboard-check", "is_hr",
          "Encode undertime and small corrections.", "Records"),
+        ("Approved Attendance Corrections", "attendance:approved_corrections", "list", "is_hr",
+         "Approved corrections by date, to post to the daily time record.", "Records"),
         ("CTO Opening Balances", "cto:opening_balances", "clock-3", "can_enter_opening",
          "CTO credit earned before the system.", "Records"),
         ("Exception CTO Claim", "cto:exception_claim_new", "clock-3", "can_file_exception",
