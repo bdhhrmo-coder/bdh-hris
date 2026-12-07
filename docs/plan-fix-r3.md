@@ -316,3 +316,5 @@ Full test run on `fix-r3` after item 4: 1,288 tests, all passed.
 **Dec 7, 2026 (afternoon):**
 - Retest on the test PC (`fix-r3`, c925a7c): **38 of 38 passed** (setup, privacy notice, R7/X10 finality, Capitol decision, Approved Attendance Corrections, quick re-check). The 60-test checklist also passed 60/60 that morning on `hrdocs-3-masterlist` / `pm-finality-rev2`.
 - **New item 5 (owner decision, Option A):** Supervisors get "Previous / Next month" on the Home lists "On leave this month" and "On CTO this month": same fields, same people (own unit or section, approved only, no leave type), other months. About 2–3 h; built with item 2A in the Dec 21 – Jan 3 slot.
+
+**Merge timing (owner, Dec 7, 2026):** nothing is merged into main until after the go-live evaluation on **Dec 18**. Until then the live server stays on main (19f6f70); every tested branch waits, with `fix-r3` holding all of it.
