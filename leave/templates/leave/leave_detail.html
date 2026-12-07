@@ -52,10 +52,12 @@
   <form method="post" action="{% url 'leave:leave_action' a.pk %}" x-data="{ remark: '' }" class="capitol-box">
     {% csrf_token %}<input type="hidden" name="next" value="detail">
     <h2>Record the Capitol's decision</h2>
-    <p class="help">Use only when the Capitol returns or rejects this leave. The leave days are given back automatically and the employee is told.</p>
-    <input type="text" name="notes" maxlength="255" x-model="remark" class="remark-input" placeholder="Remark (required): what the Capitol said" aria-label="Remark (required)">
-    <button type="submit" name="action" value="capitol_return" :disabled="!remark.trim()">Returned by the Capitol</button>
-    <button type="submit" name="action" value="capitol_reject" :disabled="!remark.trim()">Rejected by the Capitol</button>
+    <p class="help"><strong>Approved:</strong> the leave days stay deducted; give the date the approved form came back. <strong>Returned for correction</strong> or <strong>Disapproved:</strong> type what the Capitol said; the leave days are given back automatically. The employee is told in each case.</p>
+    <label>Date the form came back <input type="date" name="capitol_date" max="{% now 'Y-m-d' %}"></label>
+    <input type="text" name="notes" maxlength="255" x-model="remark" class="remark-input" placeholder="Remark (required to return or disapprove)" aria-label="Remark">
+    <button type="submit" name="action" value="capitol_approve">Approved by the Capitol</button>
+    <button type="submit" name="action" value="capitol_return" class="btn-secondary" :disabled="!remark.trim()">Returned by the Capitol for correction</button>
+    <button type="submit" name="action" value="capitol_reject" class="btn-secondary" :disabled="!remark.trim()">Disapproved by the Capitol</button>
   </form>
   {% endif %}
 </div>

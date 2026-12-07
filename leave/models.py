@@ -315,10 +315,27 @@ class LeaveApplication(models.Model):
         "RECOMMENDED_BY_AO": "Reviewed and endorsed by AO",
     }
 
+    # fix-r3 item 3 (owner decision 6 = A, 2026-12-07): what HR recorded for the Capitol.
+    CAPITOL_LABELS = {"capitol_approve": "Approved by the Capitol",
+                      "capitol_return": "Returned by the Capitol for correction",
+                      "capitol_reject": "Disapproved by the Capitol"}
+
+    @property
+    def capitol_decision(self):
+        """The Capitol action HR recorded last, while the status still follows from it (else None)."""
+        if self.route != self.ROUTE_REGULAR or self.status not in (self.APPROVED, self.RETURNED, self.REJECTED) \
+                or not self.pk:
+            return None
+        last = self.actions.order_by("-pk").first()
+        return last.action if last and last.action in self.CAPITOL_LABELS else None
+
     @property
     def status_label(self):
         if self.route == self.ROUTE_REGULAR and self.status in self._REGULAR_LABELS:
             return self._REGULAR_LABELS[self.status]
+        capitol = self.capitol_decision
+        if capitol:
+            return self.CAPITOL_LABELS[capitol]
         if self.status == self.ENDORSED_BY_SUPERVISOR and self.pk \
                 and self.actions.filter(action="endorse_unit").exists():
             return "Recommended by Section Head"
@@ -416,8 +433,10 @@ class LeaveApplicationAction(models.Model):
         "recommend": "Recommended by AO", "review": "Reviewed and endorsed by AO",
         "approve": "Approved by COH", "recommend_capitol": "Recommended for approval by COH (for Capitol approval)",
         "return": "Returned", "reject": "Rejected", "cancel": "Cancelled by the employee",
-        "capitol_return": "Returned by the Capitol (recorded by HR)",
-        "capitol_reject": "Rejected by the Capitol (recorded by HR)",
+        # fix-r3 item 3 (owner decision 6 = A, 2026-12-07): display text only, stored codes unchanged.
+        "capitol_approve": "Approved by the Capitol (recorded by HR)",
+        "capitol_return": "Returned by the Capitol for correction (recorded by HR)",
+        "capitol_reject": "Disapproved by the Capitol (recorded by HR)",
     }
 
     @property

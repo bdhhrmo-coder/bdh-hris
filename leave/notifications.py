@@ -73,8 +73,10 @@ def notify_status_change(application):
     elif status in _OUTCOME_STATUSES:
         last = application.actions.order_by("-pk").first()
         what = application.status_label.lower()
-        if last and last.action in ("capitol_return", "capitol_reject"):
-            what = ("returned" if last.action == "capitol_return" else "rejected") + " by the Capitol"
+        if last and last.action in ("capitol_return", "capitol_reject", "capitol_approve"):
+            what = {"capitol_return": "returned by the Capitol for correction",
+                    "capitol_reject": "disapproved by the Capitol",
+                    "capitol_approve": "approved by the Capitol"}[last.action]
         if status in (A.RETURNED, A.REJECTED) and regular and application.ledger_entries.exists():
             what += " (the leave days were given back)"
         notify(who, f"Your {name} application was {what}.{remark_suffix(application)}", _MINE_URL)

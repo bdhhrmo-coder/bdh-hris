@@ -37,6 +37,10 @@ ACTION_LABELS = {
     "hr_close": "Closed by HR (time in entered)",
     "hr_not_used": "Marked not used by HR",
     "tap_out": "Tap Out", "tap_in": "Tap In", "complete": "Charged",
+    # fix-r3 item 3 (2026-12-07): regular leave, the Capitol's decision as HR recorded it.
+    "capitol_approve": "Approved by the Capitol (recorded by HR)",
+    "capitol_return": "Returned by the Capitol for correction (recorded by HR)",
+    "capitol_reject": "Disapproved by the Capitol (recorded by HR)",
 }
 
 

@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from employees.permissions import get_acting_employee
 
@@ -391,8 +392,27 @@ def leave_action(request, pk):
             allowed = True
             stop(action)
     elif can_record_capitol_decision(acting_employee, application):
-        # HR records what the Capitol decided, when it returns or rejects it.
-        if action == "capitol_return":
+        # HR records what the Capitol decided (fix-r3 item 3, owner decision 6 = A, 2026-12-07: approval too).
+        # Approval keeps the days taken at the HR step; a return or disapproval gives them back.
+        if action == "capitol_approve":
+            came_back = request.POST.get("capitol_date", "").strip()
+            try:
+                came_back = date.fromisoformat(came_back) if came_back else None
+            except ValueError:
+                came_back = None
+            first_step = application.actions.filter(action="recommend_capitol").order_by("-pk").first() \
+                or application.actions.filter(action="record").order_by("-pk").first()
+            if came_back is None:
+                error = "Give the date the approved form came back from the Capitol. Nothing was changed."
+            elif came_back > timezone.localdate():
+                error = "The date the form came back cannot be in the future. Nothing was changed."
+            elif first_step and came_back < timezone.localtime(first_step.acted_at).date():
+                error = "The date the form came back cannot be before it was sent to the Capitol. Nothing was changed."
+            else:
+                allowed = True
+                notes = (f"Form came back {came_back:%b %d, %Y}." + (f" {notes}" if notes else ""))[:255]
+                apply_transition(A.APPROVED, "capitol_approve")
+        elif action == "capitol_return":
             allowed = True
             apply_transition(A.RETURNED, "capitol_return")
         elif action == "capitol_reject":

@@ -52,10 +52,10 @@ STOP_ACTIONS = {"return", "reject"}
 # The filer's own actions, and HR recording on someone's behalf: name as is.
 FILER_ACTIONS = {"submit", "resubmit", "file", "edit", "cancel", "consent", "decline", "tap_out", "tap_in",
                  "add_line", "remove_line"}
-HR_ACTIONS = {"capitol_return", "capitol_reject", "record_disapproval", "hr_close", "hr_not_used",
+HR_ACTIONS = {"capitol_approve", "capitol_return", "capitol_reject", "record_disapproval", "hr_close", "hr_not_used",
               "correct_day_type", "opening_line_added", "opening_line_voided", "record", "process", "review_hr"}
 # Shown as "Recorded by <name>" (owner-approved A6 scope, 2026-11-27).
-RECORDED_BY_ACTIONS = {"capitol_return", "capitol_reject", "record_disapproval", "hr_close", "hr_not_used",
+RECORDED_BY_ACTIONS = {"capitol_approve", "capitol_return", "capitol_reject", "record_disapproval", "hr_close", "hr_not_used",
                        "correct_day_type", "opening_line_added", "opening_line_voided"}
 
 _CLAIM_STEP_OFFICE = {"SUPERVISOR": SUP, "CHIEF_NURSE": SUP, "HR": HR, "AO": AO, "COH": COH}
