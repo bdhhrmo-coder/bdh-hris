@@ -232,7 +232,12 @@ class RatingFormTests(Base):
         self.client.force_login(self.erh.user)
         self.assertContains(self.client.get(reverse("performance:rate", args=[self.sup.pk])), "Do any of these apply?")
         self.post(self.sup, what="conflict", answer="none")
-        self.assertContains(self.client.get(reverse("performance:rate", args=[self.sup.pk])), "Before you rate")
+        page = self.client.get(reverse("performance:rate", args=[self.sup.pk]))
+        self.assertContains(page, "Before you rate")
+        # Owner 2026-12-07: the PMS Privacy Notice is shown before the first form of each period.
+        self.assertContains(page, "Privacy Notice: Performance Management System")
+        self.assertContains(page, "Effective date:</strong> December 4, 2026")
+        self.assertContains(page, reverse("help_privacy_pms"))
         self.post(self.sup, what="orientation")
         self.assertContains(self.client.get(reverse("performance:rate", args=[self.sup.pk])), "Treats patients")
         self.post(self.sup, what="save", **{"i_A1": "5"})

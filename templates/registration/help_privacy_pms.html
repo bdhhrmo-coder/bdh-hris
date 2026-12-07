@@ -1,0 +1,11 @@
+{% extends "registration/help_base.html" %}
+{# Privacy Notice, Performance Management System (owner decision 2026-12-07, 1 = B). Body: _pms_privacy_body.html. #}
+{% block title %}Privacy Notice: Performance Management System{% endblock %}
+{% block heading %}
+<h1>Privacy Notice</h1>
+<p class="help-sub">Performance Management System (PMS) of the BDH Human Resource Management System</p>
+{% endblock %}
+{% block body %}
+{% include "registration/_pms_privacy_body.html" %}
+<p class="help-back"><a href="{% url 'help_it_support' %}">IT Support and Privacy Notice</a></p>
+{% endblock %}

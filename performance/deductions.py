@@ -78,19 +78,46 @@ def mr_filing_days():
     return int(getattr(settings, "PM_MR_FILING_DAYS", 15))
 
 
-def mr_period_error(received_on, today):
-    """Owner decision 2026-12-06 (4B): 'No MR filed' counts only after the period to file one has run out.
-    RACCS Rule 12, Sec. 84: within fifteen (15) days from receipt of the decision; no extension allowed."""
-    if received_on is None:
-        raise ValidationError("Give the date the employee received the decision, so the system can check that "
-                              "the period to file a Motion for Reconsideration has run out.")
-    if received_on > today:
-        raise ValidationError("The date the decision was received cannot be in the future.")
+def remedy_last_day(received_on):
+    """Last day to file a motion for reconsideration or an appeal: 15 calendar days from receipt
+    (settings.PM_MR_FILING_DAYS); a last day on a Saturday, Sunday or holiday moves to the next working day
+    (BDH-ADM-HR-04 Rev 2 §5.8; holidays as kept on the Holidays page)."""
+    from employees.holidays import is_working_day
+
     last_day = received_on + timedelta(days=mr_filing_days())
+    while not is_working_day(last_day):
+        last_day += timedelta(days=1)
+    return last_day
+
+
+def mr_period_error(received_on, today, what="decision"):
+    """Owner decisions 2026-12-06 (4B) and 2026-12-07 (4 = A; BDH-ADM-HR-04 Rev 2 §7.8.1): a decision counts only
+    once the period for a motion for reconsideration or an appeal has run out with neither filed."""
+    if received_on is None:
+        raise ValidationError(f"Give the date the employee received the {what}, so the system can check that "
+                              f"the period to file a Motion for Reconsideration or an appeal has run out.")
+    if received_on > today:
+        raise ValidationError(f"The date the {what} was received cannot be in the future.")
+    last_day = remedy_last_day(received_on)
     if today <= last_day:
-        raise ValidationError(f"The employee may still file a Motion for Reconsideration until "
-                              f"{last_day:%b %d, %Y} ({mr_filing_days()} days from receipt). The decision is not "
-                              f"final yet. File this incident after that date.")
+        raise ValidationError(f"The employee may still file a Motion for Reconsideration or an appeal until "
+                              f"{last_day:%b %d, %Y} ({mr_filing_days()} days from receipt of the {what}). It is "
+                              f"not final yet. File this incident after that date.")
+
+
+def finality_error(employee, mr_status, received_on, today):
+    """Owner decision 2026-12-07 (4 = A). Regular staff: no remedy filed, or MR denied, counts only after the
+    period lapses (a CSC appeal is still open after a denied MR, §7.9.1). COSP: no MR filed counts after the
+    period; the COH's denial of the MR is final (§7.9.2; the COSP IRR's further remedies to be confirmed).
+    An appeal decided against the employee with finality counts at once."""
+    if mr_status not in (D.MR_NONE, D.MR_DENIED, D.MR_APPEAL):
+        raise ValidationError("Only a final decision counts: say whether a Motion for Reconsideration or an "
+                              "appeal was filed. A decision with an MR or appeal still pending, or granted, "
+                              "cannot be filed.")
+    if mr_status == D.MR_NONE:
+        mr_period_error(received_on, today)
+    elif mr_status == D.MR_DENIED and employee.employment_status != employee.EMPLOYMENT_STATUS_COSP:
+        mr_period_error(received_on, today, what="resolution denying the MR")
 
 
 @transaction.atomic
@@ -112,19 +139,16 @@ def file(acting, user, employee, criterion, incident_date, description, points, 
         raise ValidationError("Give the evidence (a reference; files can be attached after filing).")
     if criterion.needs_final_ref and not (final_ref or "").strip():
         raise ValidationError("This criterion needs the final decision's reference.")
-    if criterion.needs_final_ref and mr_status not in (D.MR_NONE, D.MR_DENIED):
-        raise ValidationError("Only a final decision counts: say whether a Motion for Reconsideration was filed. "
-                              "A decision with an MR still pending, or granted, cannot be filed.")
     today = today or timezone.localdate()
-    if criterion.needs_final_ref and mr_status == D.MR_NONE:
-        mr_period_error(received_on, today)
+    if criterion.needs_final_ref:
+        finality_error(employee, mr_status, received_on, today)
     if incident_date > today:
         raise ValidationError("The incident date cannot be in the future.")
     d = D.objects.create(employee=employee, criterion=criterion, incident_date=incident_date,
                          description=description.strip(), evidence_ref=(evidence_ref or "").strip(),
                          final_decision_ref=(final_ref or "").strip(), points=points,
                          mr_status=mr_status if criterion.needs_final_ref else "",
-                         decision_received_on=received_on if criterion.needs_final_ref else None,
+                         decision_received_on=received_on if criterion.needs_final_ref and mr_status != D.MR_APPEAL else None,
                          filed_by=acting if acting is not None else employee, auto_source=auto_source)
     _log(d, "file", user, auto_source)
     from leave.permissions import hr_employees

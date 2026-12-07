@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ doc.title }} — HR Documents — BDH HRMS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'hrdocs:library' %}?tab={% if doc.is_policy_kind %}policies{% else %}forms{% endif %}">HR Documents</a> &rsaquo; {% if doc.is_policy_kind %}Policies and Manuals{% else %}Forms and Templates{% endif %}</p>
+<h1>{{ doc.title }}</h1>
+<div class="card">
+  <dl style="display:grid;grid-template-columns:max-content 1fr;gap:.35rem 1.2rem;margin:0">
+    <dt>Code</dt><dd>{% if doc.code %}{{ doc.code }}, {% endif %}Revision {{ rev.revision }}</dd>
+    <dt>Kind</dt><dd>{{ doc.get_kind_display }}</dd>
+    <dt>Effective</dt><dd>{{ rev.effective_date|date:"M j, Y" }}</dd>
+    <dt>Approved by</dt><dd>{{ rev.approved_by }}, {{ rev.approval_reference }}</dd>
+    <dt>Kept by</dt><dd>{{ doc.owner }}</dd>
+    <dt>Category</dt><dd>{{ doc.category }}</dd>
+    {% if parent %}<dt>Belongs to</dt><dd><a href="{% url 'hrdocs:document' parent.pk %}">{{ parent }}</a></dd>{% endif %}
+  </dl>
+  <p style="margin:1rem 0 0">
+    {% if doc.online_page %}<a class="btn" href="{% url doc.online_url_name %}">File in the HRMS</a> <small class="muted">This form is filed and approved in the HRMS ({{ doc.online_label }}); there is no paper copy.</small>
+    {% elif rev.file_type == "PDF" %}<a class="btn" href="{% url 'hrdocs:file' doc.pk %}" target="_blank" rel="noopener">Open PDF</a> <small class="muted">{{ rev.file_size|filesizeformat }} · opens in your browser</small>
+    {% else %}<a class="btn" href="{% url 'hrdocs:file' doc.pk %}">Download ({{ rev.file_type }})</a> <small class="muted">{{ rev.file_size|filesizeformat }}</small>{% endif %}
+  </p>
+</div>
+{% if related %}
+<div class="card"><h2>Related forms</h2><div class="table-scroll"><table>
+  <thead><tr><th>Title</th><th>Code</th><th>Rev.</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
+  {% for r in related %}{% with doc=r.doc rev=r.rev %}
+  <tr><td><a href="{% url 'hrdocs:document' doc.pk %}">{{ doc.title }}</a></td><td>{{ doc.code|default:"–" }}</td><td>{{ rev.revision }}</td><td>{% include "hrdocs/_action.html" %}</td></tr>
+  {% endwith %}{% endfor %}
+</tbody></table></div></div>
+{% endif %}
+{% if is_hr %}<p class="muted">HR: earlier revisions and the history are on <a href="{% url 'hrdocs:manage_document' doc.pk %}">Manage HR Documents</a>.</p>{% endif %}
+{% endblock %}

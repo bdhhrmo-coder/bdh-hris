@@ -106,7 +106,12 @@ def _save(request, form, created):
 @login_required
 def create(request):
     _require_manager(request)
-    form = AnnouncementForm(request.POST or None, request.FILES or None)
+    # HR Documents (owner plan 2026-12-06): "Write an announcement" after publishing opens this form with the
+    # title and a pointer filled in. Only these plain text fields are taken from the link; no file is copied.
+    initial = {k: request.GET[k][:500] for k in ("title", "summary", "reference_no") if request.GET.get(k)}
+    if request.GET.get("announcement_type") in dict(Announcement.TYPE_CHOICES):
+        initial["announcement_type"] = request.GET["announcement_type"]
+    form = AnnouncementForm(request.POST or None, request.FILES or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         a = _save(request, form, created=True)
         messages.success(request, "Announcement saved as a draft. Publish it when it is ready.")

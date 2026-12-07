@@ -9,12 +9,6 @@ from .forms import BDHAuthenticationForm
 
 SESSION_EXPIRED_MESSAGE = "Session expired. Please log in again."
 
-# ?next= targets that must never be used after login: going "next" to the
-# login page itself is a redirect loop, /logout/ only accepts POST (a GET
-# shows an error page), and /admin/ is Django's staff-only panel.
-_BAD_NEXT_PREFIXES = ("/hris/login", "/login", "/logout", "/admin")
-
-
 def landing_url(user):
     """Where a signed-in person starts: the homepage, for every role
     (Batch 4, owner decision 2026-10-09). The Dashboard stays as the
@@ -69,11 +63,10 @@ class BDHLoginView(LoginView):
         return context
 
     def get_redirect_url(self):
-        """The ?next= page, unless it would loop or break (see _BAD_NEXT_PREFIXES)."""
-        url = super().get_redirect_url()
-        if url and url.lower().startswith(_BAD_NEXT_PREFIXES):
-            return ""
-        return url
+        """Always the homepage after logging in (owner, 2026-12-06: "every time the employee logs in, it will
+        land on the homepage"). A ?next= page (a bookmark, or the page open when the session timed out) is no
+        longer followed; the person goes on from Home. Replaces "return to the ?next= page" (Batch 2)."""
+        return ""
 
     def get_default_redirect_url(self):
         return landing_url(self.request.user)
@@ -105,7 +98,7 @@ class BDHPasswordChangeView(PasswordChangeView):
     password here clears that flag."""
 
     template_name = "registration/password_change.html"
-    success_url = reverse_lazy("notifications:notification_list")
+    success_url = reverse_lazy("homepage:home")  # owner 2026-12-06: Home after login, incl. the first password change
 
     def form_valid(self, form):
         response = super().form_valid(form)
@@ -124,3 +117,53 @@ def help_page(request, template_name="registration/help_it_support.html"):
     from django.shortcuts import render
 
     return render(request, template_name, {"contacts": getattr(settings, "HELP_CONTACTS", {})})
+
+
+def pms_notice_context():
+    """Contacts and the approval history of the PMS Privacy Notice (settings.PMS_PRIVACY_NOTICE). Names come
+    from the server .env; dates are turned into date objects for the template."""
+    from datetime import date
+
+    contacts = getattr(settings, "HELP_CONTACTS", {})
+    notice = getattr(settings, "PMS_PRIVACY_NOTICE", {"effective": "2026-12-04", "history": []})
+    history = []
+    for step in notice["history"]:
+        name = contacts.get(step["name_from"], "") if step.get("name_from") else step.get("name", "")
+        history.append({"step": step["step"], "position": step["position"], "name": name,
+                        "date": date.fromisoformat(step["date"])})
+    return {"contacts": contacts,
+            "pms_notice": {"effective": date.fromisoformat(notice["effective"]), "history": history}}
+
+
+def help_privacy_pms(request):
+    """Public Privacy Notice for the Performance Management System (owner decision 2026-12-07, 1 = B).
+    Linked from the help pages, Help & Support and the "Before you rate" step. Nothing is stored."""
+    from django.shortcuts import render
+
+    return render(request, "registration/help_privacy_pms.html", pms_notice_context())
+
+
+# -- Homepage plan Stage 1 (owner, 2026-12-06) -----------------------------------------------------
+
+def settings_page(request):
+    """Settings: Appearance (light / dark / device), Change password (link to the existing page) and the
+    profile photo (the existing upload / change / remove). Nothing new is stored here."""
+    from django.shortcuts import render
+
+    from employees.models import EmployeePhoto
+    from employees.permissions import get_acting_employee
+
+    me = get_acting_employee(request.user)
+    return render(request, "accounts/settings.html", {
+        "me": me,
+        "has_photo": me is not None and EmployeePhoto.objects.filter(employee=me).exists(),
+        "photo_max_mb": getattr(settings, "PROFILE_PHOTO_MAX_MB", 2),
+    })
+
+
+def help_support(request):
+    """Help & Support inside the HRMS: two blocks, HR assistance and IT Support. Same contacts as the public
+    help page (settings.HELP_CONTACTS from the server .env; blank shows "[to be confirmed]")."""
+    from django.shortcuts import render
+
+    return render(request, "accounts/help_support.html", {"contacts": getattr(settings, "HELP_CONTACTS", {})})

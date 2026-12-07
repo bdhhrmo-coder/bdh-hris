@@ -327,15 +327,21 @@ class Deduction(models.Model):
     evidence_ref = models.CharField(max_length=200, blank=True)
     final_decision_ref = models.CharField(max_length=200, blank=True)
     # Owner decision 2026-12-01 (item 7): a decision counts as final when the deciding authority
-    # (the COH for COSP, the Governor for regular employees) has decided with finality: an MR was
-    # filed and denied, or none was filed.
-    MR_NONE, MR_DENIED = "NONE", "DENIED"
-    MR_CHOICES = [(MR_NONE, "No Motion for Reconsideration was filed"),
-                  (MR_DENIED, "A Motion for Reconsideration was filed and denied")]
+    # (the COH for COSP, the Governor for regular employees) has decided with finality.
+    # Owner decision 2026-12-07 (4 = A), BDH-ADM-HR-04 Rev 2 §7.8.1: final once the period for a motion for
+    # reconsideration OR an appeal lapses with neither filed; for regular staff a denied MR still leaves the
+    # CSC appeal (§7.9.1), so it counts only after that period too; COSP: the COH's denial of the MR is final
+    # (§7.9.2; further remedies under the COSP IRR, to be confirmed).
+    MR_NONE, MR_DENIED, MR_APPEAL = "NONE", "DENIED", "APPEAL"
+    MR_CHOICES = [(MR_NONE, "Neither a Motion for Reconsideration nor an appeal was filed"),
+                  (MR_DENIED, "A Motion for Reconsideration was filed and denied"),
+                  (MR_APPEAL, "An appeal was filed and decided against the employee with finality")]
     mr_status = models.CharField("Motion for Reconsideration", max_length=6, choices=MR_CHOICES, blank=True)
-    # Owner decision 2026-12-06 (4B): "none filed" counts only once the period to file an MR has run out
-    # (RACCS Rule 12, Sec. 84: 15 days from receipt; settings.PM_MR_FILING_DAYS).
-    decision_received_on = models.DateField("Date the employee received the decision", null=True, blank=True)
+    # Owner decisions 2026-12-06 (4B) and 2026-12-07 (4 = A): the date the employee received the decision (no MR)
+    # or the resolution denying the MR (regular staff); 15 days from it (settings.PM_MR_FILING_DAYS), a last day
+    # on a Saturday, Sunday or holiday moving to the next working day (Rev 2 §5.8).
+    decision_received_on = models.DateField("Date the employee received the decision or the MR resolution",
+                                            null=True, blank=True)
     points = models.DecimalField(max_digits=5, decimal_places=2)
     status = models.CharField(max_length=10, choices=STATUSES, default=FILED)
     filed_by = models.ForeignKey(EMP, on_delete=models.PROTECT, related_name="+")

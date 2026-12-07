@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     "outonpass",
     "performance",
     "activities",
+    "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
 # CLAUDE.md §13: RA 10173 personnel-record retention period, in years, for a
@@ -147,6 +148,7 @@ TEMPLATES = [
                 "homepage.context_processors.page_watermark",
                 "homepage.context_processors.test_system",
                 "accounts.context_processors.oic_banner",
+                "accounts.context_processors.account_menu",  # homepage Stage 1
                 "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
                 "auditlog.context_processors.audit_log_link",
@@ -258,18 +260,9 @@ STORAGES = {
 MEDIA_ROOT = os.environ.get("BDH_HRIS_MEDIA_ROOT", str(BASE_DIR / "secure_media"))
 
 LOGIN_URL = "login"
-# "Notifications" is deliberately the landing page: it's the one screen the
-# sidebar shows to every role, Employee through System Administrator (see
-# templates/base.html) — Dashboard and Audit Log are HR/AO/COH/SysAdmin-only
-# (dashboard/permissions.py, auditlog/permissions.py) and would 403 for a
-# plain Employee or Supervisor. The scaffold default of "/admin/" left every
-# non-staff login landing on the bare Django admin, so this was changed as
-# part of deployment prep — flagging it here since it changes what a person
-# sees right after signing in, even though it touches no permission logic.
-LOGIN_REDIRECT_URL = "notifications:notification_list"
-# (Batch 2, Item 1) accounts.views.BDHLoginView now picks the landing page
-# per person - Dashboard for the roles that can see it, Notifications for
-# everyone else; LOGIN_REDIRECT_URL above is only the fallback.
+# Everyone lands on the homepage after logging in, every time (owner decisions 2026-10-09 and 2026-12-06).
+# accounts.views.BDHLoginView always sends people there and ignores ?next=; this is only Django's fallback.
+LOGIN_REDIRECT_URL = "homepage:home"
 
 # An expired login form (old tab, browser history, Back button) used to
 # show Django's "403 CSRF verification failed" page. This shows the login
@@ -361,6 +354,22 @@ HELP_CONTACTS = {
     "ictu_email": os.environ.get("BDH_HRIS_HELP_ICTU_EMAIL", "").strip(),
     "hr_email": os.environ.get("BDH_HRIS_HELP_HR_EMAIL", "").strip(),
     "hr_phone": os.environ.get("BDH_HRIS_HELP_HR_PHONE", "").strip(),
+    "dpo_phone": os.environ.get("BDH_HRIS_HELP_DPO_PHONE", "").strip(),
+}
+
+# Privacy Notice, Performance Management System (owner, 2026-12-07: decision 1 = B, shown as text in the HRMS;
+# decision 2 = A, the COH's approval date is the effective date). Dates and positions from the signed copy; the
+# names come from the server .env only (the DPO's from BDH_HRIS_HELP_DPO_NAME above); a blank name shows the
+# position alone.
+PMS_PRIVACY_NOTICE = {
+    "effective": "2026-12-04",
+    "history": [
+        {"step": "Prepared", "position": "HRMO Designate", "date": "2026-12-02",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_PREPARED_BY", "").strip()},
+        {"step": "Accepted", "position": "Data Protection Officer", "date": "2026-12-03", "name_from": "dpo_name"},
+        {"step": "Approved", "position": "Chief of Hospital", "date": "2026-12-04",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_APPROVED_BY", "").strip()},
+    ],
 }
 
 # Test system banner (owner request 2026-10-27): set BDH_HRIS_TEST_SYSTEM=1 in the
@@ -378,3 +387,25 @@ LOGOUT_REDIRECT_URL = "login"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# HR Documents (owner plan and decisions D1-D10, 2026-12-06; docs/plan-2026-12-06-hr-documents.md).
+# Files are kept in MEDIA_ROOT/hr_documents/ and served only through permission checks.
+HR_DOCUMENT_MAX_MB = int(os.environ.get("BDH_HRIS_HR_DOCUMENT_MAX_MB", "25"))
+HR_DOCUMENT_MAX_UNPACKED_MB = 100  # a DOCX/XLSX that opens to more than this is refused (zip bomb guard)
+# Retention (owner, from the Records Officer, 2026-12-06; confirmed by the owner 2026-12-07): superseded and retired
+# versions are kept at least 3 years after the date they were replaced or retired. Display only (master list, document
+# page); the HRMS never deletes them.
+HR_DOCUMENT_RETENTION_YEARS = 3
+# D10 = A: a short fixed list, confirmed by the owner 2026-12-07; a change is a one-line edit here.
+HR_DOCUMENT_CATEGORIES = [
+    "Leave and Attendance", "Recruitment and Selection", "Learning and Development", "Performance",
+    "Rewards and Recognition", "Discipline", "Employee Welfare", "General",
+]
+# Who keeps a document up to date: the sections (HR shown as "HR") plus two offices that are not sections.
+HR_DOCUMENT_OWNERS = [
+    "HR", "Administrative Office (AO)", "Office of the Chief of Hospital", "Medical Services Section",
+    "Nursing Service Section", "Radiology Section", "Laboratory Section", "Pharmacy Section",
+    "Health Information Management Section", "Medical Social Service Section", "Accounting and Finance Section",
+    "General Services Section", "Procurement, Property and Supply Section", "Dietary Section",
+]

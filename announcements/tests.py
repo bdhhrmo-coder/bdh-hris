@@ -97,7 +97,8 @@ class AnnouncementTests(TestCase):
         for a in Announcement.objects.all():
             services.publish(a, self.hradmin.user)
         self.client.force_login(self.labber.user)
-        page = self.client.get(reverse("homepage:home") + "?type=POLICY").content.decode()
+        # Homepage Stage 2: Home shows the latest 3; filtering by type is on the Announcements page.
+        page = self.client.get(reverse("announcements:list") + "?type=POLICY").content.decode()
         self.assertIn("Dress code", page)
         self.assertNotIn("Fun run", page)
 

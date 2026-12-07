@@ -7,6 +7,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <script>document.documentElement.classList.add("js");</script>
+  {# Homepage Stage 1: a hidden sidebar stays hidden from the first paint (this browser only). #}
+  <script>try { if (localStorage.getItem("bdh-nav-hidden") === "1") document.documentElement.classList.add("nav-hidden"); } catch (e) {}</script>
   <title>{% if test_system %}[TEST] {% endif %}{% block title %}BDH HRMS{% endblock %}</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
@@ -31,88 +33,86 @@
     {% endif %}
     {% endblock %}
     {% include "components/icon_sprite.html" %}
-    <div class="app-shell" x-data="{ navOpen: false }" @keydown.escape.window="navOpen = false">
+    {% comment %}Homepage plan Stage 1 (owner, 2026-12-06): the top bar keeps the menu button, brand, page jump,
+       bell (with a short list) and the account menu. Greeting, date, Change password, Log out and the light/dark
+       switch left the top bar: Settings, the sidebar's bottom group and the account menu hold them now.{% endcomment %}
+    <div class="app-shell" x-data="{ navOpen: false, navHidden: document.documentElement.classList.contains('nav-hidden'),
+         toggleNav() { if (window.matchMedia('(max-width: 1023px)').matches) { this.navOpen = !this.navOpen; return; }
+                       this.navHidden = !this.navHidden; document.documentElement.classList.toggle('nav-hidden', this.navHidden);
+                       try { localStorage.setItem('bdh-nav-hidden', this.navHidden ? '1' : '0'); } catch (e) {} } }"
+         @keydown.escape.window="navOpen = false">
       <header class="app-topbar">
-        <button type="button" class="menu-button" @click="navOpen = !navOpen" :aria-expanded="navOpen.toString()"
-                aria-controls="app-sidebar">
-          {% icon "menu" %}<span>Menu</span>
+        <button type="button" class="menu-button" @click="toggleNav()" :aria-expanded="(navOpen || !navHidden).toString()"
+                aria-controls="app-sidebar" aria-label="Show or hide the menu">
+          {% icon "menu" %}<span class="sr-only">Menu</span>
         </button>
-        <img class="brand-logo" src="{% static 'images/bdh-logo.png' %}" alt="Bataraza District Hospital">
-        <div class="brand-text">
-          HRMS
-          <small>Bataraza District Hospital</small>
-        </div>
-        <div class="spacer"></div>
-        {# Batch 2, Item 4: bell with a live unread count (own notifications only). #}
-        <a href="{% url 'notifications:notification_list' %}" class="topbar-bell" x-data
-           :aria-label="$store.notif.count ? $store.notif.count + ' unread notifications' : 'Notifications'"
-           aria-label="{% if unread_notification_count %}{{ unread_notification_count }} unread notifications{% else %}Notifications{% endif %}">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/>
-            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-          </svg>
-          <span class="bell-count" x-show="$store.notif.count" x-text="$store.notif.label"
-                {% if not unread_notification_count %}style="display:none"{% endif %}>{{ unread_notification_label }}</span>
+        <a class="brand" href="{% url 'homepage:home' %}">
+          <img class="brand-logo" src="{% static 'images/bdh-logo.png' %}" alt="">
+          <span class="brand-text">BDH HRMS<small>Bataraza District Hospital</small></span>
         </a>
-        {# Part 1c: quick light / dark switch; the full choice (incl. "Same as my device") is on My Profile. #}
-        <form method="post" action="{% url 'set_theme' %}" class="theme-toggle-form">{% csrf_token %}
-          <input type="hidden" name="next" value="{{ request.get_full_path }}">
-          <input type="hidden" name="theme" value="{% if ui_theme == 'dark' %}light{% else %}dark{% endif %}"
-                 x-data x-init="$el.value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'">
-          <button type="submit" class="theme-toggle" title="Switch light / dark mode" aria-label="Switch light / dark mode">
-            {% icon "moon" "theme-icon-moon" %}{% icon "sun" "theme-icon-sun" %}
+        <div class="topbar-middle">
+          {% if nav_pages %}
+          <div hidden>{{ nav_pages|json_script:"nav-pages" }}</div>
+          {% include "components/page_jump.html" with where="top" %}
+          {% endif %}
+        </div>
+        {# Bell: a short list of the latest 5 (own notifications only); without scripts it opens the full page. #}
+        <div class="topbar-pop" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+          <a href="{% url 'notifications:notification_list' %}" class="topbar-bell" role="button" aria-haspopup="true"
+             :aria-expanded="open.toString()"
+             @click.prevent="open = !open; if (open) htmx.ajax('GET', '{% url 'notifications:latest' %}', { target: '#bell-list', swap: 'innerHTML' })"
+             :aria-label="$store.notif.count ? $store.notif.count + ' unread notifications' : 'Notifications'"
+             aria-label="{% if unread_notification_count %}{{ unread_notification_count }} unread notifications{% else %}Notifications{% endif %}">
+            {% icon "bell" %}
+            <span class="bell-count" x-show="$store.notif.count" x-text="$store.notif.label"
+                  {% if not unread_notification_count %}style="display:none"{% endif %}>{{ unread_notification_label }}</span>
+          </a>
+          <div class="topbar-panel bell-panel" x-show="open" x-cloak>
+            <p class="panel-title">Notifications</p>
+            <div id="bell-list"><p class="panel-empty">Loading...</p></div>
+            <a class="panel-footer" href="{% url 'notifications:notification_list' %}">See all notifications</a>
+          </div>
+        </div>
+        {# Account menu: full name, roles, My Profile, Settings, Log out. #}
+        <div class="topbar-pop" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+          <button type="button" class="account-button" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true">
+            {% if user.employee %}{% avatar user.employee "sm" %}{% endif %}
+            <span class="account-first">{% if user.employee %}{{ user.employee.first_name }}{% else %}{{ user.username }}{% endif %}</span>
+            {% icon "chevron-down" %}
           </button>
-        </form>
-        <div class="user-chip">
-          {% if user.employee %}{% avatar user.employee "sm" %}{% endif %}
-          <span class="user-name">{{ header_greeting }}, {% if user.employee %}{{ user.employee.first_name }}{% else %}{{ user.username }}{% endif %}
-            <small class="header-date">{{ header_today|date:"D, M j, Y" }}</small>
-          &middot;</span>
-          <a href="{% url 'password_change' %}" class="topbar-link">Change password</a>
-          &middot;
-          <form method="post" action="{% url 'logout' %}" class="logout-form">
-            {% csrf_token %}
-            <button type="submit" class="link-button">Log out</button>
-          </form>
+          <div class="topbar-panel account-panel" x-show="open" x-cloak>
+            <p class="account-name">{% if user.employee %}{{ user.employee.full_name }}{% else %}{{ user.username }}{% endif %}</p>
+            {% if account_roles %}<ul class="account-roles">{% for r in account_roles %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+            <nav aria-label="Account">
+              {% if user.employee %}<a href="{% url 'employees:my_profile_edit_request' %}">{% icon "user-round" %}My Profile</a>{% endif %}
+              <a href="{% url 'settings_page' %}">{% icon "settings" %}Settings</a>
+              <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+                <button type="submit" class="link-button logout-link">{% icon "log-out" %}Log out</button>
+              </form>
+            </nav>
+          </div>
         </div>
       </header>
       <aside class="app-sidebar" id="app-sidebar" :class="{ 'is-open': navOpen }" aria-label="Main menu">
         {% comment %}Menu comes from employees/navigation.py (one place to edit). Batch 6; Part 1b.{% endcomment %}
-        {# Part 1b (owner plan 2026-11-29): one link per group; a group opens its card page. #}
-        {% if nav_pages %}
-        {% comment %}Round 1 issue 12 (2026-12-02): a small type-to-filter list instead of the browser datalist, which did not
-           open the page until the box lost focus. Opens on click; arrows then Enter, or click, opens the page.{% endcomment %}
-        <div hidden>{{ nav_pages|json_script:"nav-pages" }}</div>
-        <div class="nav-jump" x-data="{ q: '', open: false, act: 0, pages: JSON.parse(document.getElementById('nav-pages').textContent),
-             get hits() { var w = this.q.toLowerCase().split(/\s+/).filter(Boolean);
-                          return this.pages.filter(function (p) { var l = p.label.toLowerCase(); return w.every(function (x) { return l.indexOf(x) !== -1; }); }); },
-             go(p) { if (p) window.location = p.url; } }" @click.outside="open = false">
-          <label for="nav-jump-input" class="sr-only">Go to a page</label>
-          {% icon "search" %}
-          <input id="nav-jump-input" type="search" placeholder="Go to a page..." autocomplete="off"
-                 role="combobox" aria-autocomplete="list" aria-controls="nav-jump-list" :aria-expanded="open ? 'true' : 'false'"
-                 :aria-activedescendant="open && hits.length ? 'nav-jump-' + act : null"
-                 x-model="q" @focus="open = true" @click="open = true" @input="open = true; act = 0"
-                 @keydown.down.prevent="open = true; act = Math.min(act + 1, hits.length - 1)"
-                 @keydown.up.prevent="act = Math.max(act - 1, 0)"
-                 @keydown.enter.prevent="go(hits[act])" @keydown.escape="open = false" @keydown.tab="open = false">
-          <ul id="nav-jump-list" class="nav-jump-list" role="listbox" aria-label="Pages" x-show="open" x-cloak>
-            <template x-for="(p, i) in hits" :key="p.url">
-              <li role="option" :id="'nav-jump-' + i" :aria-selected="i === act ? 'true' : 'false'"
-                  @mousedown.prevent="go(p)" @mousemove="act = i" x-text="p.label"></li>
-            </template>
-            <li class="nav-jump-empty" x-show="!hits.length">No page found.</li>
-          </ul>
-        </div>
-        {% endif %}
-        <nav>
+        {% if nav_pages %}{% include "components/page_jump.html" with where="side" %}{% endif %}
+        <nav class="nav-main">
           {% for g in nav_groups %}
           <a class="nav-top-link{% if g.current %} is-current{% endif %}" href="{{ g.url }}" data-group="{{ g.key }}"{% if g.current %} aria-current="page"{% endif %}>
             {% icon g.icon %}<span>{{ g.label }}</span>
             {% if g.count %}<span class="count" title="Waiting for your action">{{ g.count }}</span>{% endif %}
           </a>
           {% endfor %}
+        </nav>
+        {# Stage 1: bottom group, pinned under a thin divider (Image 1). Log out keeps the same secure POST form. #}
+        <nav class="nav-bottom" aria-label="Account and help">
+          <a class="nav-top-link{% if request.resolver_match.url_name == 'settings_page' %} is-current{% endif %}" href="{% url 'settings_page' %}">{% icon "settings" %}<span>Settings</span></a>
+          <a class="nav-top-link{% if request.resolver_match.url_name == 'notification_list' %} is-current{% endif %}" href="{% url 'notifications:notification_list' %}">{% icon "bell" %}<span>Notifications</span>
+            <span class="count" x-data x-show="$store.notif.count" x-text="$store.notif.label"{% if not unread_notification_count %} style="display:none"{% endif %}>{{ unread_notification_label }}</span></a>
+          <a class="nav-top-link{% if request.resolver_match.url_name == 'help_support' %} is-current{% endif %}" href="{% url 'help_support' %}">{% icon "circle-help" %}<span>Help &amp; Support</span></a>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button type="submit" class="nav-top-link nav-logout">{% icon "log-out" %}<span>Log out</span></button>
+          </form>
         </nav>
       </aside>
       <div class="nav-backdrop" x-show="navOpen" x-transition.opacity @click="navOpen = false" style="display:none"></div>

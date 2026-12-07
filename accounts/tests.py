@@ -177,14 +177,27 @@ class PermanentLoginLinkTests(TestCase):
         self.assertRedirects(hr.post("/hris/login/", {"username": "hrboss", "password": PASSWORD}),
                              reverse("homepage:home"))
 
-    def test_inner_page_bookmark_logs_in_then_returns_there(self):
+    def test_inner_page_bookmark_logs_in_to_the_homepage(self):
+        # Owner, 2026-12-06: every login lands on Home; a ?next= page (bookmark, timed-out page) is not followed.
         response = self.client.get(reverse("leave:my_applications"))
         self.assertRedirects(response, "/hris/login/?next=/leave/mine/", fetch_redirect_response=False)
         page = self.client.get(response.url)
         self.assertContains(page, "Please log in to continue.")
         after = self.client.post(response.url, {"username": "staff", "password": PASSWORD,
                                                 "next": reverse("leave:my_applications")})
-        self.assertRedirects(after, reverse("leave:my_applications"), fetch_redirect_response=False)
+        self.assertRedirects(after, reverse("homepage:home"), fetch_redirect_response=False)
+
+    def test_first_password_change_lands_on_the_homepage(self):
+        from employees.models import Employee
+
+        Employee.objects.filter(user__username="staff").update(must_change_password=True)
+        self.client.post("/hris/login/", {"username": "staff", "password": PASSWORD})
+        self.assertRedirects(self.client.get(reverse("leave:my_applications")), reverse("password_change"),
+                             fetch_redirect_response=False)
+        r = self.client.post(reverse("password_change"), {"old_password": PASSWORD, "new_password1": "Made-up#Pass2026",
+                                                         "new_password2": "Made-up#Pass2026"})
+        self.assertRedirects(r, reverse("homepage:home"), fetch_redirect_response=False)
+        self.assertFalse(Employee.objects.get(user__username="staff").must_change_password)
 
     def test_next_pointing_at_login_or_logout_does_not_loop(self):
         for bad in ("/hris/login/", "/logout/", "/login/", "/admin/"):

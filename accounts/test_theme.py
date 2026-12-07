@@ -79,10 +79,12 @@ class ThemeTests(TestCase):
         self.client.logout()
         self.assertEqual(self.html_theme(reverse("login")), "light")
 
-    def test_header_switch_and_profile_choice_present(self):
+    def test_choice_on_profile_and_settings_not_in_the_top_bar(self):
+        # Homepage plan Stage 1 (owner, 2026-12-06): the light/dark switch left the top bar for Settings.
         page = self.client.get(reverse("employees:my_profile_edit_request"))
-        self.assertContains(page, 'class="theme-toggle"')
+        self.assertNotContains(page, 'class="theme-toggle"')
         self.assertContains(page, "Same as my device")
+        self.assertContains(self.client.get(reverse("settings_page")), "Same as my device")
 
 
 class DarkCssTests(TestCase):

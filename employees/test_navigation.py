@@ -153,7 +153,7 @@ class MenuLookTests(TestCase):
     def test_sidebar_has_one_link_per_group_and_one_current(self):
         self.login()
         html = self.client.get(reverse("leave:leave_queue")).content.decode()
-        nav = html.split("<nav>")[1].split("</nav>")[0]
+        nav = html.split('<nav class="nav-main">')[1].split("</nav>")[0]
         self.assertEqual(nav.count('class="nav-top-link'), 8)  # 7 + Activities (Phase 3)
         self.assertEqual(nav.count('aria-current="page"'), 1)
         self.assertIn('data-group="approvals"', nav.split('aria-current="page"')[0].rsplit("<a ", 1)[1])
@@ -199,7 +199,7 @@ class MenuLookTests(TestCase):
     def test_page_jump_lists_only_visible_pages(self):
         self.client.force_login(person("lookjump").user)
         html = self.client.get("/hris/home/").content.decode()
-        self.assertIn('id="nav-jump-list"', html)
+        self.assertIn('id="nav-jump-list-top"', html)  # moved to the top bar (homepage Stage 1)
         self.assertIn(reverse("leave:my_applications"), html)
         self.assertNotIn(reverse("dashboard:dashboard_home"), html)
 
@@ -214,9 +214,11 @@ class MenuLookTests(TestCase):
 
     def test_coh_quick_actions_have_no_cto(self):
         self.client.force_login(person("lookcoh", R.CHIEF_OF_HOSPITAL).user)
-        labels = [q["label"] for q in self.client.get("/hris/home/").context["quick_actions"]]
-        self.assertNotIn("CTO", labels)
-        self.assertIn("Dashboard", labels)
+        # Homepage Stage 2: the File Leave / CTO tile offers Leave only (CTO does not apply to the COH).
+        tiles = {q["label"]: q for q in self.client.get("/hris/home/").context["quick_actions"]}
+        leave_tile = tiles["File Leave / CTO Request"]
+        self.assertEqual(leave_tile["choices"], [])
+        self.assertEqual(leave_tile["url"], reverse("leave:leave_apply"))
 
 
 class PerformanceMenuByRoleTests(TestCase):

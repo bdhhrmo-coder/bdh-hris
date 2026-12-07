@@ -275,7 +275,12 @@ def rate(request, pk):
     for comp, inds in raters.items_for(a):
         groups.append((comp, [(i, i.wording(a.wording) if a.form != "C" else i.wording_1, answers.get(i.code))
                               for i in inds]))
+    extra = {}
+    if step == "orientation":  # the PMS Privacy Notice is shown before the first form of each period (owner 2026-12-07)
+        from accounts.views import pms_notice_context
+        extra = pms_notice_context()
     return render(request, "performance/rate.html", {
+        **extra,
         "a": a, "step": step, "groups": groups, "comments": comments,
         "question": raters.contact_question(a) if raters.asks_contact(a) else "",
         "scale": [(5, "Always or almost always"), (4, "Often"), (3, "Sometimes"), (2, "Rarely"), (1, "Never")]})

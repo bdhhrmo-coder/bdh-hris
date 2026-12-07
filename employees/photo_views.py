@@ -28,6 +28,9 @@ def my_photo(request):
             messages.success(request, "Your photo was saved.")
         except ValidationError as e:
             messages.error(request, " ".join(e.messages) + " Nothing was changed.")
+    nxt = request.POST.get("next", "")  # Settings page (homepage Stage 1) comes back to itself
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}):
+        return redirect(nxt)
     return redirect("employees:my_profile_edit_request")
 
 

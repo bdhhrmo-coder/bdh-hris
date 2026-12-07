@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% if editing %}Edit details{% else %}Add a document{% endif %} — BDH HRMS{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a>{% if doc %} &rsaquo; <a href="{% url 'hrdocs:manage_document' doc.pk %}">{{ doc.title }}</a>{% endif %}</p>
+<h1>{% if editing %}Edit details{% else %}Add a document{% endif %}</h1>
+<div class="card form-card">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if dform.non_field_errors %}<div class="msg error">{{ dform.non_field_errors|join:" " }}</div>{% endif %}
+    <h2>The document</h2>
+    {% include "hrdocs/_fields.html" with form=dform %}
+    {% if adding %}
+    <h2>First revision</h2>
+    <p class="muted">Copy the code, revision and approval reference exactly as printed. If you don't know one, save a draft and finish it later. Never guess.</p>
+    {% include "hrdocs/_fields.html" with form=rform %}
+    <div class="field-block">
+      <button type="submit" name="action" value="draft">Save as draft</button>
+      <button type="submit" name="action" value="another" class="btn-secondary">Save draft and add another</button>
+      {% if is_admin %}<button type="submit" name="action" value="publish" class="btn-secondary">Save and publish</button>
+      {% else %}<p class="field-help">An HR Administrator publishes it.</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="field-block"><button type="submit">Save details</button></div>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}

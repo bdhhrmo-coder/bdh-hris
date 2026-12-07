@@ -1,0 +1,25 @@
+{% load ui %}
+{% comment %}"Go to a page..." (Part 1b; Round 1 issue 12; moved to the top bar in Stage 1 of the homepage plan,
+   2026-12-06). Lists only the pages in this person's menu (nav_pages). `where` makes the ids unique: the top bar
+   copy shows on wider screens, the sidebar copy on phones (CSS), so the box is never lost.{% endcomment %}
+<div class="nav-jump nav-jump-{{ where }}" x-data="{ q: '', open: false, act: 0, pages: JSON.parse(document.getElementById('nav-pages').textContent),
+     get hits() { var w = this.q.toLowerCase().split(/\s+/).filter(Boolean);
+                  return this.pages.filter(function (p) { var l = p.label.toLowerCase(); return w.every(function (x) { return l.indexOf(x) !== -1; }); }); },
+     go(p) { if (p) window.location = p.url; } }" @click.outside="open = false">
+  <label for="nav-jump-input-{{ where }}" class="sr-only">Go to a page</label>
+  {% icon "search" %}
+  <input id="nav-jump-input-{{ where }}" type="search" placeholder="Go to a page..." autocomplete="off"
+         role="combobox" aria-autocomplete="list" aria-controls="nav-jump-list-{{ where }}" :aria-expanded="open ? 'true' : 'false'"
+         :aria-activedescendant="open && hits.length ? 'nav-jump-{{ where }}-' + act : null"
+         x-model="q" @focus="open = true" @click="open = true" @input="open = true; act = 0"
+         @keydown.down.prevent="open = true; act = Math.min(act + 1, hits.length - 1)"
+         @keydown.up.prevent="act = Math.max(act - 1, 0)"
+         @keydown.enter.prevent="go(hits[act])" @keydown.escape="open = false" @keydown.tab="open = false">
+  <ul id="nav-jump-list-{{ where }}" class="nav-jump-list" role="listbox" aria-label="Pages" x-show="open" x-cloak>
+    <template x-for="(p, i) in hits" :key="p.url">
+      <li role="option" :id="'nav-jump-{{ where }}-' + i" :aria-selected="i === act ? 'true' : 'false'"
+          @mousedown.prevent="go(p)" @mousemove="act = i" x-text="p.label"></li>
+    </template>
+    <li class="nav-jump-empty" x-show="!hits.length">No page found.</li>
+  </ul>
+</div>

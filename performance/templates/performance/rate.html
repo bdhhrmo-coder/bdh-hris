@@ -26,7 +26,12 @@
     <li><strong>Rate what you saw them do.</strong> Friendship, a grudge, or getting even has no place here.</li>
     <li><strong>Didn't see it? Choose N/O.</strong> If you haven't worked with them closely enough, say so. That is an honest answer, not a bad one.</li></ol>
   <p>Your ratings are <strong>confidential, not anonymous.</strong> HR keeps a record of who rated whom so the process can be checked. Results are shown only as group averages of at least 3 people. Ratings are used for feedback, for awards, and as <em>supplementary</em> input to personnel decisions, never as the only basis for one.</p>
-  <button type="submit">I understand — start rating</button>
+  <details class="pms-notice" open>
+    <summary><strong>Privacy Notice: Performance Management System</strong> (please read before you rate)</summary>
+    <div class="pms-notice-body">{% include "registration/_pms_privacy_body.html" %}</div>
+    <p><a href="{% url 'help_privacy_pms' %}" target="_blank" rel="noopener">Open the Privacy Notice on its own page</a></p>
+  </details>
+  <button type="submit">I have read the Privacy Notice — start rating</button>
 </form>
 {% else %}
 <form method="post" hx-post="{% url 'performance:rate_autosave' a.pk %}" hx-trigger="change delay:400ms" hx-target="#autosave" hx-swap="innerHTML">{% csrf_token %}

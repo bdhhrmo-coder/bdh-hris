@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Manage HR Documents — BDH HRMS{% endblock %}
+{% block content %}
+{% comment %}HR Documents, HR side (owner plan 2026-12-06). Every document, including drafts, scheduled,
+superseded and retired ones. Status is worked out from the revisions and written out, never shown by colour alone.{% endcomment %}
+<div class="split-row spread">
+  <h1>Manage HR Documents</h1>
+  <div><a class="btn" href="{% url 'hrdocs:add' %}">+ Add a document</a> <a class="btn-secondary" href="{% url 'hrdocs:master_list' %}">Master list (Excel)</a></div>
+</div>
+<p class="muted">HR adds documents and uploads revisions as drafts. {% if is_admin %}You{% else %}An HR Administrator{% endif %} publish{% if not is_admin %}es{% endif %} them with the approval reference typed from the signed approval; the HRMS does not approve. Nothing is ever deleted.</p>
+<form method="get" class="filter-bar card"><div class="form-row">
+  <label>Search title or code<input type="search" name="q" value="{{ q }}" size="26"></label>
+  <label>Status<select name="status"><option value="">All</option>{% for s in states %}<option value="{{ s }}" {% if status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  <label>Kind<select name="kind"><option value="">All</option>{% for v, l in kinds %}<option value="{{ v }}" {% if kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Visible to<select name="visibility"><option value="">All</option>{% for v, l in levels %}<option value="{{ v }}" {% if visibility == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <button type="submit">Filter</button>
+</div></form>
+<div class="card"><div class="table-scroll">
+<table>
+  <thead><tr><th>Title</th><th>Kind</th><th>Code</th><th>Rev.</th><th>Effective</th><th>Status</th><th>Visible to</th><th>Kept by</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><a href="{% url 'hrdocs:manage_document' r.doc.pk %}"><strong>{{ r.doc.title }}</strong></a>{% if r.doc.online_page %}<br><small class="muted">Filed in the HRMS: {{ r.doc.online_label }}</small>{% endif %}</td>
+    <td>{{ r.doc.get_kind_display }}</td>
+    <td>{{ r.doc.code|default:"–" }}</td>
+    <td>{% if r.current %}{{ r.current.revision }}{% elif r.latest %}{{ r.latest.revision }}{% else %}–{% endif %}</td>
+    <td>{% if r.current %}{{ r.current.effective_date|date:"M j, Y" }}{% elif r.scheduled %}{{ r.scheduled.0.effective_date|date:"M j, Y" }}{% else %}–{% endif %}</td>
+    <td><span class="badge {% if r.state == 'Current' %}badge-approved{% elif r.state == 'Retired' %}badge-not-approved{% elif r.state == 'Scheduled' %}badge-pending{% endif %}">{{ r.state }}</span>
+      {% if r.state == "Current" and r.scheduled %}<br><small class="muted">Rev. {{ r.scheduled.0.revision }} from {{ r.scheduled.0.effective_date|date:"M j, Y" }}</small>{% endif %}
+      {% if r.drafts %}<br><small class="muted">{{ r.drafts|length }} draft{{ r.drafts|length|pluralize }} waiting</small>{% endif %}
+      {% if r.state == "Retired" %}<br><small class="muted">{{ r.doc.retired_reason|truncatechars:60 }}</small>{% endif %}</td>
+    <td>{{ r.doc.get_visibility_display }}</td>
+    <td>{{ r.doc.owner }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="8" class="empty-note">No documents{% if q or status or kind or visibility %} match the filter{% else %} yet. Use "+ Add a document"{% endif %}.</td></tr>{% endfor %}
+  </tbody>
+</table>
+</div><p class="muted" style="margin:.6rem 0 0">Showing {{ rows|length }} of {{ total }} document{{ total|pluralize }}.</p></div>
+{% endblock %}

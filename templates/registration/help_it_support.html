@@ -57,7 +57,8 @@
   </ul>
   <p>For questions or concerns about your personal data, contact the BDH Data Protection Officer:
     {% firstof contacts.dpo_name "[to be confirmed]" %} / Email:
-    {% if contacts.dpo_email %}<a href="mailto:{{ contacts.dpo_email }}">{{ contacts.dpo_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
+    {% if contacts.dpo_email %}<a href="mailto:{{ contacts.dpo_email }}">{{ contacts.dpo_email }}</a>{% else %}[to be confirmed]{% endif %}{% if contacts.dpo_phone %} / Phone: <a href="tel:{{ contacts.dpo_phone|cut:'-'|cut:' ' }}">{{ contacts.dpo_phone }}</a>{% endif %}</p>
+  <p>Performance ratings have their own notice: <a href="{% url 'help_privacy_pms' %}">Privacy Notice: Performance Management System</a>.</p>
 </section>
 
 <section id="contact" aria-labelledby="h-contact">

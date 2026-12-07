@@ -251,6 +251,20 @@ old backups automatically. Someone on HR/IT should periodically clear out
 backups that are no longer needed; how often and how far back to keep is
 an operational decision for the hospital, not something to automate away.
 
+**HR Documents files (owner plan 2026-12-06).** Policies, manuals and blank forms that HR publishes are
+stored in `secure_media\hr_documents\` (inside `BDH_HRIS_MEDIA_ROOT`). They are not in the database dump:
+back up the **whole** `secure_media` folder **the same night** as the database, and restore both from the
+same night. After any restore (and once as a test on the test PC), run:
+
+```powershell
+venv\Scripts\python.exe manage.py check_hr_documents
+```
+
+It only reads. It lists any file that is missing or changed and ends with `OK` when everything matches.
+Please also confirm that the server's antivirus scans `secure_media` (no exclusion on that folder), that
+only the HRMS service account can write it, and that no network share exposes it. Expect about 1-2 GB in
+the first year. Superseded versions are kept at least 3 years (Records Officer); the HRMS never deletes them.
+
 ## 8a. Scheduled CTO jobs and the time zone
 
 **Time zone.** All CTO deadlines (Nov 30 filing, Dec 15 use, Dec 16

@@ -1,0 +1,3 @@
+{% if doc.online_page %}<a class="btn-sm" href="{% url doc.online_url_name %}">File in the HRMS</a>
+{% elif rev.file_type == "PDF" %}<a class="btn-secondary btn-sm" href="{% url 'hrdocs:file' doc.pk %}" target="_blank" rel="noopener">Open PDF</a>
+{% else %}<a class="btn-secondary btn-sm" href="{% url 'hrdocs:file' doc.pk %}">Download ({{ rev.file_type }})</a>{% endif %}
