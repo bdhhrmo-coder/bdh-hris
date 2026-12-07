@@ -16,7 +16,7 @@
     <td>{{ r.employee_b.full_name }}</td>
     <td>{{ r.date_b }}</td>
     <td>{{ r.get_kind_display }}{% if r.shifts_label %}<br><small>Shifts: {{ r.shifts_label }}</small>{% endif %}{% if r.is_emergency %}<br><small>{{ r.emergency_justification }}</small>{% endif %}{% if r.is_cross_unit %}<br><small><strong>Cross-unit:</strong> both unit heads endorse</small>{% endif %}{% for w in r.warning_list %}<br><small class="text-warning"><strong>Warning:</strong> {{ w }}</small>{% endfor %}</td>
-    <td>{% status_badge r.status r.get_status_display %}</td>
+    <td>{% stage_badge r %}</td>
     <td class="row-actions">
       <a href="{% url 'exchange:print_exchange_form' r.pk %}" target="_blank">Print form</a>
       <form method="post" action="{% url 'exchange:exchange_action' r.pk %}" x-data="{ remark: '' }">

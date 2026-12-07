@@ -9,7 +9,7 @@
     <tr><th>Employee B</th><td>{{ r.employee_b.full_name }} &middot; {{ r.date_b|date:"D, M d, Y" }}</td></tr>
     <tr><th>Kind</th><td>{{ r.get_kind_display }}{% if r.shifts_label %} &middot; {{ r.shifts_label }}{% endif %}</td></tr>
     {% if r.reason %}<tr><th>Reason</th><td>{{ r.reason }}</td></tr>{% endif %}
-    <tr><th>Status</th><td>{% status_badge r.status r.get_status_display %}</td></tr>
+    <tr><th>Status</th><td>{% stage_badge r %}</td></tr>
     <tr><th>Filed</th><td>{% filed r %}</td></tr>
   </table>
   <p class="row-actions"><a class="btn btn-secondary" href="{% url 'exchange:print_exchange_form' r.pk %}" target="_blank">Print</a></p>

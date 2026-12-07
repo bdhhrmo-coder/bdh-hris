@@ -5,7 +5,7 @@
 {% block content %}
 <div class="split-row">
   <h1>Attendance correction</h1>
-  {% status_badge correction.status correction.get_status_display %}
+  {% stage_badge correction %}
 </div>
 <p class="muted mt-0">
   {{ correction.employee.full_name }} &middot; {{ correction.get_correction_type_display }}

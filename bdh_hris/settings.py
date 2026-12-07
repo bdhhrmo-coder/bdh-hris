@@ -348,6 +348,11 @@ HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "1.0")
 # IT Support and Privacy Notice page (p1-login, owner decision 2026-11-29, Option A):
 # real names and contacts live in the server's .env, never in the code or GitHub.
 # A blank value shows "[to be confirmed]" on the page.
+# fix-r3 item 2 (owner decision 2026-12-07, 2 = A): what the section-wide Supervisor step is CALLED in status
+# wording ("Endorsed by Unit Head, waiting: Chief Nurse"). Display only: who may act is still decided by role
+# scope (CLAUDE.md 8f). A section not listed shows "Section Head".
+SECTION_HEAD_TITLES = {"Nursing Service Section": "Chief Nurse"}
+
 HELP_CONTACTS = {
     "dpo_name": os.environ.get("BDH_HRIS_HELP_DPO_NAME", "").strip(),
     "dpo_email": os.environ.get("BDH_HRIS_HELP_DPO_EMAIL", "").strip(),

@@ -9,7 +9,7 @@
     <tr><th>Date</th><td>{{ r.start_date|date:"D, M d, Y" }}{% if r.end_date and r.end_date != r.start_date %} – {{ r.end_date|date:"D, M d, Y" }}{% endif %}{% if r.time_from %} &middot; {{ r.time_from|time:"h:i A" }} – {{ r.time_to|time:"h:i A"|default:"—" }}{% endif %}</td></tr>
     {% if r.destination %}<tr><th>Destination</th><td>{{ r.destination }}</td></tr>{% endif %}
     <tr><th>Purpose</th><td>{{ r.purpose|linebreaksbr }}</td></tr>
-    <tr><th>Status</th><td>{% status_badge r.status r.get_status_display %}</td></tr>
+    <tr><th>Status</th><td>{% stage_badge r %}</td></tr>
     <tr><th>Filed</th><td>{% filed r %}</td></tr>
   </table>
 </div>

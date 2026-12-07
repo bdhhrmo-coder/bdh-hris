@@ -7,7 +7,7 @@
 {% else %}<p><a href="{% url 'outonpass:queue' %}">&larr; Out-on-Pass waiting for me</a></p>{% endif %}
 <div class="split-row spread">
   <h1>Pass {{ p.pass_number }}</h1>
-  {% status_badge p.status p.get_status_display %}
+  {% stage_badge p %}
 </div>
 <div class="card form-card">
   <table class="detail-table">

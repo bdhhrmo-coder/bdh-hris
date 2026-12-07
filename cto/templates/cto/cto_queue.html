@@ -15,10 +15,10 @@
 <div class="card">
 <h2 class="mt-0">CTO claims awaiting my action</h2>
 <table>
-  <tr><th>#</th><th>Employee</th><th>Filed</th><th>Type</th><th>Step</th><th></th></tr>
+  <tr><th>#</th><th>Employee</th><th>Filed</th><th>Type</th><th>Status</th><th></th></tr>
   {% for c in pending_claims %}
   <tr><td>{{ c.pk }}</td><td>{{ c.employee.full_name }}</td><td>{% filed c short=1 %}</td><td>{{ c.get_duty_type_display }}{% if c.is_exception %} (exception){% endif %}{% if c.employee.separation_status %} <span class="badge badge-pending">Separating — last day {{ c.employee.last_day_of_service }}</span>{% endif %}</td>
-      <td>{{ c.get_current_step_display }}</td><td><a href="{% url 'cto:claim_detail' c.pk %}">Open</a></td></tr>
+      <td>{% stage_badge c %}</td><td><a href="{% url 'cto:claim_detail' c.pk %}">Open</a></td></tr>
   {% empty %}
   <tr><td colspan="7" class="empty-note">Nothing awaiting your action.</td></tr>
   {% endfor %}
@@ -36,7 +36,7 @@
     <td>{{ a.start_date }} to {{ a.end_date }}</td>
     <td>{{ a.number_of_days }}</td>
     <td>{{ a.reason }}</td>
-    <td>{% status_badge a.status a.get_status_display %}</td>
+    <td>{% stage_badge a %}</td>
     <td class="row-actions">
       <a href="{% url 'cto:print_cto_form' a.pk %}" target="_blank">Print form</a>
       <form method="post" action="{% url 'cto:cto_action' a.pk %}" x-data="{ remark: '' }">

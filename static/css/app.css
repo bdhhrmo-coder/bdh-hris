@@ -1647,6 +1647,7 @@ html[data-theme="dark"] .tint-amber { background: #3a2c12; } html[data-theme="da
 .mini-cal-btn:hover, .mini-cal-btn:focus-visible { background: var(--bg-e8eef8); }
 .mini-cal-btn:focus-visible, .mini-day:focus-visible, .link-btn:focus-visible { outline: 3px solid var(--gold-500); outline-offset: 2px; }
 .mini-cal-btn .icon { width: 16px; height: 16px; }
+.month-nav { max-width: 340px; margin: 0.9rem 0 0.2rem; }  /* fix-r3 item 5: Previous / Next month on Home lists */
 .mini-cal { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85rem; }
 .mini-cal th { padding: 0.2rem 0; font-size: 0.72rem; font-weight: 600; color: var(--gray-600); text-align: center;
   background: none; text-transform: none; letter-spacing: 0; }
