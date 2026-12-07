@@ -299,3 +299,16 @@ Note: homepage Stages 1, 2, extras and 3a are **already built** and on the test 
 - **RECOMMENDED: P2.**
 
 **Action, not a decision:** before go-live, check the live role lines for Nursing (who holds a section-wide line, unit heads per unit) and that every nurse has a unit on record.
+
+## 9. Owner decisions and build status (Dec 7, 2026)
+
+Owner reply: 1 A, 2 A, 3 A, 4 A, 5 A, 6 A, 7 A, 8 A, 9 A, 10 A, 11 P2.
+
+| Step | Commit | Status |
+|---|---|---|
+| 0. Merge `pm-finality-rev2` into `fix-r3` (decision 1) | 95a4c97 | Done |
+| Item 3: "Approved by the Capitol" + relabels (decision 6) | 111c40e | Done |
+| Item 4: Approved Attendance Corrections (decisions 8, 9, 10) | 3ce52e8 | Done; screenshots `built_item4_light.png` / `built_item4_dark.png` |
+| Item 2A: stage labels and trail (decisions 2, 3, 4, 5) | — | Scheduled Dec 21 – Jan 3 (P2), retest Jan 4 |
+
+Full test run on `fix-r3` after item 4: 1,288 tests, all passed.
