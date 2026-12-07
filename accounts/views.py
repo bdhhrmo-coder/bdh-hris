@@ -119,6 +119,30 @@ def help_page(request, template_name="registration/help_it_support.html"):
     return render(request, template_name, {"contacts": getattr(settings, "HELP_CONTACTS", {})})
 
 
+def pms_notice_context():
+    """Contacts and the approval history of the PMS Privacy Notice (settings.PMS_PRIVACY_NOTICE). Names come
+    from the server .env; dates are turned into date objects for the template."""
+    from datetime import date
+
+    contacts = getattr(settings, "HELP_CONTACTS", {})
+    notice = getattr(settings, "PMS_PRIVACY_NOTICE", {"effective": "2026-12-04", "history": []})
+    history = []
+    for step in notice["history"]:
+        name = contacts.get(step["name_from"], "") if step.get("name_from") else step.get("name", "")
+        history.append({"step": step["step"], "position": step["position"], "name": name,
+                        "date": date.fromisoformat(step["date"])})
+    return {"contacts": contacts,
+            "pms_notice": {"effective": date.fromisoformat(notice["effective"]), "history": history}}
+
+
+def help_privacy_pms(request):
+    """Public Privacy Notice for the Performance Management System (owner decision 2026-12-07, 1 = B).
+    Linked from the help pages, Help & Support and the "Before you rate" step. Nothing is stored."""
+    from django.shortcuts import render
+
+    return render(request, "registration/help_privacy_pms.html", pms_notice_context())
+
+
 # -- Homepage plan Stage 1 (owner, 2026-12-06) -----------------------------------------------------
 
 def settings_page(request):

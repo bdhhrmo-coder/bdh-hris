@@ -354,6 +354,22 @@ HELP_CONTACTS = {
     "ictu_email": os.environ.get("BDH_HRIS_HELP_ICTU_EMAIL", "").strip(),
     "hr_email": os.environ.get("BDH_HRIS_HELP_HR_EMAIL", "").strip(),
     "hr_phone": os.environ.get("BDH_HRIS_HELP_HR_PHONE", "").strip(),
+    "dpo_phone": os.environ.get("BDH_HRIS_HELP_DPO_PHONE", "").strip(),
+}
+
+# Privacy Notice, Performance Management System (owner, 2026-12-07: decision 1 = B, shown as text in the HRMS;
+# decision 2 = A, the COH's approval date is the effective date). Dates and positions from the signed copy; the
+# names come from the server .env only (the DPO's from BDH_HRIS_HELP_DPO_NAME above); a blank name shows the
+# position alone.
+PMS_PRIVACY_NOTICE = {
+    "effective": "2026-12-04",
+    "history": [
+        {"step": "Prepared", "position": "HRMO Designate", "date": "2026-12-02",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_PREPARED_BY", "").strip()},
+        {"step": "Accepted", "position": "Data Protection Officer", "date": "2026-12-03", "name_from": "dpo_name"},
+        {"step": "Approved", "position": "Chief of Hospital", "date": "2026-12-04",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_APPROVED_BY", "").strip()},
+    ],
 }
 
 # Test system banner (owner request 2026-10-27): set BDH_HRIS_TEST_SYSTEM=1 in the

@@ -1682,3 +1682,10 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .hrdoc-history { list-style: none; margin: 0; padding: 0; font-size: 0.88rem; }
 .hrdoc-history li { padding: 0.3rem 0; border-top: 1px solid var(--gray-200); }
 .hrdoc-history li:first-child { border-top: 0; }
+
+/* PMS Privacy Notice inside the "Before you rate" step (owner 2026-12-07). */
+.pms-notice { margin: 14px 0; border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 10px 14px; }
+.pms-notice > summary { cursor: pointer; }
+.pms-notice-body { max-height: 420px; overflow-y: auto; margin-top: 10px; padding-right: 6px; }
+.pms-notice-body h2 { font-size: 1.05rem; margin: 16px 0 6px; }
+.pms-notice-body .help-table { width: 100%; }

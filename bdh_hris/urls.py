@@ -22,7 +22,8 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import oic, oic_hr
-from accounts.views import BDHLoginView, BDHPasswordChangeView, help_page, help_support, home, settings_page
+from accounts.views import (BDHLoginView, BDHPasswordChangeView, help_page, help_privacy_pms, help_support, home,
+                            settings_page)
 from employees.menu_views import menu_group
 from accounts.theme import set_theme
 
@@ -47,6 +48,7 @@ urlpatterns = [
     # p1-login (owner plan 2026-11-29): public help pages linked from the login page.
     path("hris/help/it-support/", help_page, name="help_it_support"),
     path("hris/help/privacy/", help_page, {"template_name": "registration/help_privacy.html"}, name="help_privacy"),
+    path("hris/help/privacy/performance/", help_privacy_pms, name="help_privacy_pms"),  # owner 2026-12-07
     path("hris/home/", include("homepage.urls")),
     path("hris/menu/<slug:key>/", menu_group, name="menu_group"),  # Part 1b card pages
     path("hris/theme/", set_theme, name="set_theme"),  # Part 1c light / dark mode
