@@ -129,6 +129,31 @@ def _rows_from_request_actions(qs, module_label, request_field):
     return rows
 
 
+def _rows_from_job_orders():
+    """Job Orders (Phase 1, 2026-12-08): every step of a job order, PM schedule lines and setting changes. The
+    detail names the reference and service only (never the work details of a sensitive IT job)."""
+    from joborders.models import JobOrderAction, PMLineAction, SettingChange
+
+    rows = []
+    for a in JobOrderAction.objects.select_related("job__service_type", "job__employee", "acted_by"):
+        job = a.job
+        emps = [job.employee] if job.employee_id else []
+        notes = "" if job.service_type.sensitive else a.notes
+        rows.append({"timestamp": a.acted_at, "module": "Job Order", "action": a.label + _oic_flag(a.notes),
+                     "detail": f"{job.reference} ({job.service_type.name})" + (f" — {notes}" if notes else ""),
+                     "actor": a.acted_by, "employee_ids": {e.pk for e in emps},
+                     "employee_display": _employee_display(emps)})
+    for a in PMLineAction.objects.select_related("line", "acted_by"):
+        rows.append({"timestamp": a.acted_at, "module": "Job Order", "action": f"PM schedule line: {a.action}",
+                     "detail": str(a.line) + (f" — {a.notes}" if a.notes else ""), "actor": a.acted_by,
+                     "employee_ids": set(), "employee_display": "—"})
+    for c in SettingChange.objects.select_related("changed_by"):
+        rows.append({"timestamp": c.changed_at, "module": "Job Order", "action": "Setting changed",
+                     "detail": f"{c.what}: {c.detail}", "actor": c.changed_by, "employee_ids": set(),
+                     "employee_display": "—"})
+    return rows
+
+
 def _rows_from_document_events(qs):
     rows = []
     for row in qs.select_related("document", "document__content_type", "acted_by"):
@@ -436,6 +461,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_request_actions(MissedTapAction.objects.select_related("missed_tap__out_on_pass__employee"),
                                        "Out-on-Pass", "missed_tap")
     rows += _rows_from_out_on_pass_setup()
+    rows += _rows_from_job_orders()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -470,4 +496,5 @@ MODULE_CHOICES = [
     "Holidays",
     "Assignment History",
     "Performance",
+    "Job Order",
 ]

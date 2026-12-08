@@ -69,6 +69,7 @@ MENU = [
         ("Official Business / Errand / OT", "official_requests:request_queue", "briefcase", "approver",
          "Travel Orders, errands and OT to act on.", ""),
         ("Out-on-Pass", "outonpass:queue", "door-open", "oop_approver", "Pass slips to act on.", ""),
+        ("Job Orders", "joborders:approvals", "wrench", "jo_approver", "Job orders to note or approve.", ""),
         ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
          "Performance results to review and contests to decide.", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
@@ -85,6 +86,14 @@ MENU = [
         ("Approved Exchanges of Duty", "exchange:approved_exchanges", "repeat", "can_view_schedules",
          "Swaps already approved, by month.", ""),
         ("Gate: Out-on-Pass", "outonpass:gate", "door-open", "oop_gate", "Today's passes at the gate.", ""),
+    ]),
+    ("services", "Job Orders", "wrench", "Repairs, installation, maintenance and IT service.", [
+        ("My Job Orders", "joborders:mine", "wrench", "jo_mine", "Job orders you filed, and work to confirm.", ""),
+        ("New Job Order", "joborders:new", "file-plus", "jo_mine", "Ask GSU or ICTU for a service.", ""),
+        ("Job Order Queue", "joborders:queue", "list", "jo_receiver", "Assign and do the work (GSU, ICTU).", ""),
+        ("Preventive Maintenance Schedule", "joborders:pm", "calendar-clock", "jo_pm",
+         "Recurring maintenance that creates job orders by itself.", ""),
+        ("Job Order Report", "joborders:report", "chart-column", "jo_report", "Monthly targets, ARTA and PM compliance.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
@@ -133,6 +142,7 @@ MENU = [
          "Draft, publish and archive announcements.", "Settings"),
         ("Manage HR Documents", "hrdocs:manage", "file-text", "is_hr",
          "Policies, manuals, forms and templates: drafts, revisions, publishing.", "Settings"),
+        ("Job Order Settings", "joborders:settings", "wrench", "is_hr_admin", "Services and time targets.", "Settings"),
         ("Out-on-Pass Setup", "outonpass:setup", "door-open", "is_hr_admin", "Contract periods and opening hours.", "Settings"),
         ("Shift Codes", "schedules:shift_codes", "list", "can_manage_announcements", "Codes used on duty schedules.", "Settings"),
         ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr",
@@ -156,7 +166,7 @@ ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduct
 # Queue url name -> label used by homepage.kpis.waiting_for_me (for the counts).
 QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_queue",
                     "attendance:correction_queue", "official_requests:request_queue",
-                    "outonpass:queue", "performance:reviews"}
+                    "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue"}
 
 
 def _flags(request, acting):
@@ -205,6 +215,15 @@ def _flags(request, acting):
     f["pm_hr"] = pm and f["is_hr"]
     f["pm_reviewer"] = pm and f["pm_reviewer"]
     f["pm_report"] = pm and f["pm_report"]
+    # Job Orders wait for the start date (joborders/availability.py); the PM schedule and settings do not.
+    from joborders import access as jo_access
+    from joborders.availability import in_use as jo_in_use
+    jo = jo_in_use()
+    f["jo_mine"] = jo and f["has_employee"]
+    f["jo_receiver"] = jo and jo_access.is_receiving_staff(acting)
+    f["jo_approver"] = jo and (f["approver"] or (acting is not None and jo_access.may_approve_pm(acting)))
+    f["jo_pm"] = jo_access.may_view_pm(acting)
+    f["jo_report"] = jo and jo_access.report_scope(acting) is not None
     f["all"] = True
     return f
 
@@ -233,7 +252,8 @@ def sidebar_menu(request):
         return {}
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
-    counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]) else {}
+    counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]
+                                                      or flags["jo_receiver"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 

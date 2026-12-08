@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if job %}Correct {{ job.reference }}{% else %}New Job Order{% endif %} — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">&larr; {% if job %}{{ job.reference }}{% else %}My Job Orders{% endif %}</a></p>
+<h1>{% if job %}Correct and resubmit {{ job.reference }}{% else %}New Job Order{% endif %}</h1>
+<div class="jo-route">Route: <b>You</b> &rarr; <b>Office Head</b> &rarr; <b>AO</b> &rarr; <b>GSU / ICTU</b> &rarr; <b>Your office confirms</b></div>
+
+{% if pilot_error %}<div class="jo-warn">{{ pilot_error }}</div>{% endif %}
+{% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+<form method="post" id="jo-form"
+      x-data="{ cat: '{{ form.category.value|default:'' }}', svc: '{{ form.service_type.value|default:'' }}', pri: '{{ form.priority.value|default:'' }}',
+                opt() { return this.$refs.svc ? this.$refs.svc.selectedOptions[0] : null },
+                flag(name) { const o = this.opt(); return !!(o && o.dataset[name] === '1') },
+                target() { const o = this.opt(); return o && o.value ? o.dataset.target : '' } }"
+      hx-get="{% url 'joborders:due_preview' %}" hx-trigger="load, change from:#jo-form select, change from:#jo-form input[type=radio], change from:#jo-form input[type=date]"
+      hx-target="#jo-due" hx-swap="innerHTML" hx-include="#jo-form">
+  {% csrf_token %}
+
+  <section class="jo-sec">
+    <h2><span class="n">1</span>Requesting office</h2>
+    <div class="jo-grid">
+      <div>
+        <label class="jo-lbl" for="{{ form.office.id_for_label }}">Office</label>
+        {{ form.office }}
+        <div class="jo-help">Your own section or unit. Your office head notes it.</div>
+        {% for e in form.office.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.requested_due_date.id_for_label }}">Requested due date <span class="muted" style="font-weight:400">(optional)</span></label>
+        {{ form.requested_due_date }}
+        <div class="jo-help">Your wish only. The due date follows the targets.</div>
+        {% for e in form.requested_due_date.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">2</span>Type of Service</h2>
+    <div class="tiles t4" role="radiogroup" aria-label="Type of Service">
+      {% for key, label, hint in categories %}
+      <label class="tile" :class="cat === '{{ key }}' && 'on'">
+        <input type="radio" name="category" value="{{ key }}" x-model="cat" @change="svc = ''; $refs.svc.value = ''" {% if form.category.value == key %}checked{% endif %} required>
+        <b>{{ label }}</b><span>{{ hint }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for e in form.category.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+    <div class="jo-grid" style="margin-top:12px">
+      <div class="full">
+        <label class="jo-lbl" for="id_service_type">Service</label>
+        <div class="split-row" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <select name="service_type" id="id_service_type" x-ref="svc" x-model="svc" required style="flex:1;min-width:240px">
+            <option value="">Choose a service</option>
+            {% for cat, items in services_by_cat.items %}{% for st in items %}
+            <option value="{{ st.pk }}" data-cat="{{ st.category }}" data-target="{{ st.target_label }}"
+                    data-others="{% if st.it_box == 'OTHERS' %}1{% endif %}" data-incident="{% if st.needs_incident_ref %}1{% endif %}"
+                    :hidden="cat && cat !== '{{ st.category }}'" :disabled="cat && cat !== '{{ st.category }}'"
+                    {% if form.service_type.value|stringformat:"s" == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name }}</option>
+            {% endfor %}{% endfor %}
+          </select>
+          <span class="jo-chip" x-show="target()" x-cloak x-text="'Target: ' + target()"></span>
+        </div>
+        <div class="jo-help" x-show="!cat">Choose the type of service first.</div>
+        {% for e in form.service_type.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full" x-show="flag('others')" x-cloak>
+        <label class="jo-lbl" for="{{ form.others_text.id_for_label }}">Others (specify)</label>
+        {{ form.others_text }}
+        {% for e in form.others_text.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full" x-show="flag('incident')" x-cloak>
+        <label class="jo-lbl" for="{{ form.incident_ref.id_for_label }}">Incident reference</label>
+        {{ form.incident_ref }}
+        <div class="jo-help">A CCTV review needs the incident report reference. It always goes through the AO.</div>
+        {% for e in form.incident_ref.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+    {% if duplicate %}
+    <div class="jo-warn">
+      Your office already has an open job order for this service:
+      {% if duplicate_visible %}<a href="{% url 'joborders:detail' duplicate.pk %}">{{ duplicate.reference }}</a>{% else %}{{ duplicate.reference }}{% endif %}
+      ({{ duplicate.get_status_display }}). If this is a different problem, file it anyway.
+      <div class="row-actions" style="margin-top:6px">
+        <button type="submit" name="continue_anyway" value="1" class="btn btn-secondary">File it anyway</button>
+        <a class="btn btn-secondary" href="{% url 'joborders:mine' %}">Don't file</a>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">3</span>Priority</h2>
+    <div class="tiles t4" role="radiogroup" aria-label="Priority">
+      {% for p in priorities %}
+      <label class="tile{% if p.priority == 'EMERGENCY' %} em{% endif %}" :class="pri === '{{ p.priority }}' && 'on'">
+        <input type="radio" name="priority" value="{{ p.priority }}" x-model="pri" {% if form.priority.value == p.priority %}checked{% endif %} required>
+        <b>{{ p.get_priority_display }}</b><span>{{ p.summary }}{% if p.priority == 'EMERGENCY' %} · also phone the technician{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for e in form.priority.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+    <div class="jo-grid" style="margin-top:12px" x-show="pri === 'EMERGENCY'" x-cloak>
+      <div class="full">
+        <div class="jo-warn" style="margin-top:0"><strong>Emergency:</strong> phone the technician on duty first. This job order goes straight to GSU / ICTU; your office head and the AO note and approve it afterwards.</div>
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.call_received_at.id_for_label }}">{{ form.call_received_at.label }}</label>
+        {{ form.call_received_at }}
+        <div class="jo-help">{{ form.call_received_at.help_text }}</div>
+        {% for e in form.call_received_at.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">4</span>Details of Work</h2>
+    <div class="jo-grid">
+      <div>
+        <label class="jo-lbl" for="{{ form.location.id_for_label }}">Location</label>
+        {{ form.location }}
+        {% for e in form.location.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.equipment.id_for_label }}">Equipment / asset <span class="muted" style="font-weight:400">(optional)</span></label>
+        {{ form.equipment }}
+        {% for e in form.equipment.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full">
+        <label class="jo-lbl" for="{{ form.details.id_for_label }}">Details of work</label>
+        {{ form.details }}
+        <div class="jo-help">What is wrong or what is needed. A photo can be attached on the job order page after filing.</div>
+        {% for e in form.details.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <div class="jo-foot">
+    <div class="sum" id="jo-due" aria-live="polite">{% include "joborders/_due_preview.html" %}</div>
+    <div class="row-actions" style="margin:0">
+      <a class="btn btn-secondary" href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">Cancel</a>
+      <button type="submit" class="btn" {% if pilot_error %}disabled{% endif %}>{% if job %}Resubmit job order{% else %}File job order{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

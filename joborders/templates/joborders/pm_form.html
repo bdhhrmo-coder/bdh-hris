@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if line %}Edit PM line{% else %}Add a PM line{% endif %} — BDH HRMS{% endblock %}
+{% block content %}
+<p><a href="{% url 'joborders:pm' %}">&larr; Preventive Maintenance Schedule</a></p>
+<h1>{% if line %}Edit PM line{% else %}Add a PM line{% endif %}</h1>
+<p class="muted">A new line, or a change to what, where, the service or how often, waits for the AO's approval. Job orders are created only from approved lines.</p>
+<div class="card form-card">
+<form method="post">{% csrf_token %}
+  {{ form.as_p }}
+  <div class="row-actions"><button type="submit" class="btn">Save</button> <a class="btn btn-secondary" href="{% url 'joborders:pm' %}">Cancel</a></div>
+</form>
+</div>
+{% if history %}
+<h2>History</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Date and time</th><th>Step</th><th>By</th><th>Remark</th></tr>
+  {% for h in history %}<tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.action|capfirst }}</td><td>{% if h.action == "approve" or h.action == "return" %}AO{% else %}{{ h.acted_by|short_name }}{% endif %}</td><td>{{ h.notes }}</td></tr>{% endfor %}
+</table></div></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% load ui badges %}
+{% block title %}{{ job.reference }} — BDH HRMS{% endblock %}
+{% block content %}
+{% if job.employee_id and job.employee.user_id == request.user.pk %}<p><a href="{% url 'joborders:mine' %}">&larr; My Job Orders</a></p>{% endif %}
+<div class="split-row spread">
+  <h1>{{ job.reference }}{% if job.is_pm %} <small class="muted">(preventive maintenance)</small>{% endif %}</h1>
+  {% stage_badge job %}
+</div>
+{% if job.emergency_path and job.approval_pending %}
+<div class="jo-warn"><strong>Emergency:</strong> work goes ahead now. {% if not job.endorsed_at and office_heads %}The office head notes it{% endif %}{% if not job.endorsed_at and office_heads and not job.approved_at %} and {% endif %}{% if not job.approved_at %}the AO approves it{% endif %} afterwards.</div>
+{% endif %}
+{% if job.status == "RETURNED" or job.status == "REJECTED" or job.status == "CANCELLED" %}
+{% with h=history|last %}{% if h.notes %}<div class="jo-warn">{{ h.label }}{% processed_by h as by %}{% if by %} by {{ by }}{% endif %}: {{ h.notes }}</div>{% endif %}{% endwith %}
+{% endif %}
+
+<div class="card form-card">
+  <table class="detail-table">
+    <tr><th>Office</th><td>{{ job.office }}</td></tr>
+    <tr><th>Requested by</th><td>{% if job.employee %}{{ job.employee.full_name }}{% if job.employee.position %} &middot; {{ job.employee.position }}{% endif %}{% else %}PM schedule{% endif %}</td></tr>
+    <tr><th>{% if job.is_pm %}Scheduled date{% else %}Date and time filed{% endif %}</th><td>{% if job.is_pm %}{{ job.pm_scheduled_date|date:"l, M d, Y" }}{% else %}{% filed job %}{% endif %}</td></tr>
+    <tr><th>Type of Service</th><td>{{ job.service_type.get_category_display }} &middot; {{ job.service_type.name }}{% if job.others_text %}: {{ job.others_text }}{% endif %} <span class="muted">(goes to {{ job.service_type.get_receiving_office_display }})</span></td></tr>
+    <tr><th>Priority</th><td>{% if job.priority == "EMERGENCY" %}<strong class="jo-clock-overdue">Emergency</strong>{% else %}{{ job.get_priority_display }}{% endif %}{% if job.reclassified %} <span class="muted">(reclassified from Emergency)</span>{% endif %}</td></tr>
+    {% if job.call_received_at %}<tr><th>Technician phoned</th><td>{{ job.call_received_at|date:"M d, Y g:i A" }}</td></tr>{% endif %}
+    {% if job.requested_due_date %}<tr><th>Requested due date</th><td>{{ job.requested_due_date|date:"M d, Y" }} <span class="muted">(the requester's wish)</span></td></tr>{% endif %}
+    <tr><th>Location</th><td>{{ job.location }}</td></tr>
+    {% if job.equipment %}<tr><th>Equipment / asset</th><td>{{ job.equipment }}</td></tr>{% endif %}
+    {% if job.incident_ref %}<tr><th>Incident reference</th><td>{{ job.incident_ref }}</td></tr>{% endif %}
+    <tr><th>Details of work</th><td>{{ job.details|linebreaksbr }}</td></tr>
+    <tr><th>Technician</th><td>{% if job.technician %}{{ job.technician|short_name }}{% else %}<span class="muted">Not yet assigned</span>{% endif %}</td></tr>
+    {% if job.status == "ON_HOLD" %}<tr><th>On hold</th><td>{{ job.hold_reason }}{% if job.requisition_no %} (Requisition Slip no. {{ job.requisition_no }}){% endif %}</td></tr>{% endif %}
+    {% if job.work_notes %}<tr><th>Work done</th><td>{{ job.work_notes|linebreaksbr }}</td></tr>{% endif %}
+    {% if job.materials %}<tr><th>Materials used</th><td>{{ job.materials }}</td></tr>{% endif %}
+  </table>
+</div>
+
+<h2>Time targets</h2>
+<div class="card form-card">
+  <table class="detail-table">
+    {% if not job.is_pm and not job.emergency_path %}
+    <tr><th>ARTA (AO decides)</th><td>{% if job.arta_due %}Due {{ job.arta_due|date:"M d, Y" }} (3 working days from the office head's note){% if job.arta_extension_reason %}; extended: {{ job.arta_extension_reason }}{% endif %}{% else %}<span class="muted">Starts when the office head notes it</span>{% endif %}
+      {% if arta_state == "met" %} &middot; <span class="jo-clock-met">On time</span>{% elif arta_state == "late" %} &middot; <span class="jo-clock-overdue">Late</span>{% elif arta_state == "overdue" %} &middot; <span class="jo-clock-overdue">Overdue</span>{% elif arta_state == "suspended" %} &middot; <span class="muted">Suspended: {{ job.arta_suspension_reason }}</span>{% endif %}</td></tr>
+    {% endif %}
+    <tr><th>Response (assign a technician)</th><td>{% if job.response_due_at %}By {{ job.response_due_at|date:"M d, g:i A" }}{% if job.assigned_at %}; assigned {{ job.assigned_at|date:"M d, g:i A" }}{% endif %}{% else %}<span class="muted">Starts at approval</span>{% endif %}
+      {% if response_state == "met" %} &middot; <span class="jo-clock-met">On time</span>{% elif response_state == "late" %} &middot; <span class="jo-clock-overdue">Late</span>{% elif response_state == "overdue" %} &middot; <span class="jo-clock-overdue">Overdue</span>{% endif %}</td></tr>
+    <tr><th>Completion</th><td>{% if completion_due %}By {{ completion_due|date:"M d, Y g:i A" }}{% if job.held_seconds or job.on_hold_since %} <span class="muted">(time on hold added)</span>{% endif %}{% if job.done_at %}; done {{ job.done_at|date:"M d, g:i A" }}{% endif %}{% else %}<span class="muted">Starts at approval</span>{% endif %}
+      {% if completion_state == "met" %} &middot; <span class="jo-clock-met">On time</span>{% elif completion_state == "late" %} &middot; <span class="jo-clock-overdue">Late</span>{% elif completion_state == "overdue" %} &middot; <span class="jo-clock-overdue">Overdue</span>{% elif completion_state == "paused" %} &middot; <span class="muted">Paused (on hold)</span>{% endif %}</td></tr>
+  </table>
+</div>
+
+<p class="row-actions">
+  <a class="btn btn-secondary" href="{% url 'joborders:print' job.pk %}" target="_blank">Print 01F47</a>
+  <a class="btn btn-secondary" href="{% url 'documents:document_list' 'joborders' 'joborder' job.pk %}">Attachments</a>
+  {% if f.edit %}<a class="btn" href="{% url 'joborders:edit' job.pk %}">Correct and resubmit</a>{% endif %}
+</p>
+
+{% if f.any %}
+<h2>Actions</h2>
+<div class="card form-card">
+  {% if f.endorse or f.approve %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" class="jo-stack">{% csrf_token %}
+    <label class="jo-lbl" for="note-ok">Remark <span class="muted" style="font-weight:400">(optional)</span></label>
+    <input type="text" name="notes" id="note-ok" maxlength="500">
+    <div class="row-actions">
+      {% if f.endorse %}<button type="submit" name="action" value="endorse" class="btn">Note (office head)</button>{% endif %}
+      {% if f.approve %}<button type="submit" name="action" value="approve" class="btn">Approve</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.return or f.reject or f.cancel %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <label class="jo-lbl" for="note-stop">Remark <span class="muted" style="font-weight:400">(required to return or disapprove)</span></label>
+    <input type="text" name="notes" id="note-stop" maxlength="500" x-model="remark">
+    <div class="row-actions">
+      {% if f.return %}<button type="submit" name="action" value="return" class="btn btn-secondary" :disabled="!remark.trim()">Return</button>{% endif %}
+      {% if f.reject %}<button type="submit" name="action" value="reject" class="btn btn-secondary" :disabled="!remark.trim()">Disapprove</button>{% endif %}
+      {% if f.cancel %}<button type="submit" name="action" value="cancel" class="btn btn-secondary">Cancel my job order</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.assign %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="assign">
+    <label class="jo-lbl" for="tech">{% if job.technician %}Reassign to{% else %}Receive and assign to{% endif %}</label>
+    <div class="row-actions" style="margin:0">
+      <select name="technician" id="tech" required>
+        <option value="">Choose a technician</option>
+        {% for t in technicians %}<option value="{{ t.pk }}"{% if t.pk == job.technician_id %} selected{% endif %}>{{ t.full_name }}{% if t.position %} ({{ t.position }}){% endif %}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn">{% if job.technician %}Reassign{% else %}Assign{% endif %}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.priority %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="priority">
+    <label class="jo-lbl" for="prio">Change priority</label>
+    <div class="row-actions" style="margin:0">
+      <select name="priority" id="prio">{% for k, v in priorities %}<option value="{{ k }}"{% if k == job.priority %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+      <input type="text" name="notes" placeholder="Reason (required)" maxlength="400" x-model="remark">
+      <button type="submit" class="btn btn-secondary" :disabled="!remark.trim()">Change</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.extend %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="extend">
+    <label class="jo-lbl">Extend the ARTA time (once, with a reason)</label>
+    <div class="row-actions" style="margin:0">
+      <input type="date" name="new_date" required>
+      <input type="text" name="notes" placeholder="Reason (required)" maxlength="400" x-model="remark">
+      <button type="submit" class="btn btn-secondary" :disabled="!remark.trim()">Extend</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.suspend %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="suspend">
+    <label class="jo-lbl" for="susp">Suspend the ARTA clock (HR Administrator)</label>
+    <div class="row-actions" style="margin:0">
+      <input type="text" name="notes" id="susp" placeholder="Reason (required)" maxlength="400" x-model="remark">
+      <button type="submit" class="btn btn-secondary" :disabled="!remark.trim()">Suspend</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.start or f.resume %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" style="margin-top:12px">{% csrf_token %}
+    {% if f.start %}<button type="submit" name="action" value="start" class="btn">Start work</button>{% endif %}
+    {% if f.resume %}<button type="submit" name="action" value="resume" class="btn">Resume work</button>{% endif %}
+  </form>
+  {% endif %}
+
+  {% if f.hold %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="hold">
+    <label class="jo-lbl" for="hold">Put on hold (the completion clock pauses)</label>
+    <div class="row-actions" style="margin:0">
+      <input type="text" name="notes" id="hold" placeholder="Reason, e.g. waiting for parts (required)" maxlength="250" x-model="remark" style="min-width:260px">
+      <input type="text" name="requisition_no" placeholder="Requisition Slip no. (if any)" maxlength="40">
+      <button type="submit" class="btn btn-secondary" :disabled="!remark.trim()">Put on hold</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.done %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="done">
+    <label class="jo-lbl" for="done">Work done {% if needs_notes %}<span class="muted" style="font-weight:400">(required for High and Emergency)</span>{% else %}<span class="muted" style="font-weight:400">(optional)</span>{% endif %}</label>
+    <textarea name="notes" id="done" rows="2" maxlength="500" x-model="remark"></textarea>
+    <input type="text" name="materials" placeholder="Materials used (if any)" maxlength="250">
+    <div class="row-actions"><button type="submit" class="btn" {% if needs_notes %}:disabled="!remark.trim()"{% endif %}>Mark done</button></div>
+  </form>
+  {% endif %}
+
+  {% if f.confirm %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <label class="jo-lbl" for="conf">Check the work, then confirm. <span class="muted" style="font-weight:400">Remark optional.</span></label>
+    <input type="text" name="notes" id="conf" maxlength="500">
+    <div class="row-actions"><button type="submit" name="action" value="confirm" class="btn">Confirm and close</button></div>
+  </form>
+  {% endif %}
+
+  {% if f.reopen %}
+  <form method="post" action="{% url 'joborders:act' job.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <label class="jo-lbl" for="reopen">Not fixed? Reopen within 7 days of closing</label>
+    <div class="row-actions" style="margin:0">
+      <input type="text" name="notes" id="reopen" placeholder="What is still wrong (required)" maxlength="500" x-model="remark" style="min-width:280px">
+      <button type="submit" name="action" value="reopen" class="btn btn-secondary" :disabled="!remark.trim()">Reopen</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if holds %}
+<h2>Time on hold</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>From</th><th>To</th><th>Reason</th></tr>
+  {% for h in holds %}<tr><td>{{ h.started_at|date:"M d, g:i A" }}</td><td>{% if h.ended_at %}{{ h.ended_at|date:"M d, g:i A" }}{% else %}<span class="muted">Still on hold</span>{% endif %}</td><td>{{ h.reason }}</td></tr>{% endfor %}
+</table></div></div>
+{% endif %}
+
+<h2>History</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Date and time</th><th>Step</th><th>By</th><th>Remark</th></tr>
+  {% for h in history %}
+  <tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.label }}</td><td>{% processed_by h %}</td><td>{{ h.notes }}</td></tr>
+  {% endfor %}
+</table></div></div>
+{% endblock %}

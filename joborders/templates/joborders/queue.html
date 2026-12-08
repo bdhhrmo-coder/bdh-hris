@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Job Order Queue — BDH HRMS{% endblock %}
+{% block content %}
+<h1>Job Order Queue</h1>
+{% if assign %}
+<h2>To receive and assign</h2>
+<p class="muted">Approved job orders for your office. Open one to assign a technician; the response time counts from approval.</p>
+{% include "joborders/_rows.html" with rows=assign show_due=1 empty="Nothing to assign." %}
+{% endif %}
+<h2>Assigned to me</h2>
+{% include "joborders/_rows.html" with rows=mine show_due=1 empty="Nothing assigned to you." %}
+{% if open %}
+<h2>All open for my office</h2>
+{% include "joborders/_rows.html" with rows=open show_due=1 empty="None." %}
+{% endif %}
+{% endblock %}

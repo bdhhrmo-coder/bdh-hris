@@ -204,7 +204,7 @@ def _detail_context(acting, job):
     # Endorse by someone who also approves (a section head's job order needs no office head step).
     flags["any"] = any(v for k, v in flags.items())
     return {
-        "job": job, "f": flags, "history": job.actions.select_related("acted_by__employee"),
+        "job": job, "f": flags, "history": list(job.actions.select_related("acted_by__employee")),
         "holds": job.holds.all(),
         "arta_state": clocks.arta_state(job), "response_state": clocks.response_state(job),
         "completion_state": clocks.completion_state(job), "completion_due": clocks.effective_completion_due(job),

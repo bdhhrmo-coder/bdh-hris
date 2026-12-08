@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Job Order Settings — BDH HRMS{% endblock %}
+{% block content %}
+<h1>Job Order Settings</h1>
+<p class="muted">Service list and time targets (HR Administrator). A due date is the shorter of the priority target and the service target, counted in working days (Monday to Friday, minus holidays). Every change is logged below and in the Audit Log.</p>
+<form method="post">{% csrf_token %}
+<h2>Priority targets</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Priority</th><th>Response (hours)</th><th>Completion (hours)</th><th>or Completion (working days)</th><th>Now</th></tr>
+  {% for p in priorities %}
+  <tr><td>{{ p.get_priority_display }}</td>
+    <td><input type="number" min="1" name="response_hours_{{ p.pk }}" value="{{ p.response_hours|default:'' }}" style="width:6rem"></td>
+    <td><input type="number" min="1" name="completion_hours_{{ p.pk }}" value="{{ p.completion_hours|default:'' }}" style="width:6rem"></td>
+    <td><input type="number" min="1" name="completion_days_{{ p.pk }}" value="{{ p.completion_days|default:'' }}" style="width:6rem"></td>
+    <td class="muted">{{ p.summary }}</td></tr>
+  {% endfor %}
+</table></div></div>
+
+<h2>Services</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Type</th><th>Service</th><th>Goes to</th><th>Target (working days; blank = same day)</th><th>In use</th></tr>
+  {% for s in services %}
+  <tr><td>{{ s.get_category_display }}</td><td>{{ s.name }}{% if s.sensitive %} <small class="muted">(sensitive)</small>{% endif %}{% if s.preventive %} <small class="muted">(PM schedule only)</small>{% endif %}</td>
+    <td>{{ s.get_receiving_office_display }}</td>
+    <td>{% if s.preventive %}<span class="muted">On the scheduled date</span><input type="hidden" name="days_{{ s.pk }}" value="">{% else %}<input type="number" min="0" name="days_{{ s.pk }}" value="{{ s.target_days|default:'' }}" style="width:6rem">{% endif %}</td>
+    <td><input type="checkbox" name="active_{{ s.pk }}" aria-label="{{ s.name }} in use" {% if s.active %}checked{% endif %}></td></tr>
+  {% endfor %}
+  <tr><td><select name="new_category" aria-label="Type of the new service">{% for k, v in categories %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></td>
+    <td><input type="text" name="new_name" placeholder="Add a service (optional)" maxlength="80"></td>
+    <td class="muted">IT → ICTU, else GSU</td>
+    <td><input type="number" min="0" name="new_days" style="width:6rem" aria-label="Target of the new service"></td><td></td></tr>
+</table></div></div>
+<p class="row-actions"><button type="submit" class="btn">Save changes</button></p>
+</form>
+
+<h2>Recent changes</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Date and time</th><th>What</th><th>Change</th><th>By</th></tr>
+  {% for c in changes %}<tr><td>{{ c.changed_at|date:"M d, Y g:i A" }}</td><td>{{ c.what }}</td><td>{{ c.detail }}</td><td>{{ c.changed_by|short_name }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty-note">No changes yet.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

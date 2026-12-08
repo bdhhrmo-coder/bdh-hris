@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Preventive Maintenance Schedule — BDH HRMS{% endblock %}
+{% block content %}
+<h1>Preventive Maintenance Schedule</h1>
+<p class="muted">Each line creates a job order on its date, already approved, for the office that keeps it (GSU or ICTU). The AO approves each new line and each change to what, where or how often.</p>
+{% if can_add %}<p><a href="{% url 'joborders:pm_new' %}" class="btn">+ Add a line</a></p>{% endif %}
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Equipment or area</th><th>Office</th><th>Service</th><th>How often</th><th>Next date</th><th>Status</th><th></th></tr>
+  {% for ln in lines %}
+  <tr id="line-{{ ln.pk }}">
+    <td>{{ ln.what }}<br><small class="muted">{{ ln.location }}</small></td>
+    <td>{{ ln.office }}</td>
+    <td>{{ ln.service_type.name }} <small class="muted">({{ ln.receiving_office }})</small></td>
+    <td>{{ ln.get_frequency_display }}</td>
+    <td>{{ ln.next_date|date:"M d, Y" }}</td>
+    <td>{% if ln.status == "APPROVED" %}<span class="badge badge-approved">Approved</span>{% elif ln.status == "PENDING" %}<span class="badge badge-pending">Waiting: AO</span>{% else %}<span class="badge badge-not-approved">{{ ln.get_status_display }}</span>{% endif %}</td>
+    <td>
+      {% if ln.receiving_office in keeps and ln.status != "OFF" %}<a href="{% url 'joborders:pm_edit' ln.pk %}">Edit</a>{% endif %}
+      {% if can_approve and ln.status == "PENDING" and ln.created_by_id != uid %}
+      <form method="post" action="{% url 'joborders:pm_act' ln.pk %}" x-data="{ remark: '' }" class="row-actions" style="margin:4px 0 0">{% csrf_token %}
+        <button type="submit" name="action" value="approve">Approve</button>
+        <input type="text" name="notes" placeholder="Remark to return" x-model="remark" maxlength="250">
+        <button type="submit" name="action" value="return" class="btn-secondary" :disabled="!remark.trim()">Return</button>
+      </form>
+      {% endif %}
+      {% if ln.receiving_office in keeps and ln.status != "OFF" %}
+      <form method="post" action="{% url 'joborders:pm_act' ln.pk %}" x-data="{ remark: '' }" class="row-actions" style="margin:4px 0 0">{% csrf_token %}
+        <input type="text" name="notes" placeholder="Reason to switch off" x-model="remark" maxlength="250">
+        <button type="submit" name="action" value="off" class="btn-secondary" :disabled="!remark.trim()">Switch off</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="7" class="empty-note">No lines yet.</td></tr>
+  {% endfor %}
+</table></div></div>
+{% endblock %}

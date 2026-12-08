@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My Job Orders — BDH HRMS{% endblock %}
+{% block content %}
+<h1>My Job Orders</h1>
+<p><a href="{% url 'joborders:new' %}" class="btn">+ New Job Order</a></p>
+{% if to_confirm %}
+<h2>Done, waiting for your office to confirm</h2>
+<p class="muted">GSU or ICTU marked these done. Open each one, check the work and confirm it, or reopen it within 7 days if it is not fixed.</p>
+{% include "joborders/_rows.html" with rows=to_confirm empty="None." %}
+{% endif %}
+<h2>Filed by me</h2>
+{% include "joborders/_rows.html" with rows=jobs empty="You have not filed a job order yet." %}
+{% endblock %}

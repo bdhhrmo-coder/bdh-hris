@@ -98,5 +98,14 @@ def my_recent_requests(me, user, limit=6):
             rows.append(_row("Out-on-Pass", p.get_kind_display(), _dates(p.pass_date, None), p.filed_at, p,
                              reverse("outonpass:detail", args=[p.pk])))
 
+    from joborders.availability import in_use as jo_in_use
+
+    if jo_in_use():
+        from joborders.models import JobOrder as JO
+
+        for j in JO.objects.filter(employee=me).select_related("service_type").order_by("-filed_at")[:PER_TYPE]:
+            rows.append(_row("Job Order", j.service_type.name, "", j.filed_at, j,
+                             reverse("joborders:detail", args=[j.pk])))
+
     rows.sort(key=lambda r: r["filed"], reverse=True)
     return rows[:limit]

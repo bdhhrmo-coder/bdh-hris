@@ -1,0 +1,19 @@
+{% load ui badges %}
+<div class="card"><div class="table-scroll">
+<table>
+  <tr><th>Reference</th><th>Filed</th><th>Office</th><th>Service</th><th>Priority</th>{% if show_due %}<th>Due</th>{% endif %}<th>Status</th></tr>
+  {% for row in rows %}{% with j=row.0|default:row %}
+  <tr>
+    <td><a href="{% url 'joborders:detail' j.pk %}">{{ j.reference }}</a></td>
+    <td>{% if j.is_pm %}{{ j.pm_scheduled_date|date:"M d, Y" }} <small class="muted">(PM)</small>{% else %}{% filed j short=1 %}{% endif %}</td>
+    <td>{{ j.office }}</td>
+    <td>{{ j.service_type.name }}{% if j.location %}<br><small class="muted">{{ j.location }}</small>{% endif %}</td>
+    <td>{% if j.priority == "EMERGENCY" %}<strong class="jo-clock-overdue">Emergency</strong>{% else %}{{ j.get_priority_display }}{% endif %}</td>
+    {% if show_due %}<td>{% if row.2 %}{{ row.2|date:"M d, g:i A" }}{% endif %}{% if row.1 == "overdue" %}<br><small class="jo-clock-overdue">Overdue</small>{% elif row.1 == "paused" %}<br><small class="muted">On hold (clock paused)</small>{% endif %}</td>{% endif %}
+    <td>{% stage_badge j %}{% if j.technician %}<br><small class="muted">Technician: {{ j.technician|short_name }}</small>{% endif %}{% last_action j as la %}{% if la %}<br><small class="muted">{{ la }}</small>{% endif %}</td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="{% if show_due %}7{% else %}6{% endif %}" class="empty-note">{{ empty|default:"None." }}</td></tr>
+  {% endfor %}
+</table>
+</div></div>

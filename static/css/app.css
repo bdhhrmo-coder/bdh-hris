@@ -1690,3 +1690,36 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .pms-notice-body { max-height: 420px; overflow-y: auto; margin-top: 10px; padding-right: 6px; }
 .pms-notice-body h2 { font-size: 1.05rem; margin: 16px 0 6px; }
 .pms-notice-body .help-table { width: 100%; }
+
+/* Job Orders (joborders app, Phase 1, 2026-12-08): New Job Order sections and tiles. */
+.jo-sec { border: 1px solid var(--border-e5e7eb); border-radius: 12px; background: var(--surface); margin: 0 0 14px; padding: 16px 20px; max-width: var(--form-max); }
+.jo-sec h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 1.02rem; color: var(--text-173d72); }
+.jo-sec h2 .n { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary-bg); color: #fff; font-size: .8rem; }
+.jo-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; }
+.jo-grid .full { grid-column: 1 / -1; }
+.jo-grid input[type=text], .jo-grid input[type=date], .jo-grid input[type=datetime-local], .jo-grid select, .jo-grid textarea { width: 100%; }
+.jo-lbl { display: block; font-weight: 600; font-size: .86rem; margin: 0 0 4px; }
+.jo-help { font-size: .78rem; color: var(--text-5b6570); margin-top: 3px; }
+.jo-err { font-size: .8rem; color: var(--red-700); margin-top: 3px; }
+.tiles { display: grid; gap: 8px; }
+.tiles.t4 { grid-template-columns: repeat(4, 1fr); }
+.tile { position: relative; display: block; border: 1.5px solid var(--border-c7d2e0); border-radius: 10px; padding: 9px 11px; cursor: pointer; background: var(--surface); }
+.tile input { position: absolute; opacity: 0; }
+.tile b { display: block; font-size: .9rem; }
+.tile span { display: block; font-size: .75rem; color: var(--text-5b6570); margin-top: 2px; }
+.tile:focus-within { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.tile.on { border-color: var(--text-173d72); background: var(--bg-e8eef8); box-shadow: inset 0 0 0 1px var(--text-173d72); }
+.tile.on b { color: var(--text-173d72); }
+.tile.em b { color: var(--red-700); }
+.tile.em.on { border-color: var(--red-700); background: var(--red-100); box-shadow: inset 0 0 0 1px var(--red-700); }
+.jo-chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: .76rem; background: var(--bg-e8eef8); color: var(--text-173d72); font-weight: 600; }
+.jo-note { border-left: 4px solid var(--gold-500); background: var(--gold-100); padding: 8px 12px; border-radius: 6px; font-size: .85rem; margin-top: 10px; }
+.jo-warn { border-left: 4px solid var(--red-700); background: var(--red-100); padding: 8px 12px; border-radius: 6px; font-size: .85rem; margin: 10px 0; }
+.jo-route { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: .8rem; color: var(--text-5b6570); margin: -4px 0 14px; }
+.jo-route b { background: var(--bg-f3f4f6); border-radius: 6px; padding: 2px 8px; font-weight: 600; }
+.jo-foot { max-width: var(--form-max); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--border-e5e7eb); border-radius: 12px; padding: 10px 16px; box-shadow: var(--shadow-sm); }
+.jo-foot .sum { font-size: .85rem; }
+.jo-clock-overdue { color: var(--red-700); font-weight: 600; }
+.jo-clock-met { color: var(--green-700); }
+@media (max-width: 720px) { .jo-grid { grid-template-columns: 1fr; } .tiles.t4 { grid-template-columns: 1fr 1fr; } }
+.jo-stack { display: grid; gap: 6px; }

@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Job Orders waiting for me — BDH HRMS{% endblock %}
+{% block content %}
+<h1>Job Orders waiting for me</h1>
+{% include "components/oic_queue_label.html" %}
+<h2>To note (office head)</h2>
+{% include "joborders/_rows.html" with rows=note empty="Nothing to note." %}
+<h2>To approve</h2>
+<p class="muted">ARTA: decide within 3 working days from the office head's note.</p>
+{% include "joborders/_rows.html" with rows=approve empty="Nothing to approve." %}
+{% if confirm %}
+<h2>Done, waiting for your confirmation</h2>
+{% include "joborders/_rows.html" with rows=confirm empty="None." %}
+{% endif %}
+{% if pm %}
+<h2>Preventive maintenance lines to approve</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Equipment or area</th><th>Office</th><th>Service</th><th>How often</th><th>Next date</th><th></th></tr>
+  {% for ln in pm %}
+  <tr><td>{{ ln.what }}<br><small class="muted">{{ ln.location }}</small></td><td>{{ ln.office }}</td><td>{{ ln.service_type.name }}</td>
+      <td>{{ ln.get_frequency_display }}</td><td>{{ ln.next_date|date:"M d, Y" }}</td>
+      <td><a href="{% url 'joborders:pm' %}#line-{{ ln.pk }}">Open</a></td></tr>
+  {% endfor %}
+</table></div></div>
+{% endif %}
+{% if overdue %}
+<h2>Overdue (for your information)</h2>
+{% include "joborders/_rows.html" with rows=overdue empty="None." %}
+{% endif %}
+{% endblock %}

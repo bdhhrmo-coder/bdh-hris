@@ -104,7 +104,7 @@
         <h2 id="h-pending" class="home-card-title">{% icon "clipboard-list" %}My Pending Actions
           {% if pending_total %}<span class="title-badge" aria-label="{{ pending_total }} in total">{{ pending_total }}</span>{% endif %}</h2>
       </div>
-      {% if pending_total %}
+      {% if pending_total or jo_overdue %}
       <ul class="home-rows">
         {% for label, count, url_name in waiting %}
         <li><a href="{% url url_name %}"><span class="row-main">{{ label }} <small>waiting for you</small></span><span class="pill">{{ count }}</span>{% icon "chevron-right" %}</a></li>
@@ -115,6 +115,9 @@
         {% for label, url in performance_todo %}
         <li><a href="{{ url }}"><span class="row-main">{{ label }} <small>performance</small></span>{% icon "chevron-right" %}</a></li>
         {% endfor %}
+        {% if jo_overdue %}
+        <li><a href="{% url 'joborders:approvals' %}"><span class="row-main">Overdue job orders <small>for your information</small></span><span class="pill">{{ jo_overdue }}</span>{% icon "chevron-right" %}</a></li>
+        {% endif %}
       </ul>
       {% else %}<p class="home-empty">Nothing waiting for you.</p>{% endif %}
     </section>

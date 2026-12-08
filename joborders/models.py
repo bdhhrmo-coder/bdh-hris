@@ -293,3 +293,14 @@ class JobOrderAction(models.Model):
 
     class Meta:
         ordering = ["acted_at", "pk"]
+
+    LABELS = {"file": "Filed", "resubmit": "Resubmitted", "pm_create": "Created from the PM schedule",
+              "endorse": "Noted (office head)", "approve": "Approved", "return": "Returned", "reject": "Disapproved",
+              "cancel": "Cancelled", "extend": "ARTA time extended", "suspend_arta": "ARTA clock suspended",
+              "assign": "Received and assigned", "reassign": "Reassigned", "priority": "Priority changed",
+              "start": "Work started", "hold": "Put on hold", "resume": "Resumed", "done": "Done",
+              "confirm": "Confirmed and closed", "reopen": "Reopened", "escalate": "Overdue: escalated"}
+
+    @property
+    def label(self):
+        return self.LABELS.get(self.action, self.action.replace("_", " ").capitalize())
