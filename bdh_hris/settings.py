@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     "outonpass",
     "performance",
     "activities",
+    "joborders",
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -288,6 +289,24 @@ PROFILE_PHOTO_SIZE = 256  # pixels, square
 # open for HR Administrators. YYYY-MM-DD; blank = in use now.
 _oop_start = os.environ.get("BDH_HRIS_OUT_ON_PASS_START", "2027-01-11").strip()
 OUT_ON_PASS_START_DATE = date.fromisoformat(_oop_start) if _oop_start else None
+
+# Job Order module, Phase 1 (owner plan Dec 7, 2026; build go-ahead Dec 8; docs/plan-job-order.md).
+# Until JOB_ORDER_START_DATE its menu items and counts are hidden and its pages say "not yet in use";
+# the service list, priority targets and PM schedule stay open so they can be set up first.
+# YYYY-MM-DD; blank = in use now. The pilot date is the owner's to set (env BDH_HRIS_JOB_ORDER_START).
+_jo_start = os.environ.get("BDH_HRIS_JOB_ORDER_START", "2027-02-01").strip()
+JOB_ORDER_START_DATE = date.fromisoformat(_jo_start) if _jo_start else None
+# Pilot (plan section 11): only staff of these sections may FILE while it is set (comma-separated stored
+# section names; blank = every section). GSU and ICTU receive from everyone who may file.
+JOB_ORDER_PILOT_SECTIONS = [s.strip() for s in os.environ.get("BDH_HRIS_JOB_ORDER_PILOT_SECTIONS", "").split(",")
+                            if s.strip()]
+JOB_ORDER_RULES = {
+    "GSU_SECTION": "General Services Section",  # its section-wide Supervisor line = the GSU head
+    "ARTA_WORKING_DAYS": 3,                     # RA 11032 simple transaction, BDH's standard for job orders
+    "WORKDAY_END_HOUR": 17,                     # a day-target falls due at 5:00 PM of that working day
+    "CONFIRM_REMINDER_DAYS": (2, 5),            # working days after "done" (plan, Nov 29 C8)
+    "REOPEN_DAYS": 7,                           # a closed job may be reopened within 7 days
+}
 
 # Performance Management start date (owner decision 2026-12-02, Option A): the
 # module's code goes live with Deploy 1, but until this date its menu items,

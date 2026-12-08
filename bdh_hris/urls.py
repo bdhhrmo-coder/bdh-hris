@@ -79,6 +79,7 @@ urlpatterns = [
     path("data-import/", include("dataimport.urls")),
     path("announcements/", include("announcements.urls")),
     path("activities/", include("activities.urls")),
+    path("job-orders/", include("joborders.urls")),
     path("hr-documents/", include("hrdocs.urls")),  # HR Documents (owner plan 2026-12-06)
     path("schedules/", include("schedules.urls")),
     path("out-on-pass/", include("outonpass.urls")),
