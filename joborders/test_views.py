@@ -209,3 +209,30 @@ class PmSettingsReportTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.client.force_login(c.labstaff.user)
         self.assertEqual(self.client.get(reverse("joborders:report")).status_code, 403)
+
+
+class DailyJobTests(TestCase):
+    def test_jo_daily_creates_pm_job_once(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from . import pm
+
+        c = Cast()
+        line = L(what="Generator, made-up", location="Generator house")
+        pm.save_line(c.gsuhead, c.gsuhead.user, line, dict(
+            what="Generator, made-up", location="Generator house", section=c.gsu, unit=None,
+            service_type=service("Preventive", "MAINTENANCE"), frequency=L.MONTHLY, next_date=timezone.localdate()))
+        pm.approve_line(c.ao, c.ao.user, line)
+        out = StringIO()
+        call_command("jo_daily", stdout=out)
+        self.assertIn("1 PM job order(s) created", out.getvalue())
+        call_command("jo_daily", stdout=StringIO())
+        self.assertEqual(J.objects.filter(pm_line=line).count(), 1)
+        job = J.objects.get(pm_line=line)
+        self.assertEqual(job.status, J.APPROVED)
+        with override_settings(JOB_ORDER_START_DATE=date(2099, 1, 1)):
+            out = StringIO()
+            call_command("jo_daily", stdout=out)
+            self.assertIn("not yet in use", out.getvalue())

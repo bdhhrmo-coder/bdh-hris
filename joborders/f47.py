@@ -81,7 +81,7 @@ def data_for(job):
         else:
             d["noted"] = {"note": "NOT REQUIRED (NEXT LEVEL UP IS THE AO)"}
         d["approved"] = _stamp(_last(acts, "approve"), "DIGITALLY APPROVED")
-    d["received"] = _stamp(_first(acts, "assign"), "DIGITALLY RECEIVED AND ASSIGNED")
+    d["received"] = _stamp(_first(acts, "assign"), "DIGITALLY RECEIVED")
     tech = job.technician
     if tech is not None:
         done = _last(acts, "done")
@@ -129,12 +129,11 @@ def _plain(text):
 
 def _tick(table, label):
     """Tick the box in front of `label` (the paragraph whose text, without the box, is the label)."""
-    from docx.text.paragraph import Paragraph
-
     want = _plain(label).lower()
     for p_el in table._tbl.iter(qn("w:p")):
-        p = Paragraph(p_el, None)
-        if _plain(p.text).lower().startswith(want) and any(b in p.text for b in BOXES):
+        # The box sits in a checkbox content control (w:sdt), which python-docx's Paragraph.text skips.
+        text = "".join(t.text or "" for t in p_el.iter(qn("w:t")))
+        if _plain(text).lower().startswith(want) and any(b in text for b in BOXES):
             for el in p_el.xpath(".//*[local-name()='checked']"):
                 el.set(f"{{{W14}}}val", "1")
             for t in p_el.iter(qn("w:t")):
@@ -157,17 +156,38 @@ def _after(cell, label_start, value, bold=False):
     _run(cell.paragraphs[-1], " " + value, bold=bold)
 
 
-def _below(cell, value):
-    lines = str(value or "").splitlines() or [""]
-    target = next((p for p in cell.paragraphs[1:] if not p.text.strip()), None) or cell.add_paragraph()
+# Characters printed so both copies stay on one A4 page; the full text stays in the HRMS.
+MAX_DETAILS, MAX_NOTES = 110, 200
+
+
+def _below(cell, value, limit):
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+    value = str(value or "")
+    if len(value) > limit:
+        value = value[:limit].rstrip() + "... (full text in the HRMS)"
+    lines = value.splitlines() or [""]
+    start = 0 if not cell.paragraphs[0].text.strip() else 1  # a cell with its own label keeps line 1 for it
+    target = next((p for p in cell.paragraphs[start:] if not p.text.strip()), None) or cell.add_paragraph()
+    target.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    _tight(target, Pt(10))
     for i, line in enumerate(lines):
         if i:
             target.add_run().add_break()
         _run(target, line)
 
 
+def _tight(p, line=Pt(8)):
+    pf = p.paragraph_format
+    pf.space_before = pf.space_after = Pt(0)
+    pf.line_spacing = line
+
+
 def _stamp_into(label_cell, name_cell, stamp, pending="PENDING"):
+    for lp in label_cell.paragraphs:  # keep the signature band low so both copies fit one page
+        _tight(lp, Pt(9))
     p = label_cell.add_paragraph()
+    _tight(p, Pt(7.5))
     for r in name_cell.paragraphs[0].runs:
         r.text = ""
     if stamp is None:
@@ -185,9 +205,25 @@ def _stamp_into(label_cell, name_cell, stamp, pending="PENDING"):
         _run(name_cell.add_paragraph(), stamp["position"], size=Pt(7))
 
 
+def _compact(table):
+    """The base file sets 1.5 line spacing on some rows; 1.15 (as on its other rows) keeps both copies on one
+    page when the boxes are filled. The empty spacer row above the signatures is made 1 pt high."""
+    for row in table.rows:
+        for cell in _cells(row):
+            for p in cell.paragraphs:
+                if p.paragraph_format.line_spacing and p.paragraph_format.line_spacing > 1.2:
+                    p.paragraph_format.line_spacing = 1.15
+    spacer = table.rows[14]
+    if not "".join(c.text for c in spacer.cells).strip():
+        for cell in _cells(spacer):
+            for p in cell.paragraphs:
+                _shrink(p)
+
+
 def _fill(table, d):
     job = d["job"]
     rows = table.rows
+    _compact(table)
     order, dated, dept = _cells(rows[1])
     _after(order, "Order Number", job.reference, bold=True)
     _after(dated, "Date Requested", _date(timezone.localtime(job.filed_at).date()))
@@ -212,7 +248,7 @@ def _fill(table, d):
     _after(loc, "Location", job.location)
     _after(equip, "Equipment", job.equipment or "-")
     details = job.details + (f"\nIncident reference: {job.incident_ref}" if job.incident_ref else "")
-    _below(_cells(rows[10])[1], details)
+    _below(_cells(rows[10])[1], details, MAX_DETAILS)
     if job.status in (J.DONE, J.CLOSED):
         _tick(table, "Completed")
     elif job.status == J.CANCELLED:
@@ -224,12 +260,53 @@ def _fill(table, d):
         reason += f" (Requisition Slip no. {job.requisition_no})"
     _after(_cells(rows[12])[1], "Reason for pending", reason)
     notes = job.work_notes + (f"\nMaterials: {job.materials}" if job.materials else "")
-    _below(_cells(rows[13])[1], notes)
+    _below(_cells(rows[13])[1], notes, MAX_NOTES)
     labels, names, dates = _cells(rows[15]), _cells(rows[16]), _cells(rows[17])
     for i, key in enumerate(("requested", "noted", "approved", "received", "performed", "confirmed")):
         _stamp_into(labels[i], names[i], d[key])
     _after(dates[0], "Date Performed", _date(timezone.localtime(job.started_at).date()) if job.started_at else "")
     _after(dates[1], "Date Completed", _date(timezone.localtime(job.done_at).date()) if job.done_at else "")
+
+
+def _shrink(para):
+    """Make an empty paragraph 1 pt high (its runs and its paragraph mark)."""
+    from docx.oxml import OxmlElement
+
+    pf = para.paragraph_format
+    pf.space_before = pf.space_after = Pt(0)
+    pf.line_spacing = Pt(1)
+    for r in para.runs:
+        r.font.size = Pt(1)
+    ppr = para._p.get_or_add_pPr()
+    rpr = ppr.find(qn("w:rPr"))
+    if rpr is None:
+        rpr = OxmlElement("w:rPr")
+        ppr.append(rpr)
+    for tag in ("w:sz", "w:szCs"):
+        el = rpr.find(qn(tag))
+        if el is None:
+            el = OxmlElement(tag)
+            rpr.append(el)
+        el.set(qn("w:val"), "2")
+
+
+def _inline(table):
+    """The base file's tables float (w:tblpPr), so the cut line between the copies drifted below the second
+    one. Make them ordinary tables at the same left position."""
+    from docx.oxml import OxmlElement
+
+    tblpr = table._tbl.tblPr
+    pos = tblpr.find(qn("w:tblpPr"))
+    if pos is None:
+        return
+    x = pos.get(qn("w:tblpX")) or "0"
+    tblpr.remove(pos)
+    ind = tblpr.find(qn("w:tblInd"))
+    if ind is None:
+        ind = OxmlElement("w:tblInd")
+        tblpr.append(ind)
+    ind.set(qn("w:w"), x)
+    ind.set(qn("w:type"), "dxa")
 
 
 def build_document(job):
@@ -245,15 +322,25 @@ def build_document(job):
         is_cut = bool(p._p.xpath("./w:pPr/w:pBdr"))
         if is_cut and not cut_kept:
             cut_kept = True
+            _shrink(p)  # the cut line between the copies, 1 pt high (its border stays)
+            p.paragraph_format.space_after = Pt(4)
             continue
         if p._p.getprevious() is not None:
             body.remove(p._p)
     for table in doc.tables:
+        _inline(table)
         _fill(table, d)
         for row in table.rows:
             for cell in row.cells:
                 for para in cell.paragraphs:
                     para.paragraph_format.keep_with_next = True
+    # Keep both copies on one A4 page: the header and footer of the base file hold only an empty line, and
+    # the paragraph after the last table is made tiny. Nothing visible changes.
+    for part in (doc.sections[0].header, doc.sections[0].footer):
+        for para in part.paragraphs:
+            if not para.text.strip():
+                _shrink(para)
+    _shrink(doc.add_paragraph())
     notes = []
     if d["banner"]:
         notes.append(d["banner"])
@@ -263,7 +350,7 @@ def build_document(job):
     for text in notes:
         new_p = body.makeelement(qn("w:p"), {})
         first.addprevious(new_p)
-        _run(Paragraph(new_p, doc._body), text[:300], bold=True, color=RED)
+        _run(Paragraph(new_p, doc._body), text[:200], bold=True, size=Pt(8), color=RED)
     return doc
 
 
