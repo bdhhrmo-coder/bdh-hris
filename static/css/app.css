@@ -1723,3 +1723,5 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .jo-clock-met { color: var(--green-700); }
 @media (max-width: 720px) { .jo-grid { grid-template-columns: 1fr; } .tiles.t4 { grid-template-columns: 1fr 1fr; } }
 .jo-stack { display: grid; gap: 6px; }
+.jo-grid textarea { font: inherit; }
+.jo-foot-actions { display: flex; gap: 8px; align-items: center; }

@@ -236,3 +236,13 @@ class DailyJobTests(TestCase):
             out = StringIO()
             call_command("jo_daily", stdout=out)
             self.assertIn("not yet in use", out.getvalue())
+
+
+class TemplateCommentTests(TestCase):
+    def test_no_multiline_template_comment(self):
+        """{# #} only works on one line; a two-line one shows on the page."""
+        import glob
+
+        for path in glob.glob("joborders/templates/joborders/*.html"):
+            text = open(path, encoding="utf-8").read()
+            self.assertFalse(any("{#" in ln and "#}" not in ln for ln in text.splitlines()), path)

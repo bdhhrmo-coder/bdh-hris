@@ -11,12 +11,15 @@
 
 <form method="post" id="jo-form"
       x-data="{ cat: '{{ form.category.value|default:'' }}', svc: '{{ form.service_type.value|default:'' }}', pri: '{{ form.priority.value|default:'' }}',
-                opt() { return this.$refs.svc ? this.$refs.svc.selectedOptions[0] : null },
+                opt() { this.svc; return this.$refs.svc ? this.$refs.svc.selectedOptions[0] : null },
                 flag(name) { const o = this.opt(); return !!(o && o.dataset[name] === '1') },
                 target() { const o = this.opt(); return o && o.value ? o.dataset.target : '' } }"
-      hx-get="{% url 'joborders:due_preview' %}" hx-trigger="load, change from:#jo-form select, change from:#jo-form input[type=radio], change from:#jo-form input[type=date]"
-      hx-target="#jo-due" hx-swap="innerHTML" hx-include="#jo-form">
+>
   {% csrf_token %}
+  {% comment %}The due-date preview listens on this wrapper, not the form: htmx validates a form before sending, so it
+     would wait until every required field is filled.{% endcomment %}
+  <div hx-get="{% url 'joborders:due_preview' %}" hx-trigger="load, change" hx-target="#jo-due" hx-swap="innerHTML"
+       hx-include="#jo-form">
 
   <section class="jo-sec">
     <h2><span class="n">1</span>Requesting office</h2>
@@ -136,9 +139,11 @@
     </div>
   </section>
 
+  </div>
+
   <div class="jo-foot">
     <div class="sum" id="jo-due" aria-live="polite">{% include "joborders/_due_preview.html" %}</div>
-    <div class="row-actions" style="margin:0">
+    <div class="jo-foot-actions">
       <a class="btn btn-secondary" href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">Cancel</a>
       <button type="submit" class="btn" {% if pilot_error %}disabled{% endif %}>{% if job %}Resubmit job order{% else %}File job order{% endif %}</button>
     </div>
