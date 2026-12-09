@@ -1,13 +1,15 @@
 {% extends "base.html" %}
 {% block title %}Replace document — BDH HRMS{% endblock %}
 {% block content %}
+<p><a class="btn btn-secondary" href="{{ list_url }}">&larr; Back to documents</a></p>
 <h1>Replace document</h1>
 <p class="muted">Replacing: {{ old_document.original_filename }} — the old file is kept for the audit trail, not deleted.</p>
 <div class="card">
   <form method="post" enctype="multipart/form-data" data-upload data-max-bytes="{{ max_bytes }}" data-allowed=".pdf,.jpg,.jpeg,.png">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Upload replacement</button>
+    <div class="row-actions"><button type="submit">Upload replacement</button>
+      <a class="btn btn-secondary" href="{{ list_url }}">Cancel</a></div>
   </form>
 </div>
 {% endblock %}
