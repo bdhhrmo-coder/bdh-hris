@@ -267,7 +267,7 @@ class RoleAssignmentAdminFormTests(TestCase):
 
     def test_admin_header_is_branded(self):
         from django.contrib import admin
-        self.assertIn("BDH HRMS", admin.site.site_header)
+        self.assertIn("Kaagapay", admin.site.site_header)
         self.assertEqual(admin.site.site_url, "/hris/home/")
 
 

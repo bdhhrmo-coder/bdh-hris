@@ -1741,3 +1741,5 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 
 /* rebrand-1 (owner 2026-12-09): top bar shows "Kaagapay" and the descriptor; below 1200 px only "Kaagapay". */
 @media (max-width: 1199px) { .app-topbar .brand-text small { display: none; } }
+/* Phones: the short name fits beside the seal, so it shows there too (was hidden below 480 px). */
+@media (max-width: 480px) { .app-topbar .brand-text { display: block; font-size: 1rem; } }

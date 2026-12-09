@@ -25,10 +25,11 @@ class LoginPageTests(TestCase):
 
     def test_reference_text_and_title(self):
         html = self.page()
-        self.assertIn("<title>Log in - BDH HRMS</title>", html)
+        self.assertIn("<title>Sign in | Kaagapay: BDH Integrated Administrative System</title>", html)
         self.assertIn("BATARAZA DISTRICT HOSPITAL", html)
-        self.assertIn(">Human Resource Management System<", html)  # shown in capitals by CSS
-        self.assertIn("<span>(HRMS)</span>", html)
+        self.assertIn('<h1 class="card-name">Kaagapay</h1>', html)  # rebrand-1
+        self.assertIn("<span>BDH Integrated Administrative System</span>", html)
+        self.assertIn("Formerly BDH HRMS", html)
         self.assertIn("Supporting Our People. Enabling Right Care.", html)  # owner decision 3A (v2)
         self.assertIn("<span>LOGIN</span>", html)
         self.assertIn("Employee ID / Username", html)
@@ -97,7 +98,7 @@ class LoginPageTests(TestCase):
     def test_help_page_opens_without_login_and_shows_the_owner_text(self):
         for name in ("help_it_support", "help_privacy"):
             r = self.client.get(reverse(name))
-            self.assertContains(r, "BDH HRMS: IT Support and Privacy Notice")
+            self.assertContains(r, "Kaagapay: IT Support and Privacy Notice")
             self.assertContains(r, 'id="privacy"')
             self.assertContains(r, "Who to contact for what")
             self.assertContains(r, "Changes to records are logged.")  # owner decision 1A

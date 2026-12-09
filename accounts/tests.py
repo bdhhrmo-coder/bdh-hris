@@ -149,7 +149,7 @@ class PermanentLoginLinkTests(TestCase):
         self.assertEqual(reverse("login"), "/hris/login/")
         page = self.client.get("/hris/login/")
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Log in")
+        self.assertContains(page, "Sign in | Kaagapay")
         self.assertNotContains(page, "Version 1.0")  # p1-login (owner 2026-11-29, decision 2A): no version or
         self.assertNotContains(page, "Est. 2026")  # "Est." line; the seal already reads "Est. 2019"
         self.assertContains(page, "images/favicon")  # Batch 11: BDH logo as the browser tab icon
@@ -212,7 +212,7 @@ class PermanentLoginLinkTests(TestCase):
                         follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Session expired. Please log in again.")
-        self.assertContains(r, "Log in")
+        self.assertContains(r, "Sign in | Kaagapay")
 
     def test_timed_out_session_says_session_expired(self):
         self.client.cookies["sessionid"] = "no-longer-valid"

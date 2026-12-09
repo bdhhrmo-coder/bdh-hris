@@ -359,7 +359,7 @@ psql -h localhost -U bdh_hris -d bdh_hris -f "D:\BDH-HRIS-Backups\hris_backup_20
 
 ## 9a. Version number (fixed rule, owner decision 2026-12-09)
 
-Every page shows the version in its footer ("HRMS v2.4.1"). The number is
+Every page shows the version in its footer ("Kaagapay v2.4.1"; "HRMS v2.4.1" before the rebrand). The number is
 **MAJOR.MINOR.PATCH** and follows one rule:
 
 | Part | Changes when | Example |
@@ -382,6 +382,20 @@ Every page shows the version in its footer ("HRMS v2.4.1"). The number is
 | 2.4.1 | Deploy 2 | Dec 19-21, 2026 (planned) | Starting number chosen by the owner. The fix-r3 line, 2A stage wording and month browsing, and fix-r4 (document Back buttons, Travel Order printing rules and spacing, page footer) |
 | 2.5.0 | Deploy 3 | Jan 8-10, 2027 (planned) | Job Order (jo-1, jo-2) and the go-live build |
 | 2.5.1 and up | Fixes after Deploy 3 | as needed | One PATCH per fix release |
+
+---
+
+## 9b. System name: Kaagapay (rebrand-1)
+
+The system shows as **Kaagapay: BDH Integrated Administrative System** (short
+name **Kaagapay**). Nothing else changes for ICTU: same service, database,
+folders, URLs and `.env` keys; same usernames and passwords.
+
+- The login page shows "Formerly BDH HRMS" under the name. To hide it, add
+  `BDH_HRIS_SHOW_FORMER_NAME=0` to the server's `.env` and restart the service.
+- After the update, check: the login page says Kaagapay, the browser tab reads
+  "Sign in | Kaagapay: BDH Integrated Administrative System", and the footer
+  reads "Kaagapay v<version>".
 
 ---
 

@@ -32,8 +32,8 @@
 
         <header class="card-head">
           <img class="card-seal" src="{% static 'images/bdh-seal-384.png' %}" width="192" height="192" alt="Bataraza District Hospital seal">
-          {# Option 1 (rebrand-1, owner 2026-12-09): hospital line, then the system name large, the descriptor
-             below it and, while switched on, the transition line. All from settings (accounts.branding). #}
+          {% comment %}Option 1 (rebrand-1, owner 2026-12-09): hospital line, then the system name large, the descriptor
+             below it and, while switched on, the transition line. All from settings (accounts.branding).{% endcomment %}
           <p class="card-hospital">BATARAZA DISTRICT HOSPITAL</p>
           <h1 class="card-name">{{ system.short }}</h1>
           <p class="card-abbr"><span>{{ system.descriptor }}</span></p>

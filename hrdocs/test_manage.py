@@ -168,7 +168,7 @@ class ManageTests(TestCase):
         rev = Rev.objects.get()
         self.assertFalse(rev.file)
         r = self.post_add(self.proc, title="Mock Policy B", online_page="LEAVE")
-        self.assertContains(r, "Only a form or template can be filed in the HRMS.")
+        self.assertContains(r, "Only a form or template can be filed in Kaagapay.")
 
     def test_save_and_add_another_keeps_shared_fields(self):
         r = self.post_add(self.proc, action="another", category="Discipline", visibility="HR_MGMT")

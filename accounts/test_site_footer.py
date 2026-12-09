@@ -19,14 +19,14 @@ class SiteFooterTests(TestCase):
             r = self.client.get(reverse(name))
             self.assertContains(r, 'class="site-footer"', msg_prefix=name)
             self.assertContains(r, '© 2026 <strong class="sf-org">Bataraza District Hospital</strong>. All rights reserved.')
-            self.assertContains(r, "HRMS v9.8.7")
+            self.assertContains(r, "Kaagapay v9.8.7")
             self.assertContains(r, "Developed by</span> <span class=\"sf-dev\">Sample Developer")
 
     def test_footer_on_login_and_help_pages(self):
         for url in (reverse("login"), reverse("help_it_support")):
             r = self.client.get(url)
             self.assertContains(r, "site-footer-login")
-            self.assertContains(r, "HRMS v9.8.7")
+            self.assertContains(r, "Kaagapay v9.8.7")
 
     def test_default_version_and_hidden_in_print(self):
         import re

@@ -40,8 +40,8 @@ class SectionLabelTests(TestCase):
 class RenameTests(TestCase):
     def test_login_page_shows_hrms(self):
         page = self.client.get(reverse("login"))
-        self.assertContains(page, "HRMS")
-        self.assertContains(page, "Human Resource Management System")
+        self.assertContains(page, "Kaagapay")  # rebrand-1 (2026-12-09)
+        self.assertContains(page, "BDH Integrated Administrative System")
         self.assertNotContains(page, "HRIS")
 
     def test_no_template_says_hris(self):
@@ -52,4 +52,4 @@ class RenameTests(TestCase):
 
     def test_admin_header_says_hrms(self):
         from django.contrib import admin
-        self.assertIn("BDH HRMS", admin.site.site_header)
+        self.assertIn("Kaagapay", admin.site.site_header)
