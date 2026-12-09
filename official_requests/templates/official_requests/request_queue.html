@@ -24,7 +24,7 @@
     <td>{% filed b short=1 %}</td>
     <td>{{ b.active_lines.count }}</td>
     <td class="reason-cell">{{ b.purpose|linebreaksbr }}</td>
-    <td>{% status_badge b.status b.get_status_display %}</td>
+    <td>{% stage_badge b %}</td>
     <td class="row-actions"><a href="{% url 'official_requests:batch_detail' b.pk %}" class="btn btn-sm">Review</a></td>
   </tr>
   {% endfor %}
@@ -44,7 +44,7 @@
     <td>{{ r.get_request_type_display }}</td>
     <td>{{ r.start_date }} to {{ r.end_date }}</td>
     <td><span class="reason-cell">{{ r.purpose|linebreaksbr }}</span>{% if r.at_capitol and hr_prints_to and not r.batch_id %}<br><a href="{% url 'official_requests:print_travel_order' r.pk %}" target="_blank">Print Travel Order</a>{% endif %}</td>
-    <td>{% status_badge r.status r.status_label %}</td>
+    <td>{% stage_badge r %}</td>
     <td class="row-actions">
       <form method="post" action="{% url 'official_requests:request_action' r.pk %}" x-data="{ remark: '' }">
         {% csrf_token %}

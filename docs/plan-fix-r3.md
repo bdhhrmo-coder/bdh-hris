@@ -309,7 +309,7 @@ Owner reply: 1 A, 2 A, 3 A, 4 A, 5 A, 6 A, 7 A, 8 A, 9 A, 10 A, 11 P2.
 | 0. Merge `pm-finality-rev2` into `fix-r3` (decision 1) | 95a4c97 | Done |
 | Item 3: "Approved by the Capitol" + relabels (decision 6) | 111c40e | Done |
 | Item 4: Approved Attendance Corrections (decisions 8, 9, 10) | 3ce52e8 | Done; screenshots `built_item4_light.png` / `built_item4_dark.png` |
-| Item 2A: stage labels and trail (decisions 2, 3, 4, 5) | — | Scheduled Dec 21 – Jan 3 (P2), retest Jan 4 |
+| Item 2A: stage labels and trail (decisions 2, 3, 4, 5) | branch `fix-r3-2a` | Built Dec 7 (owner moved it earlier); see below |
 
 Full test run on `fix-r3` after item 4: 1,288 tests, all passed.
 
@@ -318,3 +318,8 @@ Full test run on `fix-r3` after item 4: 1,288 tests, all passed.
 - **New item 5 (owner decision, Option A):** Supervisors get "Previous / Next month" on the Home lists "On leave this month" and "On CTO this month": same fields, same people (own unit or section, approved only, no leave type), other months. About 2–3 h; built with item 2A in the Dec 21 – Jan 3 slot.
 
 **Merge timing (owner, Dec 7, 2026):** nothing is merged into main until after the go-live evaluation on **Dec 18**. Until then the live server stays on main (19f6f70); every tested branch waits, with `fix-r3` holding all of it.
+
+**Dec 7, 2026 (evening): items 2A and 5 built early on branch `fix-r3-2a`** (from `fix-r3`; owner: "start the item 2A and item 5 now ... so we can still have time to test it"). Not merged into `fix-r3` or main.
+- **Item 2A (decisions 2, 3, 4, 5 = A):** one status wording on every request page, approver queue, My Requests (Leave, CTO, CTO claims, Exchange, Attendance corrections, Official Business / Errand / OT incl. group requests, Date changes, Out-on-Pass) and the Home pending lists: "Waiting: Unit Head", "Endorsed by Unit Head, waiting: Chief Nurse" ("Section Head" outside Nursing), "Waiting: HR", "Waiting: AO", "Waiting: COH", "Waiting: ICTU", "Waiting: HR Administrator" (minor corrections), "Waiting: partner's consent", "Waiting: Unit Head or Chief Nurse" (group requests: one endorsement, either may give it), "For Capitol approval", "Approved", "Returned to employee" ("Returned to the filer" for group requests and exception claims), "Disapproved". Capitol, Governor and "Recorded" labels kept. Worked out by `accounts/stage.py` from the same lookups that decide who may act; display only: no stored status, route, button or printout changed. "Chief Nurse" is a display setting (`SECTION_HEAD_TITLES`); who acts is still decided by role scope. Home "My Requests" now has one Status column (the separate "Now with" column is gone). The trail is the existing History table on each request page (unchanged). Decision 4 = A: the Chief Nurse sees the stage on the existing pending list; no new link.
+- **Item 5 (Option A):** Home → "For my role" → Previous / Next month above "On leave" and "On CTO" (`homepage:month_lists`, `?month=YYYY-MM`), with "Back to this month". Same people and fields as the current month (Supervisors: own units/sections, no leave type); employees without the block are refused (403). HR, the AO and the COH get the same buttons on their own lists (no new exposure: they already see all leave records).
+- Tests: `accounts/test_stage.py`, `homepage/test_extras.py` (My Requests, month lists). Full run on `fix-r3-2a`: 1,304 tests, all passed (Dec 7).

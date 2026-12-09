@@ -17,7 +17,7 @@
     <td>{{ r.get_correction_type_display }}</td>
     <td>{% if r.validator %}{{ r.validator_label }}{% else %}—{% endif %}</td>
     <td>{% filed r short=1 %}</td>
-    <td>{% status_badge r.status r.get_status_display %}</td>
+    <td>{% stage_badge r %}</td>
     <td class="row-actions"><a href="{% url 'attendance:correction_detail' r.pk %}" class="btn btn-sm">Review</a></td>
   </tr>
   {% empty %}

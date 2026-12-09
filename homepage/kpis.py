@@ -20,6 +20,7 @@ from collections import OrderedDict
 from django.db.models import Q
 from django.utils import timezone
 
+from accounts.stage import stage_label
 from attendance.models import AttendanceCorrectionRequest
 from cto.models import CTOUsageApplication
 from employees.models import Employee
@@ -198,14 +199,14 @@ def pending_leave_cto(ids=None, with_type=False, only=None):
         leave = leave.filter(pk__in=only["Leave"])
     for app in leave.select_related("employee", "leave_type"):
         rows.append({"employee": app.employee, "what": [app.leave_type.name if with_type else "Leave"],
-                     "dates": [(app.start_date, app.end_date)], "status": app.get_status_display()})
+                     "dates": [(app.start_date, app.end_date)], "status": stage_label(app)})
     cto = _limit(CTOUsageApplication.standalone().exclude(status__in=list(CTOUsageApplication.TERMINAL_STATUSES)
                                                      + [CTOUsageApplication.RETURNED]), ids)
     if only is not None:
         cto = cto.filter(pk__in=only["CTO"])
     for app in cto.select_related("employee"):
         rows.append({"employee": app.employee, "what": ["CTO"], "dates": [(app.start_date, app.end_date)],
-                     "status": app.get_status_display()})
+                     "status": stage_label(app)})
     return _sorted_by_section(rows)
 
 
@@ -256,7 +257,7 @@ def pending_rows(ids=None, only=None):
         for obj in _only(_in_scope(qs, field, ids), label, only):
             emp = getattr(obj, "employee", None) or getattr(obj, "employee_a", None)
             filed = getattr(obj, "submitted_at", None) or getattr(obj, "filed_at", None)
-            rows.append({"type": label, "employee": emp, "filed": filed, "status": obj.get_status_display()})
+            rows.append({"type": label, "employee": emp, "filed": filed, "status": stage_label(obj)})
     return sorted(rows, key=lambda r: (r["filed"] is None, r["filed"]))
 
 

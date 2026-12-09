@@ -7,7 +7,7 @@
 {% else %}<p><a href="{% url 'cto:cto_queue' %}">&larr; CTO queue</a></p>{% endif %}
 <div class="split-row spread">
   <h1>CTO application</h1>
-  {% status_badge a.status a.get_status_display %}
+  {% stage_badge a %}
 </div>
 <div class="card form-card">
   <table class="detail-table">

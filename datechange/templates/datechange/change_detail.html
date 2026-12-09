@@ -6,7 +6,7 @@
 <p><a href="{% url target_url c.target.pk %}">&larr; Open the original request</a></p>
 <div class="split-row spread">
   <h1>Date change: {{ c.what }}</h1>
-  {% status_badge c.status c.status_label %}
+  {% stage_badge c %}
 </div>
 <div class="card form-card">
   <table class="detail-table compare-dates">

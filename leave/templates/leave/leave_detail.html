@@ -7,7 +7,7 @@
 {% else %}<p><a href="{% url 'leave:leave_queue' %}">&larr; Leave queue</a></p>{% endif %}
 <div class="split-row spread">
   <h1>{{ a.leave_type.name }}</h1>
-  {% status_badge a.status a.status_label %}
+  {% stage_badge a %}
 </div>
 <div class="card form-card">
   <table class="detail-table">

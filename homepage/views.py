@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.contrib.staticfiles import finders
@@ -99,9 +101,38 @@ def role_block(request):
         "pending_apps_total": sum(n for _, n in pending_apps),
         "pending_involved_only": not kpis.sees_all_requests(acting),
         "headcount": kpis.headcount() if scope == "all" else None,
-        "month_leave": kpis.on_leave_this_month(ids=ids, with_type=with_type),
-        "month_cto": kpis.on_cto_this_month(ids=ids),
+        **_month_context(timezone.localdate(), timezone.localdate(), ids, with_type),
     })
+
+
+def _month_context(month, today, ids, with_type):
+    """fix-r3 item 5: the month lists for any month (same scope and fields as "this month")."""
+    first = month.replace(day=1)
+    prev = (first - timedelta(days=1)).replace(day=1)
+    nxt = (first + timedelta(days=32)).replace(day=1)
+    return {"month_leave": kpis.on_leave_this_month(today=first, ids=ids, with_type=with_type),
+            "month_cto": kpis.on_cto_this_month(today=first, ids=ids),
+            "month_title": f"{first:%B %Y}", "prev": f"{prev:%Y-%m}", "next": f"{nxt:%Y-%m}",
+            "is_this_month": (first.year, first.month) == (today.year, today.month)}
+
+
+@login_required
+def month_lists(request):
+    """fix-r3 item 5 (owner, 2026-12-07, Option A): "On leave" / "On CTO" for another month (?month=YYYY-MM).
+    Same people as the role block (HR, AO, COH and Supervisors, each in their own scope); approved only."""
+    from datetime import datetime
+
+    acting, scope, ids, with_type = _context(request)
+    if scope == "self":
+        raise PermissionDenied("Only HR, the AO, the COH and Supervisors see these lists.")
+    today = timezone.localdate()
+    try:
+        month = datetime.strptime(request.GET.get("month", ""), "%Y-%m").date()
+        if not 2000 <= month.year <= 2100:
+            raise ValueError
+    except ValueError:
+        month = today
+    return _fragment("homepage/_month_lists.html", {"scope": scope, **_month_context(month, today, ids, with_type)})
 
 
 @login_required

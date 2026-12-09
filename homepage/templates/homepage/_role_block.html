@@ -21,21 +21,4 @@ within their own scope (CLAUDE.md 8B, unchanged), until the role tabs replace th
   </div>
   {% endif %}
 </div>
-<div class="home-pair">
-  <div>
-    <h3 class="role-subtitle">On leave this month <small class="muted">({{ month_leave|length }})</small></h3>
-    {% if month_leave %}
-    <ul class="home-rows compact">
-      {% for r in month_leave %}<li><span class="row-main">{{ r.employee.full_name }}<small>{{ r.what|join:", " }} &middot; {{ r.section }}</small></span><span class="row-date">{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}
-    </ul>
-    {% else %}<p class="home-empty">No approved or recorded leave this month{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
-  </div>
-  <div>
-    <h3 class="role-subtitle">On CTO this month <small class="muted">({{ month_cto|length }})</small></h3>
-    {% if month_cto %}
-    <ul class="home-rows compact">
-      {% for r in month_cto %}<li><span class="row-main">{{ r.employee.full_name }}<small>{{ r.section }}</small></span><span class="row-date">{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}
-    </ul>
-    {% else %}<p class="home-empty">No approved CTO this month{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
-  </div>
-</div>
+<div class="home-month">{% include "homepage/_month_lists.html" %}</div>

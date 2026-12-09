@@ -5,7 +5,7 @@
 {% block content %}
 <div class="split-row">
   <h1>Group request #{{ batch.pk }} &middot; {{ batch.type_label }}</h1>
-  {% status_badge batch.status batch.get_status_display %}
+  {% stage_badge batch %}
 </div>
 <p class="muted mt-0">
   Filed by {{ batch.filed_by|short_name }} ({{ batch.get_filer_role_display }})

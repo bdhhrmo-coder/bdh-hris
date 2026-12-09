@@ -30,7 +30,7 @@
 <h2>Third passes, exceptions and emergency passes</h2>
 <div class="card"><div class="table-scroll"><table>
   <tr><th>Pass no.</th><th>Employee</th><th>Type</th><th>Date</th><th>Reason</th><th>Status</th><th>Charged</th></tr>
-  {% for p in r.special %}<tr><td><a href="{% url 'outonpass:detail' p.pk %}">{{ p.pass_number }}</a></td><td>{{ p.employee.full_name }}</td><td>{{ p.get_kind_display }}</td><td>{{ p.pass_date|date:"M d" }}</td><td>{{ p.get_reason_type_display }}</td><td>{% status_badge p.status p.get_status_display %}</td><td>{% if p.minutes_charged is not None %}{{ p.minutes_charged|hm }}{% endif %}</td></tr>
+  {% for p in r.special %}<tr><td><a href="{% url 'outonpass:detail' p.pk %}">{{ p.pass_number }}</a></td><td>{{ p.employee.full_name }}</td><td>{{ p.get_kind_display }}</td><td>{{ p.pass_date|date:"M d" }}</td><td>{{ p.get_reason_type_display }}</td><td>{% stage_badge p %}</td><td>{% if p.minutes_charged is not None %}{{ p.minutes_charged|hm }}{% endif %}</td></tr>
   {% empty %}<tr><td colspan="7" class="empty-note">None.</td></tr>{% endfor %}
 </table></div></div>
 

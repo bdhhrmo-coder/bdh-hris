@@ -1,7 +1,7 @@
 {% load ui %}
 {% comment %}Homepage Stage 2 extra (owner plan 2026-12-06): the person's own latest requests. Decision H5: no
-Reference column; the type and dates identify a request and the row opens it. "Now with" names an office, never
-a person. Status is written out, never shown by colour alone.{% endcomment %}
+Reference column; the type and dates identify a request and the row opens it. Status names the office a request waits at
+("Waiting: HR"; fix-r3 item 2), never a person. Status is written out, never shown by colour alone.{% endcomment %}
 <div class="home-card-head">
   <h2 id="h-myreq" class="home-card-title">{% icon "clipboard-list" %}My Requests</h2>
   <a href="{% url 'menu_group' 'mine' %}">View All{% icon "chevron-right" %}</a>
@@ -9,7 +9,7 @@ a person. Status is written out, never shown by colour alone.{% endcomment %}
 {% if rows %}
 <div class="table-scroll">
 <table class="myreq-table">
-  <thead><tr><th scope="col">Request</th><th scope="col">Dates</th><th scope="col">Filed</th><th scope="col">Status</th><th scope="col">Now with</th></tr></thead>
+  <thead><tr><th scope="col">Request</th><th scope="col">Dates</th><th scope="col">Filed</th><th scope="col">Status</th></tr></thead>
   <tbody>
     {% for r in rows %}
     <tr>
@@ -17,7 +17,6 @@ a person. Status is written out, never shown by colour alone.{% endcomment %}
       <td>{{ r.dates|default:"&ndash;" }}</td>
       <td>{{ r.filed|date:"M j, Y" }}</td>
       <td><span class="badge {% if r.tone == 'done' %}badge-approved{% elif r.tone == 'pending' %}badge-pending{% else %}badge-not-approved{% endif %}">{{ r.status }}</span></td>
-      <td>{% if r.stage %}{{ r.stage }}{% else %}<span class="muted">Finished</span>{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
