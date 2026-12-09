@@ -37,7 +37,19 @@ def file_prefix():
 
 
 def former_name_line():
-    """'Formerly BDH HRMS' on the login page, or '' when switched off (owner decision D2)."""
-    if getattr(settings, "SHOW_FORMER_NAME", False) and getattr(settings, "SYSTEM_FORMER_NAME", ""):
-        return f"Formerly {settings.SYSTEM_FORMER_NAME}"
-    return ""
+    """'Formerly BDH HRMS' on the login page, or '' when switched off or after its last day
+    (owner decision D2, 2026-12-09: shown up to and including Dec 31, 2026, Philippine date)."""
+    from datetime import date
+
+    from django.utils import timezone
+
+    if not (getattr(settings, "SHOW_FORMER_NAME", False) and getattr(settings, "SYSTEM_FORMER_NAME", "")):
+        return ""
+    until = getattr(settings, "SHOW_FORMER_NAME_UNTIL", "")
+    if until:
+        try:
+            if timezone.localdate() > date.fromisoformat(str(until)):
+                return ""
+        except ValueError:
+            pass  # a mistyped date in .env never hides the login page; the line simply stays
+    return f"Formerly {settings.SYSTEM_FORMER_NAME}"

@@ -58,8 +58,12 @@ def site_footer(request):
     The version is settings.HRIS_VERSION (env BDH_HRIS_VERSION), raised at each deploy."""
     from django.conf import settings
 
+    from django.utils import timezone
+
     footer = getattr(settings, "HRMS_FOOTER", {})
-    return {"site_footer": {"before": footer.get("copyright_before", ""),
+    year = timezone.localdate().year  # never typed in: the copyright year follows the date (rebrand-1)
+    return {"site_footer": {"before": footer.get("copyright_before", "").replace("{year}", str(year)),
+                            "year": year,
                             "organization": footer.get("organization", ""),
                             "after": footer.get("copyright_after", ""),
                             "developer": footer.get("developer", ""),
