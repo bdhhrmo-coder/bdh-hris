@@ -93,7 +93,7 @@ MENU = [
         ("Job Order Queue", "joborders:queue", "list", "jo_receiver", "Assign and do the work (GSU, ICTU).", ""),
         ("Preventive Maintenance Schedule", "joborders:pm", "calendar-clock", "jo_pm",
          "Recurring maintenance that creates job orders by itself.", ""),
-        ("Job Order Report", "joborders:report", "chart-column", "jo_report", "Monthly targets, ARTA and PM compliance.", ""),
+        ("Job Order Report", "joborders:report", "chart-column", "jo_report", "Month, quarter or year: targets, ARTA and PM compliance.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
