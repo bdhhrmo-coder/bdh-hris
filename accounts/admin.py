@@ -11,6 +11,7 @@ saved without a scope (which would make that person a Supervisor of the
 whole hospital).
 """
 
+from django.conf import settings
 from django import forms
 from django.contrib import admin
 
@@ -114,7 +115,7 @@ class RoleAssignmentInline(admin.TabularInline):
 # Header of the System Administration pages (owner request, 2026-10-26: the
 # server showed Django's default "Django administration" look). "View site"
 # goes to the HRIS home page.
-admin.site.site_header = "BDH HRMS - System Administration (user accounts and roles)"
-admin.site.site_title = "BDH HRMS System Administration"
+admin.site.site_header = f"{settings.SYSTEM_SHORT_NAME} - System Administration (user accounts and roles)"
+admin.site.site_title = f"{settings.SYSTEM_SHORT_NAME} System Administration"
 admin.site.index_title = "User accounts, employee records and roles"
 admin.site.site_url = "/hris/home/"

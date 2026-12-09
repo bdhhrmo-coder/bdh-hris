@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if test_system %}[TEST] {% endif %}{% block title %}{% endblock %} - BDH HRMS</title>
+  <title>{% if test_system %}[TEST] {% endif %}{% block title %}{% endblock %} | {{ system.short }}</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <style>.login-bg { background-image: var(--photo-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>

@@ -2,6 +2,7 @@
 upload revisions as drafts; only an HR Administrator publishes, retires, restores or changes visibility
 (D2 = A). Nothing is ever deleted."""
 
+from accounts import branding
 import re
 from urllib.parse import urlencode
 
@@ -117,7 +118,7 @@ def document_add(request):
                              f"{doc.get_visibility_display()}")
                 rev = rform.save_revision(doc, request.user)
                 services.log(doc, "upload", request.user, rev, f"Rev {rev.revision}"
-                             + (f" ({rev.file_type}, {rev.original_name})" if rev.file else " (filed in the HRMS)"))
+                             + (f" ({rev.file_type}, {rev.original_name})" if rev.file else f" (filed in {branding.short()})"))
                 if publishing:
                     services.publish(rev, request.user)
             messages.success(request, f"Saved: {doc}." + (" Published." if publishing else " Saved as a draft."))
@@ -152,7 +153,7 @@ def manage_document(request, pk):
             "announcement_type": "POLICY", "title": doc.title,
             "reference_no": current.approval_reference,
             "summary": f"{doc.get_kind_display()} {doc.code} revision {current.revision}, effective "
-                       f"{current.effective_date:%B %d, %Y}. See HR Documents in the HRMS for the current copy."})
+                       f"{current.effective_date:%B %d, %Y}. See HR Documents in " + branding.short() + " for the current copy."})
     return render(request, "hrdocs/manage_document.html", {
         "announce": announce,
         "doc": doc, "state": rules.document_state(doc, today, revs), "rev_rows": rev_rows, "current": current,
@@ -173,7 +174,7 @@ def document_edit(request, pk):
         if form.is_valid():
             if form.cleaned_data.get("online_page") and doc.revisions.exclude(file="").exclude(
                     status=Rev.WITHDRAWN).exists() and not before["online_page"]:
-                messages.info(request, "Staff will now be sent to the HRMS page; the uploaded files stay kept for HR.")
+                messages.info(request, f"Staff will now be sent to the {branding.short()} page; the uploaded files stay kept for HR.")
             doc = form.save()
             changes = []
             for f in DocumentForm.Meta.fields:
@@ -213,7 +214,7 @@ def revision_add(request, pk):
             with transaction.atomic():
                 rev = form.save_revision(doc, request.user)
                 services.log(doc, "upload", request.user, rev, f"Rev {rev.revision}"
-                             + (f" ({rev.file_type}, {rev.original_name})" if rev.file else " (filed in the HRMS)"))
+                             + (f" ({rev.file_type}, {rev.original_name})" if rev.file else f" (filed in {branding.short()})"))
                 if publishing:
                     services.publish(rev, request.user)
             messages.success(request, f"Revision {rev.revision} " + ("published." if publishing else "saved as a draft."))
@@ -304,5 +305,5 @@ def master_list(request):
     today = timezone.localdate()
     resp = HttpResponse(build(today),
                         content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
-    resp["Content-Disposition"] = f'attachment; filename="BDH-HRMS_HR_Documents_Master_List_{today:%Y-%m-%d}.xlsx"'
+    resp["Content-Disposition"] = f'attachment; filename="{branding.file_prefix()}_HR_Documents_Master_List_{today:%Y-%m-%d}.xlsx"'
     return resp

@@ -7,14 +7,14 @@
 {% endcomment %}
 {% block title %}IT Support and Privacy Notice{% endblock %}
 {% block heading %}
-<h1>BDH HRMS: IT Support and Privacy Notice</h1>
+<h1>{{ system.short }}: IT Support and Privacy Notice</h1>
 <p class="help-sub">Bataraza District Hospital | Human Resource Management Unit</p>
 {% endblock %}
 {% block body %}
 
 <section id="support" aria-labelledby="h-support">
-  <h2 id="h-support">Need help with your HRMS account?</h2>
-  <p>The BDH Human Resource Management System (HRMS) is where you view your employment records, file leave and other requests, and check your duty schedule. If something isn't working, we're here to help.</p>
+  <h2 id="h-support">Need help with your {{ system.short }} account?</h2>
+  <p>{{ system.full }} is where you view your employment records, file leave and other requests, and check your duty schedule. If something isn't working, we're here to help.</p>
 
   <h3>Who to contact for what</h3>
   <div class="help-table-wrap"><table class="help-table">
@@ -39,7 +39,7 @@
   <h3>Keep your account safe</h3>
   <ul>
     <li>Never share your password, even with a coworker or a supervisor.</li>
-    <li>HRMS Support will never ask for your password. Never type it into a request form or a message.</li>
+    <li>{{ system.short }} Support will never ask for your password. Never type it into a request form or a message.</li>
     <li>Use only your own account. Using someone else's login is not allowed.</li>
     <li>Log out when you finish, especially on a shared computer.</li>
     <li>Tell us right away if you notice activity on your account that you don't recognize.</li>
@@ -48,11 +48,11 @@
 
 <section id="privacy" aria-labelledby="h-privacy">
   <h2 id="h-privacy">Your personal information</h2>
-  <p>The HRMS keeps your personal and employment information so that BDH can process your leave, duty schedule, and other HR services. We handle it under the Data Privacy Act of 2012 (RA 10173).</p>
+  <p>{{ system.short }} keeps your personal and employment information so that BDH can process your leave, duty schedule, and other HR services. We handle it under the Data Privacy Act of 2012 (RA 10173).</p>
   <ul>
     <li>Only people who need your information for their work can see it.</li>
     <li>Changes to records are logged.</li>
-    <li>HRMS emails are kept short. They give a reference number and ask you to open the HRMS on the hospital network. They never include your password or personal details.</li>
+    <li>{{ system.short }} emails are kept short. They give a reference number and ask you to open {{ system.short }} on the hospital network. They never include your password or personal details.</li>
     <li>You can ask HR to correct your record at any time.</li>
   </ul>
   <p>For questions or concerns about your personal data, contact the BDH Data Protection Officer:

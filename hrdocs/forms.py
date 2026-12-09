@@ -1,3 +1,4 @@
+from accounts import branding
 from django import forms
 from django.conf import settings
 
@@ -24,7 +25,8 @@ class DocumentForm(forms.ModelForm):
         self.fields["visibility"].choices = [("", "Choose...")] + list(HRDocument.VISIBILITY_CHOICES)
         self.fields["online_page"].choices = [("", "No: a file is uploaded")] + list(
             self.fields["online_page"].choices)[1:]
-        self.fields["online_page"].help_text = "For a form the HRMS already handles: staff are sent to that page " \
+        self.fields["online_page"].label = f"Filed in {branding.short()}"
+        self.fields["online_page"].help_text = f"For a form {branding.short()} already handles: staff are sent to that page " \
                                                "and no file is offered."
         parents = HRDocument.objects.filter(kind__in=HRDocument.POLICY_KINDS, retired_on__isnull=True)
         if self.instance.pk:
@@ -44,7 +46,7 @@ class DocumentForm(forms.ModelForm):
         data = super().clean()
         kind = data.get("kind")
         if data.get("online_page") and kind not in HRDocument.FORM_KINDS:
-            self.add_error("online_page", "Only a form or template can be filed in the HRMS.")
+            self.add_error("online_page", f"Only a form or template can be filed in {branding.short()}.")
         if data.get("parent") and kind not in HRDocument.FORM_KINDS:
             self.add_error("parent", "Only a form or template belongs to a policy or manual.")
         return data
@@ -60,7 +62,7 @@ class RevisionForm(forms.ModelForm):
         widgets = {"effective_date": forms.DateInput(attrs={"type": "date"})}
         help_texts = {
             "approval_reference": "Typed exactly as on the signed approval (Office Order or memo number). "
-                                  "The HRMS records it; it does not approve.",
+                                  f"{branding.short()} records it; it does not approve.",
             "approved_by": "Position of the approver as printed, e.g. Chief of Hospital.",
         }
 
@@ -69,7 +71,7 @@ class RevisionForm(forms.ModelForm):
         self.document, self.kind, self.online, self.publishing = document, kind, online, publishing
         self.fields["file"].required = False
         self.fields["file"].help_text = (
-            "Not needed: this form is filed in the HRMS." if online else
+            f"Not needed: this form is filed in {branding.short()}." if online else
             f"Policies and manuals: PDF only. Forms and templates: PDF, DOCX or XLSX (no macros). "
             f"Up to {files.max_bytes() // (1024 * 1024)} MB. The file is kept exactly as uploaded.")
         if online:

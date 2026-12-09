@@ -66,7 +66,7 @@ class PassOpeningUsage(models.Model):
                                                name="one_opening_usage_per_year")]
 
     def __str__(self):
-        return f"{self.employee}: {self.minutes_used} min used before the HRMS ({self.year})"
+        return f"{self.employee}: {self.minutes_used} min used before the system ({self.year})"
 
 
 class OutOnPass(models.Model):

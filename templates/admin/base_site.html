@@ -65,13 +65,13 @@ screens and behaviour are unchanged; only the colours and header are restyled.
 {% block branding %}
   <img src="{% static 'images/bdh-logo.png' %}" alt="Bataraza District Hospital logo" height="44">
   <div id="site-name">
-    <a href="{% url 'admin:index' %}">BDH HRMS - System Administration
+    <a href="{% url 'admin:index' %}">{{ system.short }} - System Administration
       <small>User accounts, employee records and roles</small></a>
   </div>
 {% endblock %}
 
 {% block userlinks %}
-<a class="bdh-back" href="/hris/home/">Back to the HRMS</a> /
+<a class="bdh-back" href="/hris/home/">Back to {{ system.short }}</a> /
 {% if user.has_usable_password %}
 <a href="{% url 'admin:password_change' %}">Change password</a> /
 {% endif %}

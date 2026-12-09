@@ -3,6 +3,7 @@ retired and whose level allows them (D1 = A, D9 = B). Anything else answers "not
 that a restricted document exists. Downloads go through these checks; files have no public address and
 reading or downloading is never logged."""
 
+from accounts import branding
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
@@ -92,5 +93,5 @@ def current_file(request, pk):
     """The current revision's file, untouched: PDFs open in the browser, DOCX/XLSX download."""
     _, doc, rev = _staff_document(request, pk)
     if doc.online_page:
-        raise Http404("This form is filed in the HRMS.")
+        raise Http404(f"This form is filed in {branding.short()}.")
     return file_response(rev)
