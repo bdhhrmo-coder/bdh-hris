@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui hrdocs_tags %}
-{% block title %}{{ doc.title }} — Manage HR Documents — BDH HRMS{% endblock %}
+{% block title %}{{ doc.title }} — Manage HR Documents{% endblock %}
 {% block content %}
 <p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a></p>
 <div class="split-row spread">
@@ -20,7 +20,7 @@
     <dt>Kept by</dt><dd>{{ doc.owner }}</dd>
     <dt>Visible to</dt><dd>{{ doc.get_visibility_display }}</dd>
     {% if doc.parent %}<dt>Belongs to</dt><dd><a href="{% url 'hrdocs:manage_document' doc.parent.pk %}">{{ doc.parent }}</a></dd>{% endif %}
-    {% if doc.online_page %}<dt>Filed in the HRMS</dt><dd>{{ doc.online_label }} (staff are sent there; no file is offered)</dd>{% endif %}
+    {% if doc.online_page %}<dt>Filed in {{ system.short }}</dt><dd>{{ doc.online_label }} (staff are sent there; no file is offered)</dd>{% endif %}
   </dl>
   {% if children %}<p style="margin:1rem 0 0"><strong>Related forms:</strong> {% for c in children %}<a href="{% url 'hrdocs:manage_document' c.pk %}">{{ c }}</a>{% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
 </div>

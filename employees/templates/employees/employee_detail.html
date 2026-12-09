@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ employee.full_name }} — BDH HRMS{% endblock %}
+{% block title %}{{ employee.full_name }}{% endblock %}
 {% block content %}
 <p><a href="{% url 'employees:employee_list' %}">&larr; Employees</a></p>
 <div class="avatar-heading">{% avatar employee "lg" %}<h1>{{ employee.full_name }} ({{ employee.employee_id }})</h1></div>

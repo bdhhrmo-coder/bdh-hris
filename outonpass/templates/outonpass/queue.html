@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% load ui %}
 {% load badges %}
-{% block title %}Out-on-Pass approvals — BDH HRMS
+{% block title %}Out-on-Pass approvals{% endblock %}
+{% block content %}
+<h1>Out-on-Pass waiting for me</h1>
+<p class="muted">Oldest first. Open a pass to endorse, approve, return or reject it. A pass must be decided before its time out.</p>
 {% if missed %}
 <h2>Missed taps waiting for me</h2>
 <div class="card"><div class="table-scroll">
@@ -16,10 +19,6 @@
 </table>
 </div></div>
 {% endif %}
-{% endblock %}
-{% block content %}
-<h1>Out-on-Pass waiting for me</h1>
-<p class="muted">Oldest first. Open a pass to endorse, approve, return or reject it. A pass must be decided before its time out.</p>
 <div class="card"><div class="table-scroll">
 <table>
   <tr><th>Pass no.</th><th>Employee</th><th>Filed</th><th>Type</th><th>Date and time</th><th>Reason</th><th>Status</th></tr>

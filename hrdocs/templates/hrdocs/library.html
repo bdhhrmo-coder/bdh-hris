@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}HR Documents — BDH HRMS{% endblock %}
+{% block title %}HR Documents{% endblock %}
 {% block content %}
 {% comment %}HR Documents (owner plan 2026-12-06): the current approved version of each HR policy, manual, form and
 template the person may see. Drafts, scheduled, superseded and retired documents never show here.{% endcomment %}
@@ -27,7 +27,7 @@ template the person may see. Drafts, scheduled, superseded and retired documents
   <tr>
     <td><a href="{% url 'hrdocs:document' doc.pk %}"><strong>{{ doc.title }}</strong></a>
       {% if r.children %}<br><small class="muted">{{ r.children }} related form{{ r.children|pluralize }}</small>{% endif %}
-      {% if doc.online_page %}<br><small class="muted">Filed and approved in the HRMS</small>{% endif %}</td>
+      {% if doc.online_page %}<br><small class="muted">Filed and approved in {{ system.short }}</small>{% endif %}</td>
     <td>{{ doc.code|default:"–" }}</td>
     <td>{{ rev.revision }}</td>
     <td>{{ rev.effective_date|date:"M j, Y" }}</td>

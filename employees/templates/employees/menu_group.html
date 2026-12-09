@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ group.label }} — BDH HRMS{% endblock %}
+{% block title %}{{ group.label }}{% endblock %}
 {% block content %}
 {% comment %}Part 1b (owner plan 2026-11-29): one card per page the person may open, from employees/navigation.py.{% endcomment %}
 <h1 class="menu-title">{% icon group.icon %} {{ group.label }}</h1>

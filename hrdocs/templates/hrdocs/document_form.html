@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if editing %}Edit details{% else %}Add a document{% endif %} — BDH HRMS{% endblock %}
+{% block title %}{% if editing %}Edit details{% else %}Add a document{% endif %}{% endblock %}
 {% block content %}
 <p class="muted"><a href="{% url 'hrdocs:manage' %}">Manage HR Documents</a>{% if doc %} &rsaquo; <a href="{% url 'hrdocs:manage_document' doc.pk %}">{{ doc.title }}</a>{% endif %}</p>
 <h1>{% if editing %}Edit details{% else %}Add a document{% endif %}</h1>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Weekly activities {{ first|date:"M j" }} - {{ last|date:"M j, Y" }} — BDH HRMS{% endblock %}
+{% block title %}Weekly activities {{ first|date:"M j" }} - {{ last|date:"M j, Y" }}{% endblock %}
 {% block content %}
 <div class="no-print split-row spread">
   <p><a href="{% url 'activities:calendar' %}?view=week&date={{ first|date:'Y-m-d' }}">&larr; Calendar</a>
@@ -23,6 +23,6 @@
       {% empty %}<tr><td><strong>{{ d|date:"l" }}</strong><br>{{ d|date:"M j" }}</td><td colspan="3" class="empty-note">Nothing scheduled.</td></tr>{% endfor %}
     {% endfor %}</tbody>
   </table>
-  <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }} from the BDH HRMS Activity Scheduler. Cancelled activities are left out. Travel lines are approved trips.</p>
+  <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }} from the {{ system.full }} Activity Scheduler. Cancelled activities are left out. Travel lines are approved trips.</p>
 </div>
 {% endblock %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Period: {{ period.employee.full_name }} — BDH HRMS{% endblock %}
+{% block title %}Period: {{ period.employee.full_name }}{% endblock %}
 {% block content %}
 <p><a href="{% url 'performance:periods' %}">&larr; Performance Periods</a></p>
 <h1>{{ period.employee.full_name }}</h1>

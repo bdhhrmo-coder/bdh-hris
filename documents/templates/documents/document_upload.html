@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Upload document — BDH HRMS{% endblock %}
+{% block title %}Upload document{% endblock %}
 {% block content %}
 <p><a class="btn btn-secondary" href="{% url 'documents:document_list' app_label model_name obj.pk %}">&larr; Back to documents</a>
   {% if back_url %}<a class="btn btn-secondary" href="{{ back_url }}">{{ back_label }}</a>{% endif %}</p>
