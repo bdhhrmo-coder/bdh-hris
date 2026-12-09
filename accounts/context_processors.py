@@ -64,3 +64,12 @@ def site_footer(request):
                             "after": footer.get("copyright_after", ""),
                             "developer": footer.get("developer", ""),
                             "version": getattr(settings, "HRIS_VERSION", "")}}
+
+
+def system_name(request):
+    """The system's name for every template (rebrand-1): {{ system.short }}, {{ system.descriptor }},
+    {{ system.full }}, {{ system.former }} (login page transition line, '' when off)."""
+    from . import branding
+
+    return {"system": {"short": branding.short(), "descriptor": branding.descriptor(), "full": branding.full(),
+                       "former": branding.former_name_line()}}

@@ -149,6 +149,7 @@ TEMPLATES = [
                 "homepage.context_processors.test_system",
                 "accounts.context_processors.oic_banner",
                 "accounts.context_processors.site_footer",  # page footer (2026-12-09)
+                "accounts.context_processors.system_name",  # Kaagapay (rebrand-1)
                 "accounts.context_processors.account_menu",  # homepage Stage 1
                 "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
@@ -342,6 +343,17 @@ PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "
 # Login page banner (Batch 9, split layout): a static file path. Replace the
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.
 LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banner.jpg")
+
+# System name shown to users (owner 2026-12-09, rebrand-1). Label only: code, database, URLs, settings keys and
+# environment variable names keep "hris". A later rename is a one-line change here; every template, printout
+# and report reads these through accounts.branding / the "system" template variable.
+SYSTEM_SHORT_NAME = "Kaagapay"
+SYSTEM_DESCRIPTOR = "BDH Integrated Administrative System"
+SYSTEM_NAME = f"{SYSTEM_SHORT_NAME}: {SYSTEM_DESCRIPTOR}"
+# Transition line on the login page ("Formerly BDH HRMS"). ICTU turns it off with BDH_HRIS_SHOW_FORMER_NAME=0
+# in the server .env (owner decision D2); the text itself is SYSTEM_FORMER_NAME.
+SYSTEM_FORMER_NAME = "BDH HRMS"
+SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
 
 # HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
 # MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
