@@ -60,7 +60,7 @@ class TravelOrderPrintTests(TestCase):
         for who in (self.supervisor, self.ao, self.coh):
             r = self._get(who, url)
             self.assertEqual(r.status_code, 403, who)
-        self.assertIn(f"BDH HRMS | OB-{req.pk:06d} | printed", SEEN["footer"])
+        self.assertIn(f"Kaagapay: BDH Integrated Administrative System | OB-{req.pk:06d} | printed", SEEN["footer"])
         self.assertIn("Note: All travel of personnel", SEEN["footer"])  # the template's own note is kept
 
     def test_print_link_shown_only_to_hr_in_the_queue(self):
@@ -89,7 +89,7 @@ class TravelOrderPrintTests(TestCase):
         url = reverse("official_requests:print_batch_travel_order", args=[b.pk])
         for who in (self.hrp, self.hra):
             self.assertEqual(self._get(who, url).status_code, 200, who)
-        self.assertIn(f"BDH HRMS | OB-GROUP-{b.pk:06d} | printed", SEEN["footer"])
+        self.assertIn(f"Kaagapay: BDH Integrated Administrative System | OB-GROUP-{b.pk:06d} | printed", SEEN["footer"])
         for who in (self.supervisor, self.employee, self.other, self.ao, self.coh):
             self.assertEqual(self._get(who, url).status_code, 403, who)
         line = b.lines.filter(employee=self.employee).first()

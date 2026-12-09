@@ -42,7 +42,7 @@ class TopBarTests(TestCase):
             self.assertNotIn(text, self.top, text)
 
     def test_brand_page_jump_bell_and_account_menu(self):
-        self.assertIn("BDH HRMS", self.top)
+        self.assertIn("Kaagapay", self.top)
         self.assertIn('id="nav-jump-input-top"', self.top)
         self.assertIn(reverse("notifications:latest"), self.top)
         self.assertIn("Made, Shsup", self.top)                 # full name in the account menu

@@ -109,7 +109,7 @@ class StaffPageTests(TestCase):
         rev(f, online=True)
         self.client.force_login(self.staff.user)
         page = self.client.get(reverse("hrdocs:library"), {"tab": "forms"})
-        self.assertContains(page, "File in the HRMS")
+        self.assertContains(page, "File in Kaagapay")
         self.assertContains(page, reverse("leave:leave_apply"))
         self.assertEqual(self.client.get(reverse("hrdocs:file", args=[f.pk])).status_code, 404)
 
