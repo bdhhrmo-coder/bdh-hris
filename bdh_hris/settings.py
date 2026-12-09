@@ -343,11 +343,16 @@ PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.
 LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banner.jpg")
 
-# Version shown under "HRIS" on the login page (Batch 9). Change it here on each release.
-HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "2.4.1")  # shown in the page footer (owner 2026-12-09)
-# Page footer (owner 2026-12-09, fix-r4): left = copyright, right = version and developer.
+# HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
+# MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
+# deploys raises PATCH; MAJOR changes only by the owner's decision. Set here in the code of each release;
+# leave the BDH_HRIS_VERSION server setting blank (it exists only for an emergency override).
+HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION") or "2.4.1"
+# Page footer (owner 2026-12-09, fix-r4): left = copyright (hospital name in bold), right = version and developer.
 HRMS_FOOTER = {
-    "copyright": "\u00a9 2026 Bataraza District Hospital. All rights reserved.",
+    "copyright_before": "\u00a9 2026",
+    "organization": "Bataraza District Hospital",
+    "copyright_after": ". All rights reserved.",
     "developer": "Jonathan R. Trocino",
 }
 
