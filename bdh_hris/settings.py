@@ -149,6 +149,8 @@ TEMPLATES = [
                 "homepage.context_processors.page_watermark",
                 "homepage.context_processors.test_system",
                 "accounts.context_processors.oic_banner",
+                "accounts.context_processors.site_footer",  # page footer (2026-12-09)
+                "accounts.context_processors.system_name",  # Kaagapay (rebrand-1)
                 "accounts.context_processors.account_menu",  # homepage Stage 1
                 "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
@@ -361,8 +363,29 @@ PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.
 LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banner.jpg")
 
-# Version shown under "HRIS" on the login page (Batch 9). Change it here on each release.
-HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "1.0")
+# System name shown to users (owner 2026-12-09, rebrand-1). Label only: code, database, URLs, settings keys and
+# environment variable names keep "hris". A later rename is a one-line change here; every template, printout
+# and report reads these through accounts.branding / the "system" template variable.
+SYSTEM_SHORT_NAME = "Kaagapay"
+SYSTEM_DESCRIPTOR = "BDH Integrated Administrative System"
+SYSTEM_NAME = f"{SYSTEM_SHORT_NAME}: {SYSTEM_DESCRIPTOR}"
+# Transition line on the login page ("Formerly BDH HRMS"). ICTU turns it off with BDH_HRIS_SHOW_FORMER_NAME=0
+# in the server .env (owner decision D2); the text itself is SYSTEM_FORMER_NAME.
+SYSTEM_FORMER_NAME = "BDH HRMS"
+SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
+
+# HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
+# MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
+# deploys raises PATCH; MAJOR changes only by the owner's decision. Set here in the code of each release;
+# leave the BDH_HRIS_VERSION server setting blank (it exists only for an emergency override).
+HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION") or "2.4.1"
+# Page footer (owner 2026-12-09, fix-r4): left = copyright (hospital name in bold), right = version and developer.
+HRMS_FOOTER = {
+    "copyright_before": "\u00a9 2026",
+    "organization": "Bataraza District Hospital",
+    "copyright_after": ". All rights reserved.",
+    "developer": "Jonathan R. Trocino",
+}
 
 # IT Support and Privacy Notice page (p1-login, owner decision 2026-11-29, Option A):
 # real names and contacts live in the server's .env, never in the code or GitHub.

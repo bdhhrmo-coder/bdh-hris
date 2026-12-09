@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% load badges outonpass_tags %}
-{% block title %}Pass {{ p.pass_number }} — BDH HRMS{% endblock %}
+{% block title %}Pass {{ p.pass_number }}{% endblock %}
 {% block content %}
 {% if p.employee.user_id == request.user.pk %}<p><a href="{% url 'outonpass:mine' %}">&larr; My passes</a></p>
 {% else %}<p><a href="{% url 'outonpass:queue' %}">&larr; Out-on-Pass waiting for me</a></p>{% endif %}

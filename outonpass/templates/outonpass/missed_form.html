@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Missed {{ label }} — BDH HRMS{% endblock %}
+{% block title %}Missed {{ label }}{% endblock %}
 {% block content %}
 <p><a href="{% url 'outonpass:detail' p.pk %}">&larr; Pass {{ p.pass_number }}</a></p>
 <h1>Report a missed {{ label }}</h1>

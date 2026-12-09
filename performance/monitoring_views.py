@@ -1,6 +1,7 @@
 """Performance Monitoring (HR), R&R feed, Performance Report and COSP renewal
 averages (PMS step 7)."""
 
+from accounts import branding
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
@@ -74,7 +75,7 @@ def report(request):
         if fmt == "xlsx":
             short = ["Overview", "By description", "By section", "Strongest items", "Common gaps"]
             return _xlsx_response(name, [(sh, hdr, rows) for sh, (h, hdr, rows) in zip(short, tables)])
-        return _pdf_response(name, f"BDH HRMS &mdash; Performance Summary, {window.name}", tables)
+        return _pdf_response(name, f"{branding.short()} &mdash; Performance Summary, {window.name}", tables)
     return render(request, "performance/report.html", {"windows": mon.window_choices(), "window": window, "s": s})
 
 

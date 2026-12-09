@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if a %}Change activity{% else %}New activity{% endif %} — BDH HRMS{% endblock %}
+{% block title %}{% if a %}Change activity{% else %}New activity{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% if a %}{% url 'activities:detail' a.pk %}{% else %}{% url 'activities:calendar' %}{% endif %}">&larr; {% if a %}Back to the activity{% else %}Calendar{% endif %}</a></p>
 <h1>{% if a %}Change this activity{% else %}New activity{% endif %}</h1>
@@ -30,7 +30,7 @@
       <p class="field-help">Anyone picked as both Required and Optional counts as Required.</p>
     </details>
     <div class="field-block">
-      <p class="field-help">Saving notifies everyone invited in the HRMS. Warnings (leave, duty, another activity, venue) show on the activity page after saving; they never stop you.</p>
+      <p class="field-help">Saving notifies everyone invited in {{ system.short }}. Warnings (leave, duty, another activity, venue) show on the activity page after saving; they never stop you.</p>
       <button type="submit">{% if a %}Save changes{% else %}Save and notify{% endif %}</button>
     </div>
   </form>

@@ -10,7 +10,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% if test_system %}[TEST] {% endif %}Log in - BDH HRMS</title>
+  <title>{% if test_system %}[TEST] {% endif %}Sign in | {{ system.full }}</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="preload" href="{% static 'fonts/montserrat-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
@@ -32,9 +32,12 @@
 
         <header class="card-head">
           <img class="card-seal" src="{% static 'images/bdh-seal-384.png' %}" width="192" height="192" alt="Bataraza District Hospital seal">
-          <h1>BATARAZA DISTRICT HOSPITAL</h1>
-          <p class="card-system">Human Resource Management System</p>
-          <p class="card-abbr"><span>(HRMS)</span></p>
+          {# Option 1 (rebrand-1, owner 2026-12-09): hospital line, then the system name large, the descriptor
+             below it and, while switched on, the transition line. All from settings (accounts.branding). #}
+          <p class="card-hospital">BATARAZA DISTRICT HOSPITAL</p>
+          <h1 class="card-name">{{ system.short }}</h1>
+          <p class="card-abbr"><span>{{ system.descriptor }}</span></p>
+          {% if system.former %}<p class="card-former">{{ system.former }}</p>{% endif %}
           <p class="card-tagline">Supporting Our People. Enabling Right Care.</p>
           <svg class="card-wave" viewBox="0 0 600 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
             <defs>
@@ -52,6 +55,7 @@
 
         <div class="card-body">
           <p class="login-divider"><span>LOGIN</span></p>
+          <p class="login-help">Use your {{ system.short }} account (same username and password as before).</p>
 
           {% if messages or form.non_field_errors %}
           <div class="login-errors" aria-live="polite">
@@ -131,6 +135,7 @@
       </div>
     </div>
   </main>
+  {% include "components/site_footer.html" with footer_class="site-footer-login" %}
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>{# local copy, no CDN #}
 </body>
 </html>

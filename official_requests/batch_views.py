@@ -205,6 +205,12 @@ def lines_visible_to(acting_employee, user, batch, qs):
     return shown, len(rows) - len(shown)
 
 
+def _to_printer(acting, batch):
+    from .travel_order import may_print
+
+    return may_print(acting, batch=batch)
+
+
 GROUP_PRINT_REFUSED = ("This group request includes employees outside your unit or section, "
                        "so its printed form is not available to you. HR, the AO or the COH can print it.")
 
@@ -224,6 +230,7 @@ def batch_detail(request, pk):
         "lines": lines,
         "hidden_lines": hidden,
         "full_view": not (hidden or hidden_removed) and batch_full_view(acting_employee, request.user, batch),
+        "prints_to": _to_printer(acting_employee, batch),
         "removed": removed,
         "history": batch.actions.select_related("acted_by__employee"),
         "actions": rules.available_actions(acting_employee, request.user, batch),
@@ -271,13 +278,15 @@ def batch_action(request, pk):
 def print_batch_travel_order(request, pk):
     """One Travel Order listing everyone on a group Official Business request."""
     from .models import OfficialRequest as R
-    from .travel_order import data_for_batch, printable
+    from .travel_order import GROUP_PRINT_REFUSED_TO, data_for_batch, may_print, printable
     from .views import _travel_order_response
 
     acting_employee = get_acting_employee(request.user)
     batch = get_object_or_404(OfficialRequestBatch, pk=pk)
     if not can_view_batch(acting_employee, request.user, batch):
         raise PermissionDenied("You are not authorized to view this group request.")
+    if not may_print(acting_employee, batch=batch):  # owner decision 2026-12-09: HR only
+        raise PermissionDenied(GROUP_PRINT_REFUSED_TO)
     if not batch_full_view(acting_employee, request.user, batch):  # Part C
         raise PermissionDenied(GROUP_PRINT_REFUSED)
     if batch.request_type != R.OFFICIAL_BUSINESS:

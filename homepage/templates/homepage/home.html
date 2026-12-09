@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Home — BDH HRMS{% endblock %}
+{% block title %}Home{% endblock %}
 {% block page_background %}
 {# The faded hospital-seal background stays (owner decision Nov 30); cards sit on top of it. #}
 {% if watermark_url %}<div class="home-background" aria-hidden="true" style="--home-photo: url('{{ watermark_url }}')"></div>{% endif %}
@@ -17,7 +17,7 @@
       <p class="banner-greet">{{ header_greeting }}{% if request.user.employee %}, {{ request.user.employee.first_name }}{% endif %} &middot; {{ header_today|date:"l, F j, Y" }}</p>
       <p class="banner-welcome">Welcome to the</p>
       <h1 id="home-title" class="banner-title">Bataraza District Hospital</h1>
-      <p class="banner-system">Human Resource Management System</p>
+      <p class="banner-system">{{ system.short }}</p>
       <span class="banner-rule" aria-hidden="true"></span>
       <p class="banner-tagline">Supporting Our People. Enabling Right Care.</p>
     </div>

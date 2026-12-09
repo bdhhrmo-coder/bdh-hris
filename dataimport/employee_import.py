@@ -30,6 +30,7 @@ Safety rules built in:
     2026-10-26).
 """
 
+from accounts import branding
 import secrets
 from decimal import Decimal, InvalidOperation
 from dataclasses import dataclass, field
@@ -296,7 +297,7 @@ def build_plan(uploaded_file, actor_employee):
             moved = (p.sections and set(p.sections) != set(existing.sections.all())) or \
                 (p.units and set(p.units) != set(existing.units.all()))
             if moved and has_lines(existing):
-                p.errors.append("Section(s)/Unit(s) differ from the HRMS, and this employee's sections and units are "
+                p.errors.append(f"Section(s)/Unit(s) differ from {branding.short()}, and this employee's sections and units are "
                                 "kept in the Assignment History. Change them there, or copy the current ones into "
                                 "this row.")
             if p.sections and set(p.sections) != set(existing.sections.all()):

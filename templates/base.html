@@ -9,7 +9,7 @@
   <script>document.documentElement.classList.add("js");</script>
   {# Homepage Stage 1: a hidden sidebar stays hidden from the first paint (this browser only). #}
   <script>try { if (localStorage.getItem("bdh-nav-hidden") === "1") document.documentElement.classList.add("nav-hidden"); } catch (e) {}</script>
-  <title>{% if test_system %}[TEST] {% endif %}{% block title %}BDH HRMS{% endblock %}</title>
+  <title>{% if test_system %}[TEST] {% endif %}{% block title %}Home{% endblock %} | {{ system.short }}</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
@@ -48,7 +48,7 @@
         </button>
         <a class="brand" href="{% url 'homepage:home' %}">
           <img class="brand-logo" src="{% static 'images/bdh-logo.png' %}" alt="">
-          <span class="brand-text">BDH HRMS<small>Bataraza District Hospital</small></span>
+          <span class="brand-text">{{ system.short }}<small>{{ system.descriptor }}</small></span>
         </a>
         <div class="topbar-middle">
           {% if nav_pages %}
@@ -130,6 +130,7 @@
         {% endif %}
         {% endblock %}
         {% block content %}{% endblock %}
+        {% include "components/site_footer.html" %}
       </main>
   {% if user.is_authenticated %}
     </div>

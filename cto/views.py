@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 
 from documents.requirements import requirement_status_for
 from employees.models import Employee
@@ -139,6 +140,7 @@ def _can_edit_claim(employee, claim):
     return claim.employee_id == employee.pk
 
 
+@never_cache  # shows "Missing / Submitted" documents: never a saved copy on Back / Forward (fix-r4 item 2)
 @login_required
 def claim_detail(request, pk):
     employee = _employee_or_403(request)

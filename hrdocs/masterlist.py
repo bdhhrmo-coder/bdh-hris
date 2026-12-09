@@ -4,6 +4,7 @@ One row per revision that was not withdrawn (drafts, scheduled, current, superse
 with its effective date, the date it was replaced and how long it is kept (3 years, Records Officer, Dec 6).
 """
 
+from accounts import branding
 import io
 
 from django.utils import timezone
@@ -17,7 +18,7 @@ from .models import HRDocument, HRDocumentRevision as Rev
 COLUMNS = [("Title", 40), ("Kind", 10), ("Code", 20), ("Revision", 9), ("Status", 12), ("Effective", 12),
            ("Replaced / retired on", 14), ("Keep until (3 years)", 14), ("Approved by", 22),
            ("Approval reference", 32), ("Kept by", 24), ("Category", 22), ("Visible to", 24),
-           ("Belongs to", 34), ("Filed in the HRMS", 22), ("Format", 8), ("Size (KB)", 10),
+           ("Belongs to", 34), (f"Filed in {branding.short()}", 22), ("Format", 8), ("Size (KB)", 10),
            ("Uploaded", 12), ("Uploaded by", 18), ("Published", 12), ("Published by", 18), ("Retired reason", 34)]
 
 
@@ -32,10 +33,10 @@ def build(today=None):
     wb = Workbook()
     ws = wb.active
     ws.title = "Master list"
-    ws["A1"] = f"BDH HRMS: HR Documents master list, as of {today:%B %d, %Y}"
+    ws["A1"] = f"{branding.full()}: HR Documents master list, as of {today:%B %d, %Y}"
     ws["A1"].font = Font(name="Arial", bold=True, size=13, color="173D72")
     ws["A2"] = ("Staff see only the current revision. Superseded and retired versions are kept at least 3 years "
-                "(Records Officer); the HRMS never deletes them.")
+                "(Records Officer); " + branding.short() + " never deletes them.")
     ws["A2"].font = Font(name="Arial", size=9, italic=True)
     head = PatternFill("solid", fgColor="173D72")
     for i, (name, width) in enumerate(COLUMNS, start=1):

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Shift code — BDH HRMS{% endblock %}
+{% block title %}Shift code{% endblock %}
 {% block content %}
 <p><a href="{% url 'schedules:shift_codes' %}">&larr; Shift codes</a></p>
 <h1>{% if code %}Edit {{ code.code }}{% else %}New shift code{% endif %}</h1>

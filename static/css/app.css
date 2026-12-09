@@ -1725,3 +1725,19 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .jo-stack { display: grid; gap: 6px; }
 .jo-grid textarea { font: inherit; }
 .jo-foot-actions { display: flex; gap: 8px; align-items: center; }
+
+/* Page footer (owner 2026-12-09): navy bar, white text, gold "Developed by" (gold only on navy). */
+.site-footer {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.35rem 1.5rem;
+  margin-top: 2.5rem; padding: 0.85rem 1.25rem; border-radius: var(--radius, 8px);
+  background: linear-gradient(90deg, #0f2a4f, #173D72); border-top: 2px solid #E5B83F;
+  color: #ffffff; font-size: 0.82rem; line-height: 1.4;
+}
+.site-footer .sf-dev-label { color: #E5B83F; font-weight: 600; }
+.site-footer .sf-dev, .site-footer .sf-version { font-weight: 700; }
+.site-footer .sf-dot { color: #c9d3e3; }
+@media (max-width: 640px) { .site-footer { flex-direction: column; align-items: flex-start; } }
+@media print { .site-footer { display: none !important; } }
+
+/* rebrand-1 (owner 2026-12-09): top bar shows "Kaagapay" and the descriptor; below 1200 px only "Kaagapay". */
+@media (max-width: 1199px) { .app-topbar .brand-text small { display: none; } }

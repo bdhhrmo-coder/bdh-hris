@@ -51,3 +51,25 @@ def account_menu(request):
         return cache[0]
 
     return {"account_roles": roles}
+
+
+def site_footer(request):
+    """Page footer (owner 2026-12-09): copyright on the left; HRMS version and developer on the right.
+    The version is settings.HRIS_VERSION (env BDH_HRIS_VERSION), raised at each deploy."""
+    from django.conf import settings
+
+    footer = getattr(settings, "HRMS_FOOTER", {})
+    return {"site_footer": {"before": footer.get("copyright_before", ""),
+                            "organization": footer.get("organization", ""),
+                            "after": footer.get("copyright_after", ""),
+                            "developer": footer.get("developer", ""),
+                            "version": getattr(settings, "HRIS_VERSION", "")}}
+
+
+def system_name(request):
+    """The system's name for every template (rebrand-1): {{ system.short }}, {{ system.descriptor }},
+    {{ system.full }}, {{ system.former }} (login page transition line, '' when off)."""
+    from . import branding
+
+    return {"system": {"short": branding.short(), "descriptor": branding.descriptor(), "full": branding.full(),
+                       "former": branding.former_name_line()}}

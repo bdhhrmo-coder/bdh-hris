@@ -1,3 +1,4 @@
+from accounts import branding
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -335,7 +336,7 @@ def approved_corrections(request):
     if request.GET.get("format") == "xlsx":
         from dashboard.exports import _xlsx_response
 
-        return _xlsx_response(f"BDH-HRMS_Approved_Attendance_Corrections_{date_from:%Y-%m-%d}_{date_to:%Y-%m-%d}",
+        return _xlsx_response(f"{branding.file_prefix()}_Approved_Attendance_Corrections_{date_from:%Y-%m-%d}_{date_to:%Y-%m-%d}",
                               [("Approved corrections", approved.XLSX_HEADER, approved.xlsx_rows(data))])
     return render(request, "attendance/approved_corrections.html", {
         "rows": data, "date_from": date_from, "date_to": date_to, "area": area, "employee_id": employee_id,

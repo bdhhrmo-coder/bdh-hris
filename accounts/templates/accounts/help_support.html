@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}Help &amp; Support — BDH HRMS{% endblock %}
+{% block title %}Help &amp; Support{% endblock %}
 {% block content %}
 {% comment %}Homepage plan Stage 1 (owner, 2026-12-06). Same contacts and wording as the public IT Support and
    Privacy Notice page; contacts come from settings.HELP_CONTACTS (server .env), never from this file.{% endcomment %}
@@ -20,7 +20,7 @@
     <p>Login problems, password reset, account access, pages not loading, system errors.</p>
     <p class="help-contact"><strong>ICTU (IT Support)</strong><br>
       {% icon "mail" %}Email: {% if contacts.ictu_email %}<a href="mailto:{{ contacts.ictu_email }}">{{ contacts.ictu_email }}</a>{% else %}[to be confirmed]{% endif %}</p>
-    <p class="muted mb-0">HRMS Support will never ask for your password.</p>
+    <p class="muted mb-0">{{ system.short }} Support will never ask for your password.</p>
   </section>
 </div>
 <div class="card">

@@ -50,7 +50,10 @@ def my_requests(request):
     if acting_employee is None:
         raise PermissionDenied("No employee record is linked to your account.")
     requests = acting_employee.official_requests.exclude(status=OfficialRequest.CANCELLED, batch__isnull=False)
-    return render(request, "official_requests/my_requests.html", {"requests": requests})
+    from .travel_order import _is_hr
+
+    return render(request, "official_requests/my_requests.html", {
+        "requests": requests, "hr_prints_to": acting_employee is not None and _is_hr(acting_employee)})
 
 
 @login_required
@@ -66,7 +69,10 @@ def request_queue(request):
     from . import batch as batch_rules
 
     batches = batch_rules.batches_awaiting(acting_employee, request.user)
+    from .travel_order import _is_hr
+
     return render(request, "official_requests/request_queue.html", {
+        "hr_prints_to": acting_employee is not None and _is_hr(acting_employee),
         "requests": requests, "batches": batches, "can_file_batch": bool(batch_rules.filer_roles(acting_employee)),
     })
 
@@ -165,7 +171,7 @@ def print_travel_order(request, pk):
     """Official Business (Travel Order): the filled-in Travel Order for wet
     signatures (owner decision 2026-11-03)."""
     from .permissions import can_view_request
-    from .travel_order import data_for_request, printable
+    from .travel_order import PRINT_REFUSED, data_for_request, may_print, printable
 
     acting_employee = get_acting_employee(request.user)
     official_request = get_object_or_404(OfficialRequest, pk=pk)
@@ -175,6 +181,8 @@ def print_travel_order(request, pk):
         raise PermissionDenied("Only Official Business (Travel Order) requests print a Travel Order.")
     if official_request.batch_id:
         return redirect("official_requests:print_batch_travel_order", pk=official_request.batch_id)
+    if not may_print(acting_employee, req=official_request):  # owner decision 2026-12-09
+        raise PermissionDenied(PRINT_REFUSED)
     if not printable(official_request.status, official_request.recorded_only):
         messages.error(request, "The Travel Order prints once the Chief of Hospital has recommended approval.")
         return redirect("official_requests:my_requests")

@@ -337,3 +337,45 @@ body.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((100vh - 80px
   .help-body { padding: 14px 18px 18px; }
   .help-card .card-head { padding: 18px 16px 40px; }
 }
+
+
+/* Page footer on the login page (owner 2026-12-09): full-width bar at the bottom. */
+.site-footer.site-footer-login {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.35rem 1.5rem;
+  padding: 0.85rem 1.5rem; background: linear-gradient(90deg, #0f2a4f, #173D72); border-top: 2px solid #E5B83F;
+  color: #ffffff; font-size: 0.82rem; line-height: 1.4;
+}
+.site-footer-login .sf-dev-label { color: #E5B83F; font-weight: 600; }
+.site-footer-login .sf-dev, .site-footer-login .sf-version { font-weight: 700; }
+.site-footer-login .sf-dot { color: #c9d3e3; }
+@media (max-width: 640px) { .site-footer.site-footer-login { flex-direction: column; align-items: flex-start; } }
+/* Room for the footer so the login page still fits without scrolling on a desktop screen. */
+:root { --footer-h: 46px; }
+body.login-page .login-wrap { min-height: calc(100vh - var(--footer-h)); }
+body.login-page .login-stage { --card-w: min(92vw, 460px, calc((100vh - 36px - var(--footer-h)) * 0.76)); }
+body.login-page.is-test-system .login-wrap { min-height: calc(100vh - 40px - var(--footer-h)); }
+body.login-page.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((100vh - 80px - var(--footer-h)) * 0.76)); }
+.site-footer-login { position: relative; z-index: 2; }
+@media (max-width: 559px) { body.login-page .login-stage { --card-w: min(94vw, 440px); } }
+
+/* rebrand-1 (owner 2026-12-09), login Option 1: hospital line, the system name large, the descriptor between
+   gold rules, an optional "Formerly" line. Same colours and font as before. */
+.card-hospital {
+  margin: 0; font-size: 1.36em; font-weight: 800; line-height: 1.15; letter-spacing: 0.01em;
+  color: #fff; text-shadow: 0 0.06em 0.18em rgba(0, 0, 0, 0.45); white-space: nowrap;
+}
+.card-head h1.card-name {
+  margin: 0.08em 0 0; font-size: 3.1em; font-weight: 800; line-height: 1.05; letter-spacing: 0.01em;
+  color: var(--gold-text); white-space: nowrap;
+}
+.card-head .card-abbr { font-size: 1.12em; color: #fff; text-transform: uppercase; letter-spacing: 0.02em; margin-top: 0.15em; }
+.card-head .card-abbr span { white-space: nowrap; }
+.card-former { margin: 0.25em 0 0; font-size: 0.95em; color: #c9d3e3; font-style: normal; }
+.login-help { margin: -0.4em 0 0.9em; text-align: center; font-size: 1.12em; color: #4a5568; }
+@media (max-width: 559px) {
+  .card-hospital { font-size: 1.2em; }
+  .card-head h1.card-name { font-size: 2.6em; }
+  .card-head .card-abbr { font-size: 1.05em; }
+  .login-help { font-size: 1.2em; }
+}
+@media (max-width: 380px) { .card-head .card-abbr { font-size: 0.98em; gap: 0.5em; } }

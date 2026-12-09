@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% load badges documents_tags leave_print %}
-{% block title %}Leave application — BDH HRMS{% endblock %}
+{% block title %}Leave application{% endblock %}
 {% block content %}
 {% if a.employee.user_id == request.user.pk %}<p><a href="{% url 'leave:my_applications' %}">&larr; My leave applications</a></p>
 {% else %}<p><a href="{% url 'leave:leave_queue' %}">&larr; Leave queue</a></p>{% endif %}

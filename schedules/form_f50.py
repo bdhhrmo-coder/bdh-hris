@@ -16,6 +16,7 @@ Printable Personnel Work Schedule - Form BDH-ADM-AO-01F50, Revision 2
   their current value; the changes are listed under the grid.
 """
 
+from accounts import branding
 from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -200,7 +201,7 @@ def fill_schedule_form(schedule, printed_by=None):
         text = "; ".join(f"{ch.employee.surname.upper()} {ch.date:%b %d}: {ch.old_shift or 'blank'} → "
                          f"{ch.new_shift or 'blank'} ({ch.reason})" for ch in shown)
         if len(changes) > len(shown):
-            text += f"; and {len(changes) - len(shown)} more (see the HRMS)"
+            text += f"; and {len(changes) - len(shown)} more (see " + branding.short() + ")"
         _put(ws, r, 1, last_col, f"Changed after approval:  {text}", size=7, italic=True, align="left")
         ws.row_dimensions[r].height = 22 if len(text) > 220 else 12
         r += 1
@@ -233,7 +234,7 @@ def fill_schedule_form(schedule, printed_by=None):
     if printed_by is not None:
         printed += f" by {actor_name(printed_by)}"
     _put(ws, r, 1, last_col,
-         "Processed electronically through the BDH HRMS. Each stamp records the user account, date and time of "
+         f"Processed electronically through {branding.full()}. Each stamp records the user account, date and time of "
          f"that action from the system's action log.     Reference No.: {reference_no(schedule)}     ·     {printed}",
          italic=True, size=7, align="left")
 

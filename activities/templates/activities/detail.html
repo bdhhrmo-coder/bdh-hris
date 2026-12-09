@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{{ a.title }} — BDH HRMS{% endblock %}
+{% block title %}{{ a.title }}{% endblock %}
 {% block content %}
 <p><a href="{% url 'activities:calendar' %}?date={{ a.start_date|date:'Y-m-d' }}">&larr; Calendar</a>{% if can_encode %} &middot; <a href="{% url 'activities:manage' %}">All activities</a>{% endif %}</p>
 <div class="split-row"><h1>{{ a.title }}</h1>

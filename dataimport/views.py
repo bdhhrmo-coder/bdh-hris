@@ -11,6 +11,7 @@ session (never stored in plain text in the database) until HR has printed
 the slips and clears them.
 """
 
+from accounts import branding
 import base64
 import io
 
@@ -71,7 +72,7 @@ def download_template(request):
     buffer = io.BytesIO()
     build_template().save(buffer)
     response = HttpResponse(buffer.getvalue(), content_type=XLSX)
-    response["Content-Disposition"] = 'attachment; filename="BDH-HRMS_Import_Template.xlsx"'
+    response["Content-Disposition"] = f'attachment; filename="{branding.file_prefix()}_Import_Template.xlsx"'
     return response
 
 
@@ -154,11 +155,11 @@ def password_slips(request, fmt):
     wb = build_password_slips(credentials, request.build_absolute_uri(reverse("login")))
     if fmt == "pdf":
         return pdf_response(request, lambda: workbook_to_pdf(wb, "Password slips"),
-                            "BDH-HRMS_Password_Slips.pdf", "dataimport:home")
+                            f"{branding.file_prefix()}_Password_Slips.pdf", "dataimport:home")
     buffer = io.BytesIO()
     wb.save(buffer)
     response = HttpResponse(buffer.getvalue(), content_type=XLSX)
-    response["Content-Disposition"] = 'attachment; filename="BDH-HRMS_Password_Slips.xlsx"'
+    response["Content-Disposition"] = f'attachment; filename="{branding.file_prefix()}_Password_Slips.xlsx"'
     return response
 
 

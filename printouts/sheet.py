@@ -17,6 +17,7 @@ The page is a 7-column grid (A-G). The letterhead matches the COSP Leave
 form (BDH-ADM-HR-01F04-A) so the whole 01F04 series looks the same.
 """
 
+from accounts import branding
 from pathlib import Path
 
 import openpyxl
@@ -216,7 +217,7 @@ class FormBuilder:
         if printed_by is not None:
             printed += f" by {actor_name(printed_by)}"
         self.note(
-            "This form was processed electronically through the BDH Human Resource Management System (HRMS). "
+            f"This form was {branding.processed_line()}. "
             "Each stamp above records the user account, date and time of that action, as kept in the system's "
             "action log.",
             height=26,

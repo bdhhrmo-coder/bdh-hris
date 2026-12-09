@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% load badges %}
-{% block title %}CTO application — BDH HRMS{% endblock %}
+{% block title %}CTO application{% endblock %}
 {% block content %}
 {% if own %}<p><a href="{% url 'cto:my_cto' %}">&larr; My CTO</a></p>
 {% else %}<p><a href="{% url 'cto:cto_queue' %}">&larr; CTO queue</a></p>{% endif %}
