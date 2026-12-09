@@ -1704,3 +1704,6 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 .site-footer .sf-dot { color: #c9d3e3; }
 @media (max-width: 640px) { .site-footer { flex-direction: column; align-items: flex-start; } }
 @media print { .site-footer { display: none !important; } }
+
+/* rebrand-1 (owner 2026-12-09): top bar shows "Kaagapay" and the descriptor; below 1200 px only "Kaagapay". */
+@media (max-width: 1199px) { .app-topbar .brand-text small { display: none; } }
