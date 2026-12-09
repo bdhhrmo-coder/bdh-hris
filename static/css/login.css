@@ -358,24 +358,110 @@ body.login-page.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((1
 .site-footer-login { position: relative; z-index: 2; }
 @media (max-width: 559px) { body.login-page .login-stage { --card-w: min(94vw, 440px); } }
 
-/* rebrand-1 (owner 2026-12-09), login Option 1: hospital line, the system name large, the descriptor between
-   gold rules, an optional "Formerly" line. Same colours and font as before. */
-.card-hospital {
-  margin: 0; font-size: 1.36em; font-weight: 800; line-height: 1.15; letter-spacing: 0.01em;
-  color: #fff; text-shadow: 0 0.06em 0.18em rgba(0, 0, 0, 0.45); white-space: nowrap;
+/* ---------- Login v3: Kaagapay split layout (rebrand-1; owner's design, D1 = B, 2026-12-09) ----------
+   Left 60%: navy, the seal | gold rule | hospital name, KAAGAPAY (gold, extra-bold italic, owner's
+   chat instruction of 2026-12-09), a gold swoosh, the descriptor, the tagline between gold lines, and the
+   aerial photo in the lower half, toned blue and fading into the navy. Gold and blue bands in the upper
+   left and lower right corners. Right 40%: very light blue with faint gold curves and the white card
+   with a thin gold border. Navy footer with a gold line above it. Sizes follow the screen height, so the
+   whole page fits at 1366x768 (and 1280x720, 1920x1080) without scrolling; below 900 px the two panels
+   stack (shortened brand panel on top) and the page scrolls. Contrast checked: white #fff and gold
+   #f2c94c on navy #0a2259 and on the toned photo (darkened to at least the navy shade where text sits),
+   navy #0d2556 / #3b4a66 and link #1d4ed8 on white - all above 4.5:1. */
+@font-face {
+  font-family: "Montserrat";
+  src: url("../fonts/montserrat-latin-800-italic.woff2") format("woff2");
+  font-weight: 700 800; font-style: italic; font-display: swap;
 }
-.card-head h1.card-name {
-  margin: 0.08em 0 0; font-size: 3.1em; font-weight: 800; line-height: 1.05; letter-spacing: 0.01em;
-  color: var(--gold-text); white-space: nowrap;
+body.lp-page { display: flex; flex-direction: column; min-height: 100vh; background: #f3f6fc; }
+.lp-split { flex: 1 0 auto; display: grid; grid-template-columns: 60fr 40fr; }
+
+/* Left panel */
+.lp-brand {
+  position: relative; overflow: hidden; color: #fff;
+  background-color: #0a2259;
+  background-size: cover, cover, 106% auto; background-position: center, center, center 150%; background-repeat: no-repeat;
+  background-blend-mode: normal, color, normal;     /* photo toned blue, like the design */
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: clamp(18px, 5.5vh, 60px) 4vw clamp(18px, 4vh, 40px);
 }
-.card-head .card-abbr { font-size: 1.12em; color: #fff; text-transform: uppercase; letter-spacing: 0.02em; margin-top: 0.15em; }
-.card-head .card-abbr span { white-space: nowrap; }
-.card-former { margin: 0.25em 0 0; font-size: 0.95em; color: #c9d3e3; font-style: normal; }
-.login-help { margin: -0.4em 0 0.9em; text-align: center; font-size: 1.12em; color: #4a5568; }
+:root { --lp-shade: linear-gradient(180deg, #0a2259 0%, #0a2259 56%, rgba(10, 34, 89, 0.55) 70%, rgba(10, 34, 89, 0.12) 100%), linear-gradient(#1d4fb0, #1d4fb0); }
+.lp-arc { position: absolute; pointer-events: none; }
+.lp-arc-tl { left: 0; top: 0; width: 46%; height: clamp(60px, 15vh, 160px); }
+.lp-arc-br { right: 0; bottom: 0; width: 52%; height: clamp(60px, 16vh, 170px); }
+.lp-brand-inner { position: relative; z-index: 1; width: min(100%, 900px); display: flex; flex-direction: column; align-items: center; text-align: center; }
+.lp-hospital { display: flex; align-items: center; gap: clamp(12px, 2.6vh, 28px); }
+.lp-seal { width: clamp(90px, 25vh, 230px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35)); }
+.lp-rule { width: 4px; align-self: stretch; margin: 7% 0; background: #e5b83f; border-radius: 2px; }
+.lp-hospital-name {
+  margin: 0; text-align: left; font-weight: 800; letter-spacing: 0.01em; line-height: 1.06;
+  font-size: clamp(22px, 5.6vh, 50px); text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+h1.lp-name {
+  margin: clamp(4px, 1.4vh, 16px) 0 0; font-weight: 800; font-style: italic;
+  font-size: clamp(48px, 12.6vh, 118px); line-height: 1; letter-spacing: -0.01em; color: var(--gold-text);
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.4);
+}
+.lp-swoosh { width: min(80%, 520px); height: clamp(12px, 3.2vh, 30px); margin: -0.4vh 0 0 -12%; }
+.lp-descriptor { margin: 0.2vh 0 0; font-weight: 700; font-size: clamp(16px, 4vh, 36px); line-height: 1.2; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.3); }
+.lp-former { margin: 0.3vh 0 0; font-size: clamp(12px, 1.9vh, 16px); color: #d5deec; }
+.lp-tagline { display: flex; align-items: center; gap: 16px; margin: clamp(6px, 1.4vh, 16px) 0 0; font-style: italic; font-weight: 500; font-size: clamp(13px, 2.9vh, 26px); }
+.lp-tag-line { width: clamp(28px, 7.5vh, 70px); height: 3px; background: #e5b83f; border-radius: 2px; flex: none; }
+
+/* Right panel and card */
+.lp-side { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 3vh 4vw; background: linear-gradient(160deg, #f8faff, #e9f0fa); }
+.lp-side-curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lp-card {
+  position: relative; z-index: 1; width: min(100%, 540px); font-size: clamp(12px, 1.8vh, 17px);
+  padding: clamp(18px, 4vh, 40px) clamp(20px, 3vw, 44px) clamp(14px, 2.8vh, 28px);
+  background: #fff; border: 2px solid #e5b83f; border-radius: 28px;
+  box-shadow: 0 18px 44px rgba(13, 37, 86, 0.16), 0 0 0 6px rgba(229, 184, 63, 0.1);
+}
+.lp-card.entrance { animation: lp-rise 0.45s ease-out both; }
+@keyframes lp-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .lp-card.entrance { animation: none; } }
+.lp-card h2.login-divider { font-size: 1.55em; margin: 0 0 0.9em; }
+.lp-card .login-field { margin-bottom: 1em; }
+.lp-card .login-input { border-radius: 0.6em; }
+.lp-ico { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.lp-card .login-field label .lp-ico { width: 1.3em; height: 1.3em; color: var(--navy-ink); }
+.lp-card .password-toggle .lp-ico { width: 1.6em; height: 1.6em; }
+.lp-card .submit-icon { width: 1.9em; height: 1.9em; }
+.lp-card .login-footer { white-space: normal; }
+
+/* Footer bar */
+.lp-footer {
+  display: flex; align-items: center; justify-content: space-around; gap: 0.4rem 1rem;
+  padding: 0.85rem 1.5rem; background: linear-gradient(90deg, #0a2259, #173D72); border-top: 4px solid #E5B83F;
+  color: #fff; font-family: var(--font); font-size: clamp(12px, 1.75vh, 15px); line-height: 1.4;
+}
+.lp-footer strong { font-weight: 700; }
+.lp-fsep { width: 2px; height: 1.4em; background: #E5B83F; flex: none; }
+@media print { .lp-footer { display: none; } }
+
+/* Below 900 px: stack, brand panel shortened on top, form below; footer on two lines. */
+@media (max-width: 899px) {
+  .lp-split { grid-template-columns: 1fr; }
+  .lp-brand { padding: 22px 16px 28px; background-size: cover, cover, cover; background-position: center, center, center 75%; }
+  :root { --lp-shade: linear-gradient(180deg, rgba(10, 34, 89, 0.97) 0%, rgba(10, 34, 89, 0.86) 100%), linear-gradient(#1d4fb0, #1d4fb0); }
+  .lp-arc-tl { height: 54px; } .lp-arc-br { height: 46px; }
+  .lp-seal { width: 78px; }
+  .lp-hospital-name { font-size: 19px; }
+  h1.lp-name { font-size: clamp(44px, 13vw, 76px); }
+  .lp-descriptor { font-size: clamp(15px, 4.4vw, 22px); }
+  .lp-tagline { font-size: clamp(12px, 3.5vw, 17px); gap: 8px; }
+  .lp-tag-line { width: 20px; }
+  .lp-side { padding: 22px 14px 28px; }
+  .lp-card { font-size: 14px; border-radius: 22px; }
+  .lp-footer { display: grid; grid-template-columns: 1fr 1fr; justify-items: start; font-size: 13px; padding: 0.8rem 1rem; }
+  .lp-fsep { display: none; }
+}
+@media (max-width: 480px) { .lp-footer { grid-template-columns: 1fr; } }
+/* Phones: undo the older login card's phone sizes inside the new card, and keep the tagline on one line. */
 @media (max-width: 559px) {
-  .card-hospital { font-size: 1.2em; }
-  .card-head h1.card-name { font-size: 2.6em; }
-  .card-head .card-abbr { font-size: 1.05em; }
-  .login-help { font-size: 1.2em; }
+  .lp-card .login-field label, .lp-card .login-row { font-size: 1.08em; }
+  .lp-card .login-input { font-size: 1.05em; }
+  .lp-card .login-footer { font-size: 0.95em; }
+  .lp-tagline { font-size: 12px; gap: 6px; white-space: nowrap; }
 }
-@media (max-width: 380px) { .card-head .card-abbr { font-size: 0.98em; gap: 0.5em; } }
+@media (max-width: 400px) { .lp-tag-line { display: none; } }

@@ -134,16 +134,18 @@ class NoOldNameTests(TestCase):
 
 
 @override_settings(SYSTEM_SHORT_NAME="Samplename", SYSTEM_DESCRIPTOR="Sample Descriptor Line",
-                   SYSTEM_NAME="Samplename: Sample Descriptor Line", SHOW_FORMER_NAME=False)
+                   SYSTEM_NAME="Samplename: Sample Descriptor Line", SHOW_FORMER_NAME=False, HRIS_VERSION="9.9.9")
 class NameFromSettingsTests(TestCase):
     def test_login_page_follows_the_settings(self):
         r = Client().get(reverse("login"))
         self.assertContains(r, "<title>Sign in | Samplename: Sample Descriptor Line</title>", html=False)
-        self.assertContains(r, '<h1 class="card-name">Samplename</h1>')
-        self.assertContains(r, "Sample Descriptor Line")
-        self.assertContains(r, "Use your Samplename account (same username and password as before).")
+        self.assertContains(r, '<h1 class="lp-name">SAMPLENAME</h1>')
+        self.assertContains(r, '<p class="lp-descriptor">Sample Descriptor Line</p>')
+        self.assertContains(r, "<strong>SAMPLENAME:</strong> Sample Descriptor Line")
+        self.assertContains(r, "Version 9.9.9")
         self.assertNotContains(r, "Formerly")
         self.assertNotContains(r, "Kaagapay")
+        self.assertNotContains(r, "KAAGAPAY")
 
     def test_pages_and_a_printout_follow_the_settings(self):
         from printouts.sheet import FormBuilder
@@ -154,7 +156,7 @@ class NameFromSettingsTests(TestCase):
         r = c.get(reverse("homepage:home"))
         self.assertContains(r, "| Samplename</title>")
         self.assertContains(r, 'class="brand-text">Samplename<small>Sample Descriptor Line</small>')
-        self.assertContains(r, "Samplename v")
+        self.assertContains(r, "Samplename v9.9.9")
         f = FormBuilder("SAMPLE FORM", "BDH-XXX-00F00")
         f.footer("REF-1")
         text = " ".join(str(c.value) for row in f.finish().active.iter_rows() for c in row if c.value)
@@ -162,7 +164,44 @@ class NameFromSettingsTests(TestCase):
 
 
 class FormerNameLineTests(TestCase):
-    def test_on_by_default_and_switchable(self):
-        self.assertContains(Client().get(reverse("login")), '<p class="card-former">Formerly BDH HRMS</p>')
+    """D2 (owner 2026-12-09): shown up to and including Dec 31, 2026; gone from Jan 1, 2027 by itself."""
+
+    def login_on(self, day):
+        from datetime import date
+        from unittest import mock
+
+        with mock.patch("django.utils.timezone.localdate", return_value=date.fromisoformat(day)):
+            return Client().get(reverse("login"))
+
+    def test_shown_on_dec_31_2026_and_gone_on_jan_1_2027(self):
+        self.assertContains(self.login_on("2026-12-31"), '<p class="lp-former">Formerly BDH HRMS</p>')
+        self.assertNotContains(self.login_on("2027-01-01"), "Formerly")
+
+    def test_switch_and_date_setting(self):
         with override_settings(SHOW_FORMER_NAME=False):
-            self.assertNotContains(Client().get(reverse("login")), "Formerly")
+            self.assertNotContains(self.login_on("2026-12-15"), "Formerly")
+        with override_settings(SHOW_FORMER_NAME_UNTIL="2027-01-15"):
+            self.assertContains(self.login_on("2027-01-10"), "Formerly BDH HRMS")
+
+
+class RememberMeTests(TestCase):
+    """Remember me never keeps a person signed in longer than the session timeout (SESSION_COOKIE_AGE)."""
+
+    def setUp(self):
+        self.e = make_employee("rbremember", "RB-0009")
+
+    def test_unticked_ends_with_the_browser(self):
+        c = Client()
+        c.post(reverse("login"), {"username": "rbremember", "password": "testpass123"})
+        self.assertTrue(c.session.get_expire_at_browser_close())
+
+    def test_ticked_is_capped_by_the_timeout(self):
+        with override_settings(SESSION_COOKIE_AGE=8 * 3600):
+            c = Client()
+            c.post(reverse("login"), {"username": "rbremember", "password": "testpass123", "remember_me": "on"})
+            self.assertEqual(c.session.get_expiry_age(), 8 * 3600)
+
+    def test_wrong_password_fails(self):
+        r = Client().post(reverse("login"), {"username": "rbremember", "password": "not-the-password"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Invalid Employee ID / username or password.")

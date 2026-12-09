@@ -85,7 +85,8 @@ class BDHLoginView(LoginView):
     def form_valid(self, form):
         response = super().form_valid(form)
         if form.cleaned_data.get("remember_me"):
-            self.request.session.set_expiry(self.REMEMBER_ME_SECONDS)
+            # Never longer than the session timeout setting (rebrand-1 work order, 2026-12-09: shared ward PCs).
+            self.request.session.set_expiry(min(self.REMEMBER_ME_SECONDS, settings.SESSION_COOKIE_AGE))
         else:
             self.request.session.set_expiry(0)  # expires when the browser closes
         return response

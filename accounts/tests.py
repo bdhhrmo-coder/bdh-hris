@@ -224,7 +224,8 @@ class PermanentLoginLinkTests(TestCase):
         self.assertIn('class="password-toggle"', page)
         self.assertIn('aria-label="Show password"', page)
         self.assertIn('aria-controls="id_password"', page)
-        self.assertEqual(page.count('class="eye-icon"'), 2)  # eye and eye-slash
+        self.assertEqual(page.count('eye-icon"'), 2)  # eye and eye-slash
+        self.assertRegex(page, r'<button type="button" class="password-toggle"')  # never submits the form
         self.assertNotIn(">Show</button>", page)
 
     def test_fresh_visit_shows_no_message(self):

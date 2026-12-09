@@ -369,10 +369,12 @@ LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banne
 SYSTEM_SHORT_NAME = "Kaagapay"
 SYSTEM_DESCRIPTOR = "BDH Integrated Administrative System"
 SYSTEM_NAME = f"{SYSTEM_SHORT_NAME}: {SYSTEM_DESCRIPTOR}"
-# Transition line on the login page ("Formerly BDH HRMS"). ICTU turns it off with BDH_HRIS_SHOW_FORMER_NAME=0
-# in the server .env (owner decision D2); the text itself is SYSTEM_FORMER_NAME.
+# Transition line on the login page ("Formerly BDH HRMS"). Owner decision D2 (2026-12-09): shown up to and
+# including SHOW_FORMER_NAME_UNTIL (Dec 31, 2026), then it goes away by itself. BDH_HRIS_SHOW_FORMER_NAME=0
+# in the server .env hides it earlier; BDH_HRIS_FORMER_NAME_UNTIL=YYYY-MM-DD moves the last day.
 SYSTEM_FORMER_NAME = "BDH HRMS"
 SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
+SHOW_FORMER_NAME_UNTIL = os.environ.get("BDH_HRIS_FORMER_NAME_UNTIL", "2026-12-31")
 
 # HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
 # MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
@@ -381,7 +383,7 @@ SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
 HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION") or "2.4.1"
 # Page footer (owner 2026-12-09, fix-r4): left = copyright (hospital name in bold), right = version and developer.
 HRMS_FOOTER = {
-    "copyright_before": "\u00a9 2026",
+    "copyright_before": "\u00a9 {year}",  # the year comes from today's date (rebrand-1)
     "organization": "Bataraza District Hospital",
     "copyright_after": ". All rights reserved.",
     "developer": "Jonathan R. Trocino",

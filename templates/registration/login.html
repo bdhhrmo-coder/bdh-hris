@@ -1,10 +1,11 @@
 {% load static %}<!doctype html>
 {% comment %}
-  Login page, v2 (p1-login-v2, owner's reference image and decisions of 2026-11-29: Montserrat
-  stored locally, tagline shown). A standalone page: it does NOT extend base.html or load
-  app.css, so the light/dark setting can never change it. Display only - the login itself is
-  accounts.views.BDHLoginView / BDHAuthenticationForm, unchanged. Every decoration is CSS or
-  inline SVG, hidden from screen readers; nothing loads from the internet.
+  Login page, v3 (rebrand-1, owner's Kaagapay sample, D1 = B, 2026-12-09): split 60:40. Left, the seal,
+  the hospital name and KAAGAPAY in gold over the aerial photo; right, the sign-in card. A standalone page:
+  it does NOT extend base.html or load app.css, so the light/dark setting never changes it. Display only -
+  the login itself is accounts.views.BDHLoginView / BDHAuthenticationForm, unchanged (Employee ID or
+  username). Every decoration is CSS or inline SVG, hidden from screen readers; nothing loads from the
+  internet. The "Formerly" line and the help line show only until SHOW_FORMER_NAME_UNTIL (D2).
 {% endcomment %}
 <html lang="en" data-theme="light">{# fixed: the login page never follows the light/dark setting #}
 <head>
@@ -14,128 +15,126 @@
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
   <link rel="preload" href="{% static 'fonts/montserrat-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/montserrat-latin-800-italic.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
-  <style>.login-bg { background-image: var(--photo-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>
+  <style>.lp-brand { background-image: var(--lp-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>
 </head>
-<body class="login-page{% if test_system %} is-test-system{% endif %}">
+<body class="login-page lp-page{% if test_system %} is-test-system{% endif %}">
   {% if test_system %}<div class="test-system-bar" role="status">TEST SYSTEM &mdash; NOT FOR REAL REQUESTS. Records here are not valid.</div>{% endif %}
+  {% include "components/icon_sprite.html" %}
 
-  {% include "registration/_login_backdrop.html" %}
+  <main class="lp-split">
+    {# Left, 60%: seal, hospital name, KAAGAPAY, descriptor, tagline, the aerial photo toned navy. Decoration is CSS or inline SVG. #}
+    <section class="lp-brand" aria-label="{{ system.full }}">
+      <svg class="lp-arc lp-arc-tl" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M0 200 C120 95 300 25 600 0 L0 0 Z" fill="#0f3f9e"/>
+        <path d="M0 150 C140 70 320 18 560 0 L600 0 C330 25 150 85 0 178 Z" fill="#e5b83f"/>
+        <path d="M0 192 C150 100 330 40 600 12" fill="none" stroke="#3f7cf0" stroke-width="5" stroke-opacity="0.8"/>
+      </svg>
+      <svg class="lp-arc lp-arc-br" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M600 0 C470 110 280 175 0 200 L600 200 Z" fill="#0f3f9e" fill-opacity="0.85"/>
+        <path d="M600 30 C470 125 290 182 40 200 L120 200 C330 178 490 120 600 58 Z" fill="#e5b83f"/>
+      </svg>
+      <div class="lp-brand-inner">
+        <div class="lp-hospital">
+          <img class="lp-seal" src="{% static 'images/bdh-seal-384.png' %}" width="384" height="384" alt="Bataraza District Hospital seal">
+          <span class="lp-rule" aria-hidden="true"></span>
+          <p class="lp-hospital-name">BATARAZA<br>DISTRICT<br>HOSPITAL</p>
+        </div>
+        <h1 class="lp-name">{{ system.short|upper }}</h1>
+        <svg class="lp-swoosh" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d="M0 60 C70 18 220 4 470 8 C250 14 110 30 22 60 Z" fill="#e5b83f"/>
+        </svg>
+        <p class="lp-descriptor">{{ system.descriptor }}</p>
+        {% if system.former %}<p class="lp-former">{{ system.former }}</p>{% endif %}
+        <p class="lp-tagline"><span class="lp-tag-line" aria-hidden="true"></span><span>&ldquo;Supporting Our People. Enabling Right Care.&rdquo;</span><span class="lp-tag-line" aria-hidden="true"></span></p>
+      </div>
+    </section>
 
-  <main class="login-wrap">
-    <div class="login-stage">
-      <span class="login-ring" aria-hidden="true"><span class="login-ring-gold"></span></span>
-
-      <div class="login-card{% if request.method == "GET" %} entrance{% endif %}"
+    {# Right, 40%: the sign-in card. The form posts exactly as before (accounts.views.BDHLoginView). #}
+    <section class="lp-side">
+      <svg class="lp-side-curve" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#e5b83f" stroke-width="3" stroke-opacity="0.75"/>
+        <path d="M400 30 C290 60 170 115 95 185" fill="none" stroke="#d6e0f2" stroke-width="2"/>
+        <path d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#e5b83f" stroke-width="3" stroke-opacity="0.75"/>
+        <path d="M0 585 C150 560 300 500 400 405" fill="none" stroke="#d6e0f2" stroke-width="2"/>
+      </svg>
+      <div class="lp-card{% if request.method == "GET" %} entrance{% endif %}"
            x-data="{ showPassword: false, submitting: false, showForgot: false }"
            @pageshow.window="submitting = false; showPassword = false">
+        <h2 class="login-divider"><span>LOGIN</span></h2>
 
-        <header class="card-head">
-          <img class="card-seal" src="{% static 'images/bdh-seal-384.png' %}" width="192" height="192" alt="Bataraza District Hospital seal">
-          {% comment %}Option 1 (rebrand-1, owner 2026-12-09): hospital line, then the system name large, the descriptor
-             below it and, while switched on, the transition line. All from settings (accounts.branding).{% endcomment %}
-          <p class="card-hospital">BATARAZA DISTRICT HOSPITAL</p>
-          <h1 class="card-name">{{ system.short }}</h1>
-          <p class="card-abbr"><span>{{ system.descriptor }}</span></p>
-          {% if system.former %}<p class="card-former">{{ system.former }}</p>{% endif %}
-          <p class="card-tagline">Supporting Our People. Enabling Right Care.</p>
-          <svg class="card-wave" viewBox="0 0 600 84" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-            <defs>
-              <linearGradient id="waveGold" x1="0" x2="1" y1="0" y2="0">
-                <stop offset="0" stop-color="#b8892a"/><stop offset="0.3" stop-color="#f4d77c"/>
-                <stop offset="0.5" stop-color="#fff1b8"/><stop offset="0.7" stop-color="#f4d77c"/>
-                <stop offset="1" stop-color="#b8892a"/>
-              </linearGradient>
-            </defs>
-            <rect class="wave-white" x="0" y="0" width="600" height="84"/>
-            <path class="wave-navy" d="M0 0 H600 V8 Q300 84 0 8 Z"/>
-            <path fill="url(#waveGold)" d="M0 7 Q300 82 600 7 L600 17 Q300 118 0 17 Z"/>
-          </svg>
-        </header>
-
-        <div class="card-body">
-          <p class="login-divider"><span>LOGIN</span></p>
-          <p class="login-help">Use your {{ system.short }} account (same username and password as before).</p>
-
-          {% if messages or form.non_field_errors %}
-          <div class="login-errors" aria-live="polite">
-            {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</p>{% endfor %}
-            {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert">{{ error }}</p>{% endfor %}
-          </div>
-          {% endif %}
-
-          <form method="post" action="{% url 'login' %}" @submit="submitting = true" novalidate>
-            {% csrf_token %}
-            <input type="hidden" name="next" value="{{ next }}">
-
-            <div class="login-field">
-              <label for="id_username">
-                <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="7.5" r="4.5"/><path d="M3 21.5c0-5 4-8 9-8s9 3 9 8z"/></svg>
-                Employee ID / Username
-              </label>
-              <input type="text" name="username" id="id_username" class="login-input"
-                     placeholder="Enter your ID or username" autocomplete="username" autocapitalize="none"
-                     spellcheck="false" autofocus required value="{{ form.username.value|default:'' }}">
-            </div>
-
-            <div class="login-field">
-              <label for="id_password">
-                <svg class="label-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 10V7.5a5 5 0 0 1 10 0V10h-2.4V7.5a2.6 2.6 0 0 0-5.2 0V10z"/><rect x="4" y="10" width="16" height="12" rx="2.2"/></svg>
-                Password
-              </label>
-              <div class="password-wrap">
-                {# Always rendered empty: after a failed login the password is never sent back. #}
-                <input type="password" name="password" id="id_password" class="login-input"
-                       placeholder="Enter your password" autocomplete="current-password" required
-                       :type="showPassword ? 'text' : 'password'">
-                {# Eye with a slash = hidden (click to show); open eye = visible (click to hide). Browser only. #}
-                <button type="button" class="password-toggle" @click="showPassword = !showPassword"
-                        aria-controls="id_password" aria-pressed="false" :aria-pressed="showPassword.toString()"
-                        aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'"
-                        title="Show password" :title="showPassword ? 'Hide password' : 'Show password'">
-                  <svg x-show="!showPassword" class="eye-icon" viewBox="0 0 24 24" width="24" height="24" fill="none"
-                       stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-                    <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
-                  </svg>
-                  <svg x-show="showPassword" x-cloak class="eye-icon" viewBox="0 0 24 24" width="24" height="24" fill="none"
-                       stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="login-row">
-              <label class="remember-me" for="id_remember_me">
-                <input type="checkbox" name="remember_me" id="id_remember_me"> Remember me
-              </label>
-              <button type="button" class="forgot-link" @click="showForgot = !showForgot"
-                      aria-controls="forgot-note" aria-expanded="false" :aria-expanded="showForgot.toString()">Forgot password?</button>
-            </div>
-            <p class="forgot-note" id="forgot-note" x-cloak x-show="showForgot">
-              Password resets aren't self-service yet. Please contact ICTU (IT Support) to have your password reset.
-            </p>
-
-            <button type="submit" class="login-submit" :disabled="submitting">
-              <svg class="submit-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <path d="M14 3h4a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-4"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/>
-              </svg>
-              <span x-show="!submitting">Log In</span>
-              <span x-show="submitting" x-cloak>Logging in&hellip;</span>
-            </button>
-          </form>
-
-          <p class="login-footer">
-            <span>Marangas, Bataraza, Palawan</span><span class="footer-sep" aria-hidden="true">|</span><a href="{% url 'help_it_support' %}">IT Support &amp; Privacy Notice</a>
-          </p>
+        {% if messages or form.non_field_errors %}
+        <div class="login-errors" aria-live="polite">
+          {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</p>{% endfor %}
+          {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert">{{ error }}</p>{% endfor %}
         </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}" @submit="submitting = true" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+
+          <div class="login-field">
+            <label for="id_username"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#i-user-round"></use></svg> Username</label>
+            <input type="text" name="username" id="id_username" class="login-input"
+                   placeholder="Enter your username" autocomplete="username" autocapitalize="none"
+                   spellcheck="false" autofocus required value="{{ form.username.value|default:'' }}">
+          </div>
+
+          <div class="login-field">
+            <label for="id_password"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#i-lock"></use></svg> Password</label>
+            <div class="password-wrap">
+              {# Always rendered empty: after a failed login the password is never sent back. #}
+              <input type="password" name="password" id="id_password" class="login-input"
+                     placeholder="Enter your password" autocomplete="current-password" required
+                     :type="showPassword ? 'text' : 'password'">
+              {# type="button": showing or hiding the password never submits the form. Eye with a slash = hidden. #}
+              <button type="button" class="password-toggle" @click="showPassword = !showPassword"
+                      aria-controls="id_password" aria-pressed="false" :aria-pressed="showPassword.toString()"
+                      aria-label="Show password" :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                      title="Show password" :title="showPassword ? 'Hide password' : 'Show password'">
+                <svg x-show="!showPassword" class="lp-ico eye-icon" aria-hidden="true" focusable="false"><use href="#i-eye-off"></use></svg>
+                <svg x-show="showPassword" x-cloak class="lp-ico eye-icon" aria-hidden="true" focusable="false"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="login-row">
+            <label class="remember-me" for="id_remember_me">
+              <input type="checkbox" name="remember_me" id="id_remember_me"> Remember me
+            </label>
+            <button type="button" class="forgot-link" @click="showForgot = !showForgot"
+                    aria-controls="forgot-note" aria-expanded="false" :aria-expanded="showForgot.toString()">Forgot password?</button>
+          </div>
+          <p class="forgot-note" id="forgot-note" x-cloak x-show="showForgot">
+            Password resets aren't self-service yet. Please contact ICTU (IT Support) to have your password reset.
+          </p>
+
+          <button type="submit" class="login-submit" :disabled="submitting">
+            <svg class="lp-ico submit-icon" aria-hidden="true" focusable="false"><use href="#i-log-in"></use></svg>
+            <span x-show="!submitting">Sign In</span>
+            <span x-show="submitting" x-cloak>Signing in&hellip;</span>
+          </button>
+        </form>
+
+        <p class="login-footer">
+          <span>Marangas, Bataraza</span><span class="footer-sep" aria-hidden="true">|</span><a href="{% url 'help_it_support' %}">IT Support &amp; Privacy Notice</a>
+        </p>
       </div>
-    </div>
+    </section>
   </main>
-  {% include "components/site_footer.html" with footer_class="site-footer-login" %}
+
+  {# Footer bar (owner's design): copyright with the current year | system name | version | developer. #}
+  <footer class="lp-footer" role="contentinfo">
+    <span>&copy; {{ site_footer.year }} {{ site_footer.organization }}{{ site_footer.after }}</span>
+    <span class="lp-fsep" aria-hidden="true"></span>
+    <span><strong>{{ system.short|upper }}:</strong> {{ system.descriptor }}</span>
+    {% if site_footer.version %}<span class="lp-fsep" aria-hidden="true"></span>
+    <span>Version {{ site_footer.version }}</span>{% endif %}
+    {% if site_footer.developer %}<span class="lp-fsep" aria-hidden="true"></span>
+    <span>Developed by <strong>{{ site_footer.developer }}</strong></span>{% endif %}
+  </footer>
   <script src="{% static 'vendor/alpine.min.js' %}" defer></script>{# local copy, no CDN #}
 </body>
 </html>
