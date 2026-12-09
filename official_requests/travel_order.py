@@ -19,9 +19,10 @@ Who prints (owner decisions 2026-12-09, fix-r4 item 3, decision 5): the
 employee on a single request, and HR (HR Processor or HR Administrator).
 A group request: HR only (not the filer, not the travellers). Nobody else:
 not the AO, the COH, Supervisors, OICs or the System Administrator.
-Footer line: "BDH HRMS | reference | printed <date>".
+Footer line: "<system name> | reference | printed <date>" (accounts.branding).
 """
 
+from accounts import branding
 from copy import deepcopy
 from pathlib import Path
 
@@ -257,7 +258,7 @@ def build_document(data):
 def _footer_line(doc, reference):
     """Added under the template's own footer note; the note itself is kept as it is."""
     when = timezone.localtime()
-    text = f"BDH HRMS | {reference} | printed {when:%b %d, %Y %I:%M %p}"
+    text = f"{branding.full()} | {reference} | printed {when:%b %d, %Y %I:%M %p}"
     footer = doc.sections[-1].footer
     p = footer.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.LEFT

@@ -1,6 +1,7 @@
 """Out-on-Pass screens, stage 2: filing, the pass page, the approval queue
 and every routing action (CLAUDE.md 13B). Tap Out / Tap In come in stage 3."""
 
+from accounts import branding
 from datetime import date
 
 from django.contrib import messages
@@ -496,7 +497,7 @@ def monthly_report(request):
             short = ["By unit", "Special passes", "Time not covered", "Out not back", "Never tapped out",
                      "Low balances", "Repeated third passes"]
             return _xlsx_response(name, [(s, hdr, rows) for s, (h, hdr, rows) in zip(short, tables)])
-        return _pdf_response(name, f"BDH HRMS &mdash; Out-on-Pass Report, {r['label']}", tables)
+        return _pdf_response(name, f"{branding.short()} &mdash; Out-on-Pass Report, {r['label']}", tables)
     return render(request, "outonpass/report.html", {"r": r, "month_value": f"{year}-{month:02d}"})
 
 
