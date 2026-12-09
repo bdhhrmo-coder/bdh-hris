@@ -23,10 +23,26 @@ class SiteFooterTests(TestCase):
             self.assertContains(r, "Developed by</span> <span class=\"sf-dev\">Sample Developer")
 
     def test_footer_on_login_and_help_pages(self):
-        for url in (reverse("login"), reverse("help_it_support")):
-            r = self.client.get(url)
-            self.assertContains(r, "site-footer-login")
-            self.assertContains(r, "Kaagapay v9.8.7")
+        r = self.client.get(reverse("login"))  # login v3: four parts (owner's design, rebrand-1)
+        self.assertContains(r, 'class="lp-footer"')
+        self.assertContains(r, "<strong>KAAGAPAY:</strong> BDH Integrated Administrative System")
+        self.assertContains(r, "Version 9.8.7")
+        self.assertContains(r, "Developed by <strong>Sample Developer</strong>")
+        r = self.client.get(reverse("help_it_support"))
+        self.assertContains(r, "site-footer-login")
+        self.assertContains(r, "Kaagapay v9.8.7")
+
+    def test_copyright_year_comes_from_the_date(self):
+        from unittest import mock
+        from datetime import date
+
+        footer = dict(FOOTER, copyright_before="\u00a9 {year}")
+        with override_settings(HRMS_FOOTER=footer), mock.patch("django.utils.timezone.localdate", return_value=date(2027, 1, 4)):
+            r = self.client.get(reverse("login"))
+            self.assertContains(r, "&copy; 2027 Bataraza District Hospital. All rights reserved.")
+            e = make_employee("footer2", "FT-0002")
+            self.client.force_login(e.user)
+            self.assertContains(self.client.get(reverse("homepage:home")), "\u00a9 2027 <strong")
 
     def test_default_version_and_hidden_in_print(self):
         import re
