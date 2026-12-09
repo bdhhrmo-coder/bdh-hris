@@ -51,3 +51,13 @@ def account_menu(request):
         return cache[0]
 
     return {"account_roles": roles}
+
+
+def site_footer(request):
+    """Page footer (owner 2026-12-09): copyright on the left; HRMS version and developer on the right.
+    The version is settings.HRIS_VERSION (env BDH_HRIS_VERSION), raised at each deploy."""
+    from django.conf import settings
+
+    footer = getattr(settings, "HRMS_FOOTER", {})
+    return {"site_footer": {"copyright": footer.get("copyright", ""), "developer": footer.get("developer", ""),
+                            "version": getattr(settings, "HRIS_VERSION", "")}}

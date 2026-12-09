@@ -41,6 +41,11 @@ from .models import OfficialRequest, TravelOrderSettings
 BASE = Path(settings.BASE_DIR) / "printouts" / "assets" / "travel_order_base.docx"
 FONT = "Century Gothic"
 SIZE = Pt(12)
+# Spacing (owner 2026-12-09: "the spacing is too narrow"): 1.15 lines, a small gap after each detail row,
+# a wider one after each person's position and before the signature blocks.
+LINE_SPACING = 1.15
+ROW_AFTER = 5
+PERSON_AFTER = 8
 
 
 # -- data ---------------------------------------------------------------------------
@@ -165,8 +170,10 @@ def _no_borders(table):
     tbl_pr.append(borders)
 
 
-def _cell_text(cell, text, bold=False, underline=False):
-    cell.paragraphs[0].paragraph_format.space_after = Pt(0)
+def _cell_text(cell, text, bold=False, underline=False, after=0):
+    pf = cell.paragraphs[0].paragraph_format
+    pf.space_after = Pt(after)
+    pf.line_spacing = LINE_SPACING
     _run(cell.paragraphs[0], text, bold=bold, underline=underline)
 
 
@@ -189,38 +196,38 @@ def build_document(data):
 
     d = data["date"]
     _run(_para(doc, before=6, indent=Cm(11.4)), f"{d:%B} {d.day}, {d.year}", bold=True)
-    _run(_para(doc, before=10), "TRAVEL ORDER", bold=True, underline=True, size=Pt(14))
-    _run(_para(doc), "NUMBER_______", size=Pt(11))
-    p = _para(doc, after=10)
+    _run(_para(doc, before=14, after=4), "TRAVEL ORDER", bold=True, underline=True, size=Pt(14))
+    _run(_para(doc, after=2), "NUMBER_______", size=Pt(11))
+    p = _para(doc, after=16)
     _run(p, "Series of ", italic=True, size=Pt(11))
     _run(p, str(d.year), italic=True, underline=True, size=Pt(11))
 
-    rows = []
+    rows = []  # (label, value, space after in pt)
     for i, (name, position) in enumerate(data["people"]):
-        rows.append(("Name/Position" if i == 0 else "", name, True))
-        rows.append(("", position, True))
-    rows += [("Office", s.office, True), ("Destination", data["destination"], True),
-             ("Periods of Travel", data["period"], True)]
+        rows.append(("Name/Position" if i == 0 else "", name, 0))
+        rows.append(("", position, PERSON_AFTER))
+    rows += [("Office", s.office, ROW_AFTER), ("Destination", data["destination"], ROW_AFTER),
+             ("Periods of Travel", data["period"], ROW_AFTER)]
     purposes = [ln.strip() for ln in (data["purpose"] or "").splitlines() if ln.strip()] or [""]
     if len(purposes) > 1:
         purposes = [f"{i}. {t}" for i, t in enumerate(purposes, 1)]
     for i, text in enumerate(purposes):
-        rows.append(("Purpose of Travel" if i == 0 else "", text, True))
+        rows.append(("Purpose of Travel" if i == 0 else "", text, ROW_AFTER if i == len(purposes) - 1 else 2))
     expenses = {OfficialRequest.PER_DIEM: "Per Diem",
                 OfficialRequest.EXPENSES_OFFICIAL_TIME: "Official Time"}.get(data["expenses"], "")
-    rows += [("Transportation Allowed", data["transport"], True), ("Expenses Authorized", expenses, True)]
+    rows += [("Transportation Allowed", data["transport"], ROW_AFTER), ("Expenses Authorized", expenses, ROW_AFTER)]
 
     table = doc.add_table(rows=0, cols=3)
     _no_borders(table)
-    for label, value, bold in rows:
+    for label, value, after in rows:
         cells = table.add_row().cells
-        _cell_text(cells[0], label)
-        _cell_text(cells[1], ":" if label else "")
-        _cell_text(cells[2], value or "", bold=bold)
+        _cell_text(cells[0], label, after=after)
+        _cell_text(cells[1], ":" if label else "", after=after)
+        _cell_text(cells[2], value or "", bold=True, after=after)
     _set_widths(table, [Cm(5.2), Cm(0.6), Cm(11.0)])
 
     if not data["coh_own"]:
-        _run(_para(doc, before=18, after=36), "RECOMMENDING APPROVAL:")
+        _run(_para(doc, before=24, after=40), "RECOMMENDING APPROVAL:")
         _run(_para(doc), s.coh_name, bold=True, underline=True)
         _run(_para(doc), s.coh_title, bold=True)
 
@@ -242,7 +249,7 @@ def build_document(data):
     for cell in right:
         cell.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
     _set_widths(sig, [Cm(10.0), Cm(6.8)])
-    sig.rows[0].cells[0].paragraphs[0].paragraph_format.space_before = Pt(18)
+    sig.rows[0].cells[0].paragraphs[0].paragraph_format.space_before = Pt(26)
     _footer_line(doc, data.get("reference", ""))
     return doc
 

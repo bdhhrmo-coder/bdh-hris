@@ -130,6 +130,7 @@
         {% endif %}
         {% endblock %}
         {% block content %}{% endblock %}
+        {% include "components/site_footer.html" %}
       </main>
   {% if user.is_authenticated %}
     </div>
