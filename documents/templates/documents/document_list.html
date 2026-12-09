@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}Documents — BDH HRMS{% endblock %}
 {% block content %}
+{% if back_url %}<p><a class="btn btn-secondary" href="{{ back_url }}">&larr; {{ back_label }}</a></p>{% endif %}
 <h1>Documents</h1>
 <p class="muted">{{ obj }}</p>
 
@@ -20,9 +21,10 @@
   </table>
 </div>
 
-{% if can_upload %}
-<p><a href="{% url 'documents:document_upload' app_label model_name obj.pk %}" class="btn">+ Upload a document</a></p>
-{% endif %}
+<p class="row-actions">
+  {% if can_upload %}<a href="{% url 'documents:document_upload' app_label model_name obj.pk %}" class="btn">+ Upload a document</a>{% endif %}
+  {% if back_url %}<a class="btn btn-secondary" href="{{ back_url }}">{{ back_label }}</a>{% endif %}
+</p>
 
 <div class="card">
   <h2 class="mt-0">Uploaded documents</h2>

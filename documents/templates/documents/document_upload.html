@@ -1,13 +1,16 @@
 {% extends "base.html" %}
 {% block title %}Upload document — BDH HRMS{% endblock %}
 {% block content %}
+<p><a class="btn btn-secondary" href="{% url 'documents:document_list' app_label model_name obj.pk %}">&larr; Back to documents</a>
+  {% if back_url %}<a class="btn btn-secondary" href="{{ back_url }}">{{ back_label }}</a>{% endif %}</p>
 <h1>Upload a document</h1>
 <p class="muted">{{ obj }}<br>PDF, JPG, or PNG only — max 10 MB, up to 5 documents per transaction.</p>
 <div class="card">
   <form method="post" enctype="multipart/form-data" data-upload data-max-bytes="{{ max_bytes }}" data-allowed=".pdf,.jpg,.jpeg,.png">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Upload</button>
+    <div class="row-actions"><button type="submit">Upload</button>
+      <a class="btn btn-secondary" href="{% url 'documents:document_list' app_label model_name obj.pk %}">Cancel</a></div>
   </form>
 </div>
 {% endblock %}
