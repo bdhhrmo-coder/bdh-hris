@@ -139,10 +139,9 @@ class NameFromSettingsTests(TestCase):
     def test_login_page_follows_the_settings(self):
         r = Client().get(reverse("login"))
         self.assertContains(r, "<title>Sign in | Samplename: Sample Descriptor Line</title>", html=False)
-        self.assertContains(r, '<h1 class="lp-name">SAMPLENAME</h1>')
-        self.assertContains(r, '<p class="lp-descriptor">Sample Descriptor Line</p>')
-        self.assertContains(r, "<strong>SAMPLENAME:</strong> Sample Descriptor Line")
-        self.assertContains(r, "Version 9.9.9")
+        self.assertContains(r, '<h1 class="card-name">Samplename</h1>')
+        self.assertContains(r, '<p class="card-abbr"><span>Sample Descriptor Line</span></p>')
+        self.assertContains(r, "Samplename v9.9.9")
         self.assertNotContains(r, "Formerly")
         self.assertNotContains(r, "Kaagapay")
         self.assertNotContains(r, "KAAGAPAY")
@@ -174,7 +173,7 @@ class FormerNameLineTests(TestCase):
             return Client().get(reverse("login"))
 
     def test_shown_on_dec_31_2026_and_gone_on_jan_1_2027(self):
-        self.assertContains(self.login_on("2026-12-31"), '<p class="lp-former">Formerly BDH HRMS</p>')
+        self.assertContains(self.login_on("2026-12-31"), '<p class="card-former">Formerly BDH HRMS</p>')
         self.assertNotContains(self.login_on("2027-01-01"), "Formerly")
 
     def test_switch_and_date_setting(self):

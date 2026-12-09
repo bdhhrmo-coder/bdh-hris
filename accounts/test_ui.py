@@ -31,10 +31,10 @@ class SharedUiTests(TestCase):
 
 class LoginEntranceTests(TestCase):
     def test_entrance_plays_on_page_load_but_not_after_a_failed_login(self):
-        self.assertContains(self.client.get("/hris/login/"), 'class="lp-card entrance"')
+        self.assertContains(self.client.get("/hris/login/"), 'class="login-card entrance"')
         failed = self.client.post("/hris/login/", {"username": "nobody", "password": "x"})
-        self.assertContains(failed, 'class="lp-card"')
-        self.assertNotContains(failed, "lp-card entrance")
+        self.assertContains(failed, 'class="login-card"')
+        self.assertNotContains(failed, "login-card entrance")
 
 
 class AccordionTests(TestCase):

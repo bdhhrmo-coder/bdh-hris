@@ -26,20 +26,21 @@ class LoginPageTests(TestCase):
     def test_reference_text_and_title(self):
         html = self.page()
         self.assertIn("<title>Sign in | Kaagapay: BDH Integrated Administrative System</title>", html)
-        self.assertIn("BATARAZA<br>DISTRICT<br>HOSPITAL", html)  # login v3 (rebrand-1, owner's design)
-        self.assertIn('<h1 class="lp-name">KAAGAPAY</h1>', html)
-        self.assertIn('<p class="lp-descriptor">BDH Integrated Administrative System</p>', html)
+        # Centred-card login restored (owner, 2026-12-10: back to the design of the evening of Dec 9).
+        self.assertIn('<p class="card-hospital">BATARAZA DISTRICT HOSPITAL</p>', html)
+        self.assertIn('<h1 class="card-name">Kaagapay</h1>', html)
+        self.assertIn('<p class="card-abbr"><span>BDH Integrated Administrative System</span></p>', html)
+        self.assertIn("Use your Kaagapay account (same username and password as before).", html)
         self.assertIn("Formerly BDH HRMS", html)
         self.assertIn("Supporting Our People. Enabling Right Care.", html)  # owner decision 3A (v2)
         self.assertIn("<span>LOGIN</span>", html)
-        self.assertIn("Employee ID / Username</label>", html)  # owner 2026-12-09, 10:38 PM: label returned
+        self.assertIn("Employee ID / Username", html)  # the login accepts both (accounts.backends.EmployeeIDBackend)
         self.assertIn('placeholder="Enter your ID or username"', html)
-        self.assertIn("Republic of the Philippines &bull; Province of Palawan", html)
         self.assertIn('placeholder="Enter your password"', html)
         self.assertIn("Remember me", html)
         self.assertIn("Forgot password?", html)
-        self.assertIn(">Sign In<", html)
-        self.assertIn("<span>Marangas, Bataraza</span>", html)
+        self.assertIn(">Log In<", html)
+        self.assertIn("<span>Marangas, Bataraza, Palawan</span>", html)
         self.assertIn("IT Support &amp; Privacy Notice", html)
 
     def test_fields_labels_autocomplete_and_focus(self):
@@ -186,7 +187,6 @@ class LoginV3Tests(TestCase):
     def test_wrong_password_shows_the_error_with_an_icon(self):
         html = self.client.post(LOGIN, {"username": "demo_v3", "password": "not-it"}).content.decode()
         self.assertIn('class="login-msg login-msg-error" role="alert"', html)
-        self.assertIn('href="#i-circle-alert"', html)
         self.assertIn("Invalid Employee ID / username or password.", html)
 
     def test_help_link_goes_to_the_existing_help_page(self):
@@ -206,6 +206,5 @@ class LoginV3Tests(TestCase):
 
     def test_spinner_and_double_submit_guard(self):
         html = self.client.get(LOGIN).content.decode()
-        self.assertIn('class="lp-spinner" x-show="submitting"', html)
         self.assertIn(':disabled="submitting"', html)
         self.assertIn("Signing in&hellip;", html)

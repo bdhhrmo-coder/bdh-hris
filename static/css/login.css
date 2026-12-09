@@ -350,7 +350,7 @@ body.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((100vh - 80px
 .site-footer-login .sf-dot { color: #c9d3e3; }
 @media (max-width: 640px) { .site-footer.site-footer-login { flex-direction: column; align-items: flex-start; } }
 /* Room for the footer so the login page still fits without scrolling on a desktop screen. */
-:root { --footer-h: 46px; }
+:root { --footer-h: 48px; }  /* real footer height is about 47.6 px; 46 px left a 2 px page scroll */
 body.login-page .login-wrap { min-height: calc(100vh - var(--footer-h)); }
 body.login-page .login-stage { --card-w: min(92vw, 460px, calc((100vh - 36px - var(--footer-h)) * 0.76)); }
 body.login-page.is-test-system .login-wrap { min-height: calc(100vh - 40px - var(--footer-h)); }
@@ -358,176 +358,24 @@ body.login-page.is-test-system .login-stage { --card-w: min(92vw, 460px, calc((1
 .site-footer-login { position: relative; z-index: 2; }
 @media (max-width: 559px) { body.login-page .login-stage { --card-w: min(94vw, 440px); } }
 
-/* ---------- Login v3: Kaagapay (rebrand-1; the owner's login prompt of 2026-12-09) ----------
-   Split 60:40 from 900 px up (left: hospital identity over the aerial photo; right: the sign-in card),
-   navy footer. Owner's palette only: deep navy #082B59, royal blue #123F86, gold #F4C542 (lines and
-   accents only, never text on white), light blue #5B9FE8, white, navy text #102B55, input border
-   #B8C5D8, plus the seal's own colours and red for error messages. Font: Inter, stored locally (OFL,
-   static/fonts/Inter-OFL.txt), login page only. Motion: CSS only, finished within 0.8 s, and off when
-   the computer asks for reduced motion; without any animation the page is already complete. */
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700 800; font-style: normal; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-500-italic.woff2") format("woff2"); font-weight: 400 600; font-style: italic; font-display: swap; }
-@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-800-italic.woff2") format("woff2"); font-weight: 700 900; font-style: italic; font-display: swap; }
-
-body.lp-page {
-  --lp-navy: #082B59; --lp-royal: #123F86; --lp-gold: #F4C542; --lp-sky: #5B9FE8; --lp-ink: #102B55; --lp-line: #B8C5D8;
-  /* login v2 rules read these, so the form takes the new palette and font without being rewritten */
-  --font: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
-  --navy-ink: var(--lp-ink); --navy-700: var(--lp-royal); --link: var(--lp-royal); --focus: var(--lp-royal);
-  --field-border: var(--lp-line); --muted: var(--lp-ink);
-  --error-bg: #FFFFFF; --error-text: #B42318; --error-line: #B42318;
-  --warn-bg: #FFFFFF; --warn-text: var(--lp-ink); --warn-line: var(--lp-sky);
-  --info-bg: #FFFFFF; --info-text: var(--lp-ink); --info-line: var(--lp-sky);
-  --lp-shade: linear-gradient(180deg, #082B59 0%, #082B59 56%, rgba(8, 43, 89, 0.55) 70%, rgba(8, 43, 89, 0.12) 100%), linear-gradient(#123F86, #123F86);
-  display: flex; flex-direction: column; min-height: 100vh;
-  font-family: var(--font); color: var(--lp-ink); background: #FFFFFF;
+/* rebrand-1 (owner 2026-12-09), login Option 1: hospital line, the system name large, the descriptor between
+   gold rules, an optional "Formerly" line. Same colours and font as before. */
+.card-hospital {
+  margin: 0; font-size: 1.36em; font-weight: 800; line-height: 1.15; letter-spacing: 0.01em;
+  color: #fff; text-shadow: 0 0.06em 0.18em rgba(0, 0, 0, 0.45); white-space: nowrap;
 }
-.lp-split { flex: 1 0 auto; display: grid; grid-template-columns: 60fr 40fr; }
-
-/* Left panel: identity */
-.lp-brand {
-  position: relative; overflow: hidden; color: #FFFFFF;
-  background-color: #082B59;
-  background-size: cover, cover, 106% auto; background-position: center, center, center 150%; background-repeat: no-repeat;
-  background-blend-mode: normal, color, normal;     /* photo toned royal blue; the building stays recognizable */
-  display: flex; align-items: flex-start; justify-content: center;
-  padding: clamp(18px, 5.5vh, 60px) 4vw clamp(18px, 4vh, 40px);
+.card-head h1.card-name {
+  margin: 0.08em 0 0; font-size: 3.1em; font-weight: 800; line-height: 1.05; letter-spacing: 0.01em;
+  color: var(--gold-text); white-space: nowrap;
 }
-.lp-arc { position: absolute; pointer-events: none; }
-.lp-arc-tl { left: 0; top: 0; width: 46%; height: clamp(60px, 15vh, 160px); }
-.lp-arc-br { right: 0; bottom: 0; width: 52%; height: clamp(60px, 16vh, 170px); }
-.lp-brand-inner { position: relative; z-index: 1; width: min(100%, 900px); display: flex; flex-direction: column; align-items: center; text-align: center; }
-.lp-hospital { display: flex; align-items: center; gap: clamp(12px, 2.6vh, 28px); }
-.lp-seal { width: clamp(88px, 23vh, 220px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35)); }
-.lp-rule { width: 3px; align-self: stretch; margin: 6% 0; background: #F4C542; opacity: 1; border-radius: 2px; }
-.lp-hospital-text { text-align: left; }
-.lp-hospital-name { margin: 0; font-weight: 800; letter-spacing: 0.01em; line-height: 1.04; font-size: clamp(22px, 5.4vh, 48px); }
-.lp-rop { margin: 0.6em 0 0; font-weight: 500; font-size: clamp(11px, 1.75vh, 16px); letter-spacing: 0.01em; }
-/* KAAGAPAY and its swoosh share one box sized in em, so the swoosh scales and stays in place with the word. */
-.lp-name-wrap { position: relative; display: inline-block; margin-top: clamp(4px, 1.2vh, 14px); padding-bottom: 0.36em; font-size: clamp(50px, 13vh, 124px); line-height: 1; }
-h1.lp-name {
-  margin: 0; font-weight: 800; font-style: italic; color: #FFFFFF;
-  font-size: 1em; line-height: 1; letter-spacing: -0.015em;
-  text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+.card-head .card-abbr { font-size: 1.12em; color: #fff; text-transform: uppercase; letter-spacing: 0.02em; margin-top: 0.15em; }
+.card-head .card-abbr span { white-space: nowrap; }
+.card-former { margin: 0.25em 0 0; font-size: 0.95em; color: #c9d3e3; font-style: normal; }
+.login-help { margin: -0.4em 0 0.9em; text-align: center; font-size: 1.12em; color: #4a5568; }
+@media (max-width: 559px) {
+  .card-hospital { font-size: 1.2em; }
+  .card-head h1.card-name { font-size: 2.6em; }
+  .card-head .card-abbr { font-size: 1.05em; }
+  .login-help { font-size: 1.2em; }
 }
-.lp-swoosh { position: absolute; left: -0.16em; top: 1.03em; width: 2.95em; height: 0.31em; }
-.lp-descriptor { margin: 0.2vh 0 0; font-weight: 700; font-size: clamp(16px, 3.9vh, 36px); line-height: 1.2; }
-.lp-former { margin: 0.3vh 0 0; font-size: clamp(12px, 1.85vh, 16px); font-weight: 400; color: #FFFFFF; }
-.lp-tagline { display: flex; align-items: center; gap: 16px; margin: clamp(6px, 1.4vh, 16px) 0 0; font-style: italic; font-weight: 500; font-size: clamp(13px, 2.8vh, 26px); }
-.lp-tag-line { width: clamp(28px, 8.6vh, 76px); height: 3px; background: #F4C542; opacity: 1; border-radius: 2px; flex: none; }
-
-/* Right panel: compact card */
-.lp-side { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 3vh 0; background: linear-gradient(160deg, #FFFFFF, #F3F7FD); }
-/* Corner curves of the right panel: about 42% of its width and 28% of its height, behind the card (z-index 0). */
-.lp-corner { position: absolute; z-index: 0; right: 0; width: 42%; height: 28%; pointer-events: none; overflow: visible; }
-.lp-corner-tr { top: 0; }
-.lp-corner-br { bottom: 6px; transform: scaleY(-1); }   /* mirror: rises from just above the footer, off the right edge */
-.lp-card {
-  position: relative; z-index: 1; width: min(80%, 420px); font-size: clamp(12px, 1.95vh, 15.5px);
-  padding: clamp(18px, 3.6vh, 34px) clamp(18px, 2.2vw, 32px) clamp(14px, 2.6vh, 24px);
-  background: #FFFFFF; border: 1.5px solid var(--lp-gold); border-radius: 22px;
-  box-shadow: 0 2px 6px rgba(8, 43, 89, 0.06), 0 14px 34px rgba(8, 43, 89, 0.12);
-  transition: box-shadow 0.25s ease-out;
-}
-.lp-card:hover { box-shadow: 0 3px 8px rgba(8, 43, 89, 0.08), 0 20px 44px rgba(8, 43, 89, 0.17); }
-.lp-card h2.login-divider { font-size: 1.5em; font-weight: 700; margin: 0 0 0.9em; color: var(--lp-ink); }
-.lp-card .login-divider::before, .lp-card .login-divider::after { height: 1.5px; background: var(--lp-ink); }
-.lp-card .login-field { margin-bottom: 0.95em; }
-.lp-card .login-field label { font-weight: 600; }
-.lp-card .login-input { border: 1px solid var(--lp-line); border-radius: 0.65em; color: var(--lp-ink); background: #FFFFFF; transition: border-color 0.2s, box-shadow 0.2s; }
-.lp-card .login-input::placeholder { color: var(--lp-royal); font-weight: 400; }
-.lp-card .login-input:focus { outline: none; border-color: var(--lp-royal); box-shadow: 0 0 0 3px rgba(18, 63, 134, 0.22); }
-.lp-ico { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-.lp-card .login-field label .lp-ico { width: 1.25em; height: 1.25em; color: var(--lp-ink); }
-.lp-card .password-toggle { color: var(--lp-ink); }
-.lp-card .password-toggle:hover { background: #F3F7FD; }
-.lp-card .password-toggle .lp-ico { width: 1.55em; height: 1.55em; }
-.lp-card .remember-me input { border-color: var(--lp-ink); }
-.lp-card .forgot-link, .lp-card .login-footer a { color: var(--lp-royal); transition: color 0.2s; }
-.lp-card .forgot-link:hover, .lp-card .login-footer a:hover { color: var(--lp-navy); }
-.lp-card .login-submit {
-  background: linear-gradient(180deg, var(--lp-royal), var(--lp-navy)); color: #FFFFFF; border: 0;
-  box-shadow: 0 6px 14px rgba(8, 43, 89, 0.22); transition: transform 0.25s ease-out, filter 0.25s ease-out, box-shadow 0.25s ease-out;
-}
-.lp-card .login-submit:hover:not(:disabled), .lp-card .login-submit:focus-visible { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 9px 18px rgba(8, 43, 89, 0.28); }
-.lp-card .login-submit span:not(.lp-spinner) { font-size: 1.45em; font-weight: 600; }
-.lp-card .submit-icon { width: 1.7em; height: 1.7em; }
-.lp-spinner { width: 1.3em; height: 1.3em; border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #FFFFFF; border-radius: 50%; animation: lp-spin 0.8s linear infinite; }
-@keyframes lp-spin { to { transform: rotate(360deg); } }
-.lp-card .login-msg { display: flex; align-items: flex-start; gap: 0.5em; border-width: 1px; }
-.lp-card .login-msg .lp-ico { width: 1.25em; height: 1.25em; margin-top: 0.05em; }
-.lp-card .forgot-note { background: #FFFFFF; color: var(--lp-ink); border-color: var(--lp-sky); }
-.lp-card .login-footer { white-space: normal; color: var(--lp-ink); border-top-color: var(--lp-line); }
-.lp-card .footer-sep { color: var(--lp-ink); }
-.lp-page a:focus-visible, .lp-page button:focus-visible, .lp-page .remember-me input:focus-visible {
-  outline: 3px solid var(--lp-royal); outline-offset: 2px;
-}
-
-/* Footer bar */
-.lp-footer {
-  display: flex; align-items: center; justify-content: space-around; gap: 0.4rem 1rem;
-  padding: 0.8rem 1.5rem; background: #082B59; border-top: 2px solid var(--lp-gold);
-  color: #FFFFFF; font-family: var(--font); font-size: clamp(12px, 1.7vh, 14.5px); line-height: 1.4;
-}
-.lp-footer strong { font-weight: 700; }
-.lp-fsep { width: 1px; height: 1.3em; background: var(--lp-gold); flex: none; }
-@media print { .lp-footer { display: none; } }
-
-/* Motion: entrance (done by 0.8 s) and one faint shimmer along the gold curves. */
-.lp-shimmer { stroke-dasharray: 70 1400; stroke-dashoffset: 1470; opacity: 0.32; animation: lp-shimmer 12s linear infinite; }
-.lp-shimmer-late { animation-delay: -6s; }
-@keyframes lp-shimmer { to { stroke-dashoffset: 0; } }
-.lp-brand.entrance { animation: lp-fade 0.4s ease-out both; }
-.lp-brand.entrance .lp-name-wrap { animation: lp-rise 0.4s ease-out 0.15s both; }
-.lp-brand.entrance .lp-descriptor { animation: lp-rise 0.4s ease-out 0.25s both; }
-.lp-brand.entrance .lp-tagline { animation: lp-rise 0.4s ease-out 0.35s both; }
-.lp-card.entrance { animation: lp-slide 0.45s ease-out 0.1s both; }
-@keyframes lp-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes lp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes lp-slide { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .lp-brand.entrance, .lp-brand.entrance .lp-name-wrap, .lp-brand.entrance .lp-descriptor,
-  .lp-brand.entrance .lp-tagline, .lp-card.entrance { animation: none; }
-  .lp-shimmer { display: none; }
-  .lp-spinner { animation-duration: 2s; }
-}
-
-/* 900-1100 px: same split, slightly smaller identity text. */
-@media (max-width: 1100px) and (min-width: 900px) {
-  .lp-hospital-name { font-size: clamp(20px, 4.4vh, 34px); }
-  .lp-name-wrap { font-size: clamp(46px, 10.5vh, 92px); }
-  .lp-descriptor { font-size: clamp(15px, 3.1vh, 26px); }
-  .lp-tagline { font-size: clamp(12px, 2.2vh, 18px); }
-  .lp-card { width: min(88%, 420px); }
-  .lp-footer { display: grid; grid-template-columns: 1fr auto; }
-  .lp-fsep { display: none; }
-}
-/* Below 900 px: a short identity strip (seal, KAAGAPAY, subtitle, the photo faint), the card right after it,
-   then the footer stacked. */
-@media (max-width: 899px) {
-  .lp-split { grid-template-columns: 1fr; }
-  body.lp-page { --lp-shade: linear-gradient(180deg, rgba(8, 43, 89, 0.94) 0%, rgba(8, 43, 89, 0.9) 100%), linear-gradient(#123F86, #123F86); }
-  .lp-brand { padding: 16px 16px 18px; background-size: cover, cover, cover; background-position: center, center, center 70%; }
-  .lp-arc-tl { height: 44px; } .lp-arc-br { height: 36px; }
-  .lp-hospital-text, .lp-rule, .lp-tagline { display: none; }
-  .lp-brand-inner { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "seal name" "seal desc" "seal former"; align-items: center; column-gap: 12px; text-align: left; width: auto; }
-  .lp-hospital { grid-area: seal; }
-  .lp-seal { width: 64px; }
-  .lp-name-wrap { grid-area: name; margin: 0; font-size: clamp(34px, 10vw, 54px); justify-self: start; }
-  .lp-corner { display: none; }   /* phones: the card fills the width, so the corner curves are left out */
-  .lp-descriptor { grid-area: desc; margin: 2px 0 0; font-size: clamp(12.5px, 3.6vw, 17px); }
-  .lp-former { grid-area: former; font-size: 12px; }
-  .lp-side { padding: 18px 14px 26px; }
-  .lp-card { width: min(100%, 420px); font-size: 14px; border-radius: 18px; }
-  .lp-card .login-field label, .lp-card .login-row { font-size: 1.05em; }
-  .lp-card .login-input { font-size: 1.05em; }
-  .lp-card .login-footer { font-size: 0.95em; }
-  .lp-footer { display: grid; grid-template-columns: 1fr; justify-items: start; gap: 0.25rem; font-size: 13px; padding: 0.8rem 1rem; }
-  .lp-fsep { display: none; }
-}
-.lp-rop { white-space: nowrap; }
-@media (min-width: 900px) { .lp-card .login-footer { white-space: nowrap; font-size: 0.9em; } }
-@media (max-width: 1100px) and (min-width: 900px) { .lp-rop { font-size: clamp(10px, 1.45vh, 13px); } }
+@media (max-width: 380px) { .card-head .card-abbr { font-size: 0.98em; gap: 0.5em; } }
