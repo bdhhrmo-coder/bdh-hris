@@ -149,6 +149,7 @@ TEMPLATES = [
                 "homepage.context_processors.page_watermark",
                 "homepage.context_processors.test_system",
                 "accounts.context_processors.oic_banner",
+                "accounts.context_processors.site_footer",  # page footer (2026-12-09)
                 "accounts.context_processors.account_menu",  # homepage Stage 1
                 "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
@@ -362,7 +363,12 @@ PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "
 LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banner.jpg")
 
 # Version shown under "HRIS" on the login page (Batch 9). Change it here on each release.
-HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "1.0")
+HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "2.4.1")  # shown in the page footer (owner 2026-12-09)
+# Page footer (owner 2026-12-09, fix-r4): left = copyright, right = version and developer.
+HRMS_FOOTER = {
+    "copyright": "\u00a9 2026 Bataraza District Hospital. All rights reserved.",
+    "developer": "Jonathan R. Trocino",
+}
 
 # IT Support and Privacy Notice page (p1-login, owner decision 2026-11-29, Option A):
 # real names and contacts live in the server's .env, never in the code or GitHub.
