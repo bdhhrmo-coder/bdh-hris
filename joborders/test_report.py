@@ -102,7 +102,9 @@ class ReportTests(TestCase):
         text = " ".join(str(c.value) for ws in wb for row in ws.iter_rows() for c in row if c.value)
         for person in (self.c.labstaff, self.c.nurse, self.c.tech, self.c.ictu):
             self.assertNotIn(person.surname, text)
-        self.assertIn("BDH HRMS", text)
+        self.assertIn("Source:", text)
+        self.assertIn("Kaagapay: BDH Integrated Administrative System", text)
+        self.assertNotIn("HRMS", text)
         self.assertIn("Prepared by", text)
         self.assertIn("does not certify compliance with any law", text)
 

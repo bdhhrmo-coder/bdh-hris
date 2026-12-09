@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Job Order Report — BDH HRMS{% endblock %}
+{% block title %}Job Order Report{% endblock %}
 {% block content %}
 {# Same figures as the PDF and the Excel file (joborders/report.py build). No names of requesters or technicians. #}
 <h1>Job Order Report</h1>
@@ -22,7 +22,7 @@
 <div class="card">
   <p class="mt-0"><strong>{{ d.title }}</strong></p>
   <p class="muted mt-0">Reporting period: {{ d.words }} (job orders filed in the period) &middot; Scope: {{ d.scope_text }}
-     &middot; Generated: {{ d.generated|date:"F j, Y, g:i A" }} &middot; Source: BDH HRMS</p>
+     &middot; Generated: {{ d.generated|date:"F j, Y, g:i A" }} &middot; Source: {{ system.full }}</p>
 </div>
 
 <h2>1. Summary</h2>

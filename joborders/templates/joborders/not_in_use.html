@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Job Orders — BDH HRMS{% endblock %}
+{% block title %}Job Orders{% endblock %}
 {% block content %}
 <h1>Job Orders</h1>
 <div class="card">
-  <p><strong>Job Orders are not yet in use in the HRMS.</strong></p>
+  <p><strong>Job Orders are not yet in use in {{ system.short }}.</strong></p>
   <p>They start on {{ start|date:"F j, Y" }}. Until then, file job orders the current way (Form 01F47 on paper).</p>
 </div>
 {% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% if line %}Edit PM line{% else %}Add a PM line{% endif %} — BDH HRMS{% endblock %}
+{% block title %}{% if line %}Edit PM line{% else %}Add a PM line{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% url 'joborders:pm' %}">&larr; Preventive Maintenance Schedule</a></p>
 <h1>{% if line %}Edit PM line{% else %}Add a PM line{% endif %}</h1>

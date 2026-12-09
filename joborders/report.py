@@ -25,6 +25,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.pagebreak import Break
 
+from accounts import branding
 from printouts.sheet import FONT, FormBuilder, merge_set
 
 from . import access, clocks, pm
@@ -41,7 +42,7 @@ HEAD_FILL = PatternFill("solid", fgColor="DDDDDD")
 COLS = [24, 12, 12, 12, 12, 12, 10]  # A..G, A4 portrait
 NAVY = "173D72"
 NOTES = (
-    "Working day = Monday to Friday, minus the holidays on the HRMS Holidays list.",
+    "Working day = Monday to Friday, minus the holidays on the Holidays list.",
     "ARTA on time = the AO approved, returned or disapproved the job order within 3 working days of the office "
     "head's note. This is BDH's own service standard for internal job orders; this report does not certify "
     "compliance with any law.",
@@ -307,7 +308,7 @@ def report_sheet(d):
     for label, value in (("Reporting period:", f"{d['words']} (job orders filed in the period)"),
                          ("Scope:", d["scope_text"]),
                          ("Generated:", f"{d['generated']:%B %d, %Y, %I:%M %p}"),
-                         ("Source:", "BDH HRMS")):
+                         ("Source:", branding.full())):
         f.field(label, value)
     f.gap()
 
@@ -399,7 +400,7 @@ def report_sheet(d):
         merge_set(ws, f"{c1}{r + 4}:{c2}{r + 4}", "Signature over printed name, position, date", italic=True,
                   size=7, align="center")
     f.row = r + 6
-    f.note(f"BDH HRMS  |  Job Order Report, {d['title']}  |  printed {timezone.localtime():%b %d, %Y %I:%M %p}",
+    f.note(f"{branding.full()}  |  Job Order Report, {d['title']}  |  printed {timezone.localtime():%b %d, %Y %I:%M %p}",
            size=7)
     wb = f.finish()
     ws.page_setup.fitToHeight = 0
@@ -441,7 +442,7 @@ def data_sheet(wb, d):
 
 def filename(d):
     tag = {MONTH: f"{d['start']:%Y-%m}", QUARTER: f"{d['year']}-Q{d['n']}", YEAR: f"{d['year']}"}[d["kind"]]
-    return f"BDH-HRMS_Job_Order_Report_{tag}"
+    return f"{branding.file_prefix()}_Job_Order_Report_{tag}"
 
 
 def export(d, fmt):

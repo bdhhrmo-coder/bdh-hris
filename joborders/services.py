@@ -8,6 +8,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts import branding
 from notifications.services import notify
 
 from . import access, clocks
@@ -80,7 +81,7 @@ def _route_after_filing(job, user, action):
 def pilot_error(employee):
     sections = getattr(settings, "JOB_ORDER_PILOT_SECTIONS", [])
     if sections and not employee.sections.filter(name__in=sections).exists():
-        return "During the pilot only staff of the pilot offices file job orders in the HRMS."
+        return f"During the pilot only staff of the pilot offices file job orders in {branding.short()}."
     return ""
 
 

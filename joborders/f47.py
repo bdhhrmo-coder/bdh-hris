@@ -15,6 +15,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Pt, RGBColor
 
+from accounts import branding
 from leave.pdf_convert import docx_to_pdf
 from printouts.stamps import actor_name, actor_position
 
@@ -165,7 +166,7 @@ def _below(cell, value, limit):
 
     value = str(value or "")
     if len(value) > limit:
-        value = value[:limit].rstrip() + "... (full text in the HRMS)"
+        value = value[:limit].rstrip() + "... (full text in " + branding.short() + ")"
     lines = value.splitlines() or [""]
     start = 0 if not cell.paragraphs[0].text.strip() else 1  # a cell with its own label keeps line 1 for it
     target = next((p for p in cell.paragraphs[start:] if not p.text.strip()), None) or cell.add_paragraph()

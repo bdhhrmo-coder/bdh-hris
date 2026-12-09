@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui %}
-{% block title %}{% if job %}Correct {{ job.reference }}{% else %}New Job Order{% endif %} — BDH HRMS{% endblock %}
+{% block title %}{% if job %}Correct {{ job.reference }}{% else %}New Job Order{% endif %}{% endblock %}
 {% block content %}
 <p><a href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">&larr; {% if job %}{{ job.reference }}{% else %}My Job Orders{% endif %}</a></p>
 <h1>{% if job %}Correct and resubmit {{ job.reference }}{% else %}New Job Order{% endif %}</h1>

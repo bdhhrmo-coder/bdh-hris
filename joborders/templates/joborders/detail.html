@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% load ui badges %}
-{% block title %}{{ job.reference }} — BDH HRMS{% endblock %}
+{% block title %}{{ job.reference }}{% endblock %}
 {% block content %}
 {% if job.employee_id and job.employee.user_id == request.user.pk %}<p><a href="{% url 'joborders:mine' %}">&larr; My Job Orders</a></p>{% endif %}
 <div class="split-row spread">

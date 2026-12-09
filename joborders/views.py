@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts import branding
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
@@ -302,7 +303,7 @@ def print_f47(request, pk):
 
     from django.urls import reverse
 
-    return pdf_response(request, lambda: render_pdf(job), f"BDH-HRMS_01F47_{job.reference}.pdf",
+    return pdf_response(request, lambda: render_pdf(job), f"{branding.file_prefix()}_01F47_{job.reference}.pdf",
                         reverse("joborders:detail", args=[job.pk]))
 
 
