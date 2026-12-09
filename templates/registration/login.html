@@ -1,11 +1,13 @@
 {% load static %}<!doctype html>
 {% comment %}
-  Login page, v3 (rebrand-1, owner's Kaagapay sample, D1 = B, 2026-12-09): split 60:40. Left, the seal,
-  the hospital name and KAAGAPAY in gold over the aerial photo; right, the sign-in card. A standalone page:
-  it does NOT extend base.html or load app.css, so the light/dark setting never changes it. Display only -
-  the login itself is accounts.views.BDHLoginView / BDHAuthenticationForm, unchanged (Employee ID or
-  username). Every decoration is CSS or inline SVG, hidden from screen readers; nothing loads from the
-  internet. The "Formerly" line and the help line show only until SHOW_FORMER_NAME_UNTIL (D2).
+  Login page, v3 (rebrand-1; the owner's login prompt of 2026-12-09 is the one reference). Split 60:40:
+  left the hospital identity over the aerial photo, right the sign-in card; navy footer. Presentation
+  only: the form posts exactly as login v2 did (accounts.views.BDHLoginView / BDHAuthenticationForm,
+  Employee ID or username, CSRF, messages, Remember me, Forgot password note). A standalone page: it does
+  not extend base.html or load app.css, so the light/dark setting never changes it. Inter is stored
+  locally (static/fonts); icons come from the local Lucide sprite; decoration and motion are CSS and
+  inline SVG only, off when the computer asks for reduced motion. "Formerly BDH HRMS" shows only until
+  SHOW_FORMER_NAME_UNTIL.
 {% endcomment %}
 <html lang="en" data-theme="light">{# fixed: the login page never follows the light/dark setting #}
 <head>
@@ -14,8 +16,8 @@
   <title>{% if test_system %}[TEST] {% endif %}Sign in | {{ system.full }}</title>
   <link rel="icon" href="{% static 'images/favicon.ico' %}" sizes="any">
   <link rel="apple-touch-icon" href="{% static 'images/apple-touch-icon.png' %}">
-  <link rel="preload" href="{% static 'fonts/montserrat-latin.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="{% static 'fonts/montserrat-latin-800-italic.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/inter-latin-400-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'fonts/inter-latin-800-italic.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/login.css' %}">
   <style>.lp-brand { background-image: var(--lp-shade), url("{% static 'images/login-bg.jpg' %}"); }</style>
 </head>
@@ -25,25 +27,30 @@
 
   <main class="lp-split">
     {# Left, 60%: seal, hospital name, KAAGAPAY, descriptor, tagline, the aerial photo toned navy. Decoration is CSS or inline SVG. #}
-    <section class="lp-brand" aria-label="{{ system.full }}">
+    <section class="lp-brand{% if request.method == "GET" %} entrance{% endif %}" aria-label="{{ system.full }}">
       <svg class="lp-arc lp-arc-tl" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M0 200 C120 95 300 25 600 0 L0 0 Z" fill="#0f3f9e"/>
-        <path d="M0 150 C140 70 320 18 560 0 L600 0 C330 25 150 85 0 178 Z" fill="#e5b83f"/>
-        <path d="M0 192 C150 100 330 40 600 12" fill="none" stroke="#3f7cf0" stroke-width="5" stroke-opacity="0.8"/>
+        <path d="M0 200 C120 95 300 25 600 0 L0 0 Z" fill="#123F86"/>
+        <path d="M0 150 C140 70 320 18 560 0 L600 0 C330 25 150 85 0 178 Z" fill="#F4C542"/>
+        <path class="lp-shimmer" d="M0 164 C150 80 330 22 580 0" fill="none" stroke="#FFFFFF" stroke-width="6"/>
+        <path d="M0 192 C150 100 330 40 600 12" fill="none" stroke="#5B9FE8" stroke-width="5" stroke-opacity="0.8"/>
       </svg>
       <svg class="lp-arc lp-arc-br" viewBox="0 0 600 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M600 0 C470 110 280 175 0 200 L600 200 Z" fill="#0f3f9e" fill-opacity="0.85"/>
-        <path d="M600 30 C470 125 290 182 40 200 L120 200 C330 178 490 120 600 58 Z" fill="#e5b83f"/>
+        <path d="M600 0 C470 110 280 175 0 200 L600 200 Z" fill="#123F86" fill-opacity="0.9"/>
+        <path d="M600 30 C470 125 290 182 40 200 L120 200 C330 178 490 120 600 58 Z" fill="#F4C542"/>
+        <path class="lp-shimmer lp-shimmer-late" d="M600 44 C470 140 300 190 80 200" fill="none" stroke="#FFFFFF" stroke-width="6"/>
       </svg>
       <div class="lp-brand-inner">
         <div class="lp-hospital">
           <img class="lp-seal" src="{% static 'images/bdh-seal-384.png' %}" width="384" height="384" alt="Bataraza District Hospital seal">
           <span class="lp-rule" aria-hidden="true"></span>
-          <p class="lp-hospital-name">BATARAZA<br>DISTRICT<br>HOSPITAL</p>
+          <div class="lp-hospital-text">
+            <p class="lp-hospital-name">BATARAZA<br>DISTRICT<br>HOSPITAL</p>
+            <p class="lp-rop">Republic of the Philippines &bull; Province of Palawan</p>
+          </div>
         </div>
         <h1 class="lp-name">{{ system.short|upper }}</h1>
         <svg class="lp-swoosh" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path d="M0 60 C70 18 220 4 470 8 C250 14 110 30 22 60 Z" fill="#e5b83f"/>
+          <path d="M0 60 C70 18 220 4 470 8 C250 14 110 30 22 60 Z" fill="#F4C542"/>
         </svg>
         <p class="lp-descriptor">{{ system.descriptor }}</p>
         {% if system.former %}<p class="lp-former">{{ system.former }}</p>{% endif %}
@@ -54,10 +61,12 @@
     {# Right, 40%: the sign-in card. The form posts exactly as before (accounts.views.BDHLoginView). #}
     <section class="lp-side">
       <svg class="lp-side-curve" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#e5b83f" stroke-width="3" stroke-opacity="0.75"/>
-        <path d="M400 30 C290 60 170 115 95 185" fill="none" stroke="#d6e0f2" stroke-width="2"/>
-        <path d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#e5b83f" stroke-width="3" stroke-opacity="0.75"/>
-        <path d="M0 585 C150 560 300 500 400 405" fill="none" stroke="#d6e0f2" stroke-width="2"/>
+        <path d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#F4C542" stroke-width="3" stroke-opacity="0.7"/>
+        <path class="lp-shimmer" d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+        <path d="M400 30 C290 60 170 115 95 185" fill="none" stroke="#5B9FE8" stroke-width="2" stroke-opacity="0.35"/>
+        <path d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#F4C542" stroke-width="3" stroke-opacity="0.7"/>
+        <path class="lp-shimmer lp-shimmer-late" d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#FFFFFF" stroke-width="3"/>
+        <path d="M0 585 C150 560 300 500 400 405" fill="none" stroke="#5B9FE8" stroke-width="2" stroke-opacity="0.35"/>
       </svg>
       <div class="lp-card{% if request.method == "GET" %} entrance{% endif %}"
            x-data="{ showPassword: false, submitting: false, showForgot: false }"
@@ -66,8 +75,8 @@
 
         {% if messages or form.non_field_errors %}
         <div class="login-errors" aria-live="polite">
-          {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status">{{ message }}</p>{% endfor %}
-          {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert">{{ error }}</p>{% endfor %}
+          {% for message in messages %}<p class="login-msg login-msg-{{ message.tags|default:'info' }}" role="status"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#{% if message.tags == 'error' %}i-circle-alert{% else %}i-info{% endif %}"></use></svg><span>{{ message }}</span></p>{% endfor %}
+          {% for error in form.non_field_errors %}<p class="login-msg login-msg-error" role="alert"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#i-circle-alert"></use></svg><span>{{ error }}</span></p>{% endfor %}
         </div>
         {% endif %}
 
@@ -76,9 +85,9 @@
           <input type="hidden" name="next" value="{{ next }}">
 
           <div class="login-field">
-            <label for="id_username"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#i-user-round"></use></svg> Username</label>
+            <label for="id_username"><svg class="lp-ico" aria-hidden="true" focusable="false"><use href="#i-user-round"></use></svg> Employee ID / Username</label>
             <input type="text" name="username" id="id_username" class="login-input"
-                   placeholder="Enter your username" autocomplete="username" autocapitalize="none"
+                   placeholder="Enter your ID or username" autocomplete="username" autocapitalize="none"
                    spellcheck="false" autofocus required value="{{ form.username.value|default:'' }}">
           </div>
 
@@ -112,7 +121,8 @@
           </p>
 
           <button type="submit" class="login-submit" :disabled="submitting">
-            <svg class="lp-ico submit-icon" aria-hidden="true" focusable="false"><use href="#i-log-in"></use></svg>
+            <svg class="lp-ico submit-icon" x-show="!submitting" aria-hidden="true" focusable="false"><use href="#i-log-in"></use></svg>
+            <span class="lp-spinner" x-show="submitting" x-cloak aria-hidden="true"></span>
             <span x-show="!submitting">Sign In</span>
             <span x-show="submitting" x-cloak>Signing in&hellip;</span>
           </button>

@@ -32,8 +32,9 @@ class LoginPageTests(TestCase):
         self.assertIn("Formerly BDH HRMS", html)
         self.assertIn("Supporting Our People. Enabling Right Care.", html)  # owner decision 3A (v2)
         self.assertIn("<span>LOGIN</span>", html)
-        self.assertIn("Username</label>", html)
-        self.assertIn('placeholder="Enter your username"', html)
+        self.assertIn("Employee ID / Username</label>", html)  # owner 2026-12-09, 10:38 PM: label returned
+        self.assertIn('placeholder="Enter your ID or username"', html)
+        self.assertIn("Republic of the Philippines &bull; Province of Palawan", html)
         self.assertIn('placeholder="Enter your password"', html)
         self.assertIn("Remember me", html)
         self.assertIn("Forgot password?", html)
@@ -166,3 +167,45 @@ class LoginPageTests(TestCase):
             self.assertTrue((base / "static/css" / u).resolve().exists(), u)
         self.assertTrue((base / "static/fonts/Montserrat-OFL.txt").exists())
         self.assertNotIn("@import", css)
+
+
+class LoginV3Tests(TestCase):
+    """Login v3 (owner's login prompt, 2026-12-09): presentation only. Made-up account."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("demo_v3", password=PASSWORD)
+        Employee.objects.create(user=self.user, employee_id="DEMO-V3", surname="Demo", first_name="Three")
+
+    def test_correct_login_by_username_and_by_employee_id(self):
+        for name in ("demo_v3", "DEMO-V3"):
+            c = Client()
+            r = c.post(LOGIN, {"username": name, "password": PASSWORD})
+            self.assertRedirects(r, "/hris/home/", fetch_redirect_response=False)
+            self.assertTrue(c.session.get("_auth_user_id"))
+
+    def test_wrong_password_shows_the_error_with_an_icon(self):
+        html = self.client.post(LOGIN, {"username": "demo_v3", "password": "not-it"}).content.decode()
+        self.assertIn('class="login-msg login-msg-error" role="alert"', html)
+        self.assertIn('href="#i-circle-alert"', html)
+        self.assertIn("Invalid Employee ID / username or password.", html)
+
+    def test_help_link_goes_to_the_existing_help_page(self):
+        html = self.client.get(LOGIN).content.decode()
+        self.assertIn(f'<a href="{reverse("help_it_support")}">IT Support &amp; Privacy Notice</a>', html)
+        self.assertEqual(self.client.get(reverse("help_it_support")).status_code, 200)
+        self.assertNotIn("Need help?", html)
+
+    def test_inter_is_stored_locally_with_its_licence(self):
+        base = Path(settings.BASE_DIR) / "static" / "fonts"
+        for f in ("inter-latin-400-normal.woff2", "inter-latin-500-normal.woff2", "inter-latin-600-normal.woff2",
+                  "inter-latin-700-normal.woff2", "inter-latin-800-italic.woff2", "Inter-OFL.txt"):
+            self.assertTrue((base / f).exists(), f)
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "login.css").read_text()
+        self.assertIn("font-display: swap", css)
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)
+
+    def test_spinner_and_double_submit_guard(self):
+        html = self.client.get(LOGIN).content.decode()
+        self.assertIn('class="lp-spinner" x-show="submitting"', html)
+        self.assertIn(':disabled="submitting"', html)
+        self.assertIn("Signing in&hellip;", html)
