@@ -1,46 +1,107 @@
 {% extends "base.html" %}
-{% load badges %}
 {% block title %}Job Order Report — BDH HRMS{% endblock %}
 {% block content %}
+{# Same figures as the PDF and the Excel file (joborders/report.py build). No names of requesters or technicians. #}
 <h1>Job Order Report</h1>
-<form method="get" class="row-actions">
-  <label>Month <select name="month">{% for m in months %}<option value="{{ m }}"{% if m == month %} selected{% endif %}>{{ m|stringformat:"02d" }}</option>{% endfor %}</select></label>
+<form method="get" class="row-actions" x-data="{ kind: '{{ kind }}' }">
+  <label>Period
+    <select name="kind" x-model="kind">{% for k, lbl in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
+  <label x-show="kind === 'month'">Month
+    <select name="n" :disabled="kind !== 'month'"{% if kind != "month" %} disabled{% endif %}>{% for m, lbl in months %}<option value="{{ m }}"{% if kind == "month" and m == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
+  <label x-show="kind === 'quarter'"{% if kind != "quarter" %} style="display:none"{% endif %}>Quarter
+    <select name="n" :disabled="kind !== 'quarter'"{% if kind != "quarter" %} disabled{% endif %}>{% for q, lbl in quarters %}<option value="{{ q }}"{% if kind == "quarter" and q == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
   <label>Year <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
   <button type="submit">Show</button>
-  <a class="btn btn-secondary" href="?year={{ year }}&month={{ month }}&format=xlsx">Excel</a>
-  <a class="btn btn-secondary" href="?year={{ year }}&month={{ month }}&format=pdf" target="_blank">PDF</a>
+  <a class="btn btn-secondary" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=xlsx">Excel</a>
+  <a class="btn btn-secondary" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=pdf" target="_blank">PDF</a>
 </form>
-<p class="muted">{{ r.label }}. Job orders filed in the month (PM job orders by their scheduled date). Working days are Monday to Friday, minus holidays. Hold time is not counted. Technicians are not ranked.</p>
 
-<div class="kpi-grid">
-  <div class="kpi-tile"><div class="kpi-value">{{ r.count }}</div><div class="kpi-label">Filed</div></div>
-  <div class="kpi-tile"><div class="kpi-value">{{ r.arta }}</div><div class="kpi-label">ARTA on time (3 working days)</div></div>
-  <div class="kpi-tile"><div class="kpi-value">{{ r.response }}</div><div class="kpi-label">Response on time</div></div>
-  <div class="kpi-tile"><div class="kpi-value">{{ r.completion }}</div><div class="kpi-label">Completion on time</div></div>
-  <div class="kpi-tile"><div class="kpi-value">{% if r.pm.pct is not None %}{{ r.pm.pct }}%{% else %}-{% endif %}</div><div class="kpi-label">PM compliance ({{ r.pm.on_time }} of {{ r.pm.due }})</div></div>
+<div class="card">
+  <p class="mt-0"><strong>{{ d.title }}</strong></p>
+  <p class="muted mt-0">Reporting period: {{ d.words }} (job orders filed in the period) &middot; Scope: {{ d.scope_text }}
+     &middot; Generated: {{ d.generated|date:"F j, Y, g:i A" }} &middot; Source: BDH HRMS</p>
 </div>
+
+<h2>1. Summary</h2>
+{% if not d.total and not d.pm_jobs %}<p class="empty-note">No job orders in this period.</p>{% endif %}
+<div class="kpi-grid">
+  <div class="kpi-tile"><div class="kpi-value">{{ d.total }}</div><div class="kpi-label">Filed</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.status.closed|default:0 }}</div><div class="kpi-label">Closed</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.status.done|default:0 }}</div><div class="kpi-label">Done, not confirmed</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.status.open|default:0 }}</div><div class="kpi-label">Still open</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.status.stopped|default:0 }}</div><div class="kpi-label">Disapproved or cancelled</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.overdue|length }}</div><div class="kpi-label">Overdue now*</div></div>
+</div>
+<div class="card"><div class="table-scroll"><table>
+  <tr>{% for lbl, r in d.rates %}<th>{{ lbl }}</th>{% endfor %}</tr>
+  <tr>{% for lbl, r in d.rates %}<td>{{ r.text }}</td>{% endfor %}</tr>
+</table></div></div>
+<p class="muted">Office head's time to note a job order (average of {{ d.endorse_n }}): {{ d.endorse_avg }}. Shown apart from the ARTA clock, which starts at the office head's note.<br>
+* Overdue now: open job orders of any period that are past their target today.</p>
+
+<h2>2. Are we meeting the time targets?</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Time target</th><th>On time</th><th>Of</th><th>% on time</th></tr>
+  {% for lbl, r in d.rates %}<tr><td>{{ lbl }}</td><td>{{ r.met }}</td><td>{{ r.n }}</td><td>{% if r.pct is not None %}{{ r.pct }}%{% else %}-{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+<div class="svg-chart-wrap">{{ charts.0 }}</div>
+
+<h2>3. Where does the work come from?</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Requesting office</th><th>Job orders</th><th>Share</th></tr>
+  {% for o, c, share in d.by_office %}<tr><td>{{ o }}</td><td>{{ c }}</td><td>{{ share }}</td></tr>{% endfor %}
+  <tr><th>Total</th><th>{{ d.total }}</th><th>{% if d.total %}100%{% else %}-{% endif %}</th></tr>
+</table></div></div>
+<div class="svg-chart-wrap">{{ charts.1 }}</div>
+
+<h2>4. What kind of work is it?</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Type of service</th><th>Job orders</th></tr>
+  {% for t, c in d.by_type %}<tr><td>{{ t }}</td><td>{{ c }}</td></tr>{% endfor %}
+  <tr><th>Total</th><th>{{ d.total }}</th></tr>
+</table></div></div>
+<div class="svg-chart-wrap">{{ charts.2 }}</div>
 
 <div class="split-row" style="align-items:flex-start">
-  <div style="flex:1;min-width:260px"><h2>By requesting office</h2><div class="card"><div class="table-scroll"><table>
-    <tr><th>Office</th><th>Job orders</th></tr>{% for o, n in r.by_office %}<tr><td>{{ o }}</td><td>{{ n }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+  <div style="flex:1;min-width:280px"><h2>5. By service</h2><div class="card"><div class="table-scroll"><table>
+    <tr><th>Service</th><th>Job orders</th></tr>
+    {% for s, c in d.by_service %}<tr><td>{{ s }}</td><td>{{ c }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+    <tr><th>Total</th><th>{{ d.total }}</th></tr>
   </table></div></div></div>
-  <div style="flex:1;min-width:260px"><h2>By service</h2><div class="card"><div class="table-scroll"><table>
-    <tr><th>Service</th><th>Job orders</th></tr>{% for o, n in r.by_service %}<tr><td>{{ o }}</td><td>{{ n }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
-  </table></div></div></div>
-  <div style="flex:1;min-width:220px"><h2>By priority</h2><div class="card"><div class="table-scroll"><table>
-    <tr><th>Priority</th><th>Job orders</th></tr>{% for o, n in r.by_priority %}<tr><td>{{ o }}</td><td>{{ n }}</td></tr>{% endfor %}
-    <tr><td>Emergency, reclassified</td><td>{{ r.reclassified }}</td></tr>
-  </table></div></div></div>
+  <div style="flex:1;min-width:240px"><h2>6. By priority</h2><div class="card"><div class="table-scroll"><table>
+    <tr><th>Priority</th><th>Job orders</th></tr>
+    {% for p, c in d.by_priority %}<tr><td>{{ p }}</td><td>{{ c }}</td></tr>{% endfor %}
+    <tr><th>Total</th><th>{{ d.total }}</th></tr>
+  </table></div></div>
+  <p class="muted">"Emergency, reclassified": filed as Emergency, then lowered by the AO; counted on that line only.</p></div>
 </div>
-<p class="muted">Office head time to note (average): {{ r.endorse_avg }}.</p>
 
-<h2>Open and overdue (now)</h2>
-{% include "joborders/_rows.html" with rows=r.overdue empty="None." %}
-<h2>On hold (now)</h2>
-{% include "joborders/_rows.html" with rows=r.on_hold empty="None." %}
-<h2>Done, not yet confirmed</h2>
-{% include "joborders/_rows.html" with rows=r.not_confirmed empty="None." %}
-<h2>Preventive maintenance this month</h2>
-<p class="muted">Due {{ r.pm.due }} · on time {{ r.pm.on_time }} · late {{ r.pm.late }} · not done {{ r.pm.not_done }}</p>
-{% include "joborders/_rows.html" with rows=r.pm_jobs empty="None." %}
+<h2>7. Open work today (all periods)</h2>
+<h3>Open and overdue</h3>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Office</th><th>Service</th><th>Status</th><th>Days open</th></tr>
+  {% for ref, o, s, st, days in d.overdue %}<tr><td>{{ ref }}</td><td>{{ o }}</td><td>{{ s }}</td><td>{{ st }}</td><td>{{ days }}</td></tr>{% empty %}<tr><td colspan="5" class="empty-note">None.</td></tr>{% endfor %}
+</table></div></div>
+<h3>On hold, with reasons</h3>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Office</th><th>Reason</th><th>Requisition no.</th><th>Days held</th></tr>
+  {% for ref, o, reason, req, days in d.on_hold %}<tr><td>{{ ref }}</td><td>{{ o }}</td><td>{{ reason }}</td><td>{{ req }}</td><td>{{ days }}</td></tr>{% empty %}<tr><td colspan="5" class="empty-note">None.</td></tr>{% endfor %}
+</table></div></div>
+<h3>Done, not yet confirmed by the office</h3>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Office</th><th>Service</th><th>Done on</th><th>Days waiting</th></tr>
+  {% for ref, o, s, done, days in d.not_confirmed %}<tr><td>{{ ref }}</td><td>{{ o }}</td><td>{{ s }}</td><td>{{ done }}</td><td>{{ days }}</td></tr>{% empty %}<tr><td colspan="5" class="empty-note">None.</td></tr>{% endfor %}
+</table></div></div>
+<p class="muted">Days are calendar days up to today.</p>
+
+<h2>8. Preventive maintenance</h2>
+{% if d.pm.due %}
+<p>Due by today {{ d.pm.due }} &middot; done on time {{ d.pm.on_time }} &middot; done late {{ d.pm.late }} &middot; not done {{ d.pm.not_done }}. Compliance: {{ d.pm.text }}.</p>
+{% else %}<p class="empty-note">No preventive maintenance scheduled in this period.</p>{% endif %}
+
+<h2>Notes</h2>
+<ul class="muted">{% for t in notes %}<li>{{ t }}</li>{% endfor %}</ul>
 {% endblock %}

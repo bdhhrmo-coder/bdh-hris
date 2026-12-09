@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -428,22 +430,38 @@ def settings_page(request):
 
 @login_required
 def report(request):
-    from .report import build, export
+    """Job Order report (plan section 10; owner decisions 2026-12-09): a month, a quarter or a year; the
+    same figures on screen, in the PDF and in Excel (report.build)."""
+    from . import report as rep
 
     acting = _acting(request)
     scope = access.report_scope(acting)
     if scope is None:
         raise PermissionDenied
     today = timezone.localdate()
+    kind = request.GET.get("kind") if request.GET.get("kind") in dict(rep.KINDS) else rep.MONTH
+    default_n = {rep.MONTH: today.month, rep.QUARTER: (today.month - 1) // 3 + 1, rep.YEAR: 1}[kind]
+    top = {rep.MONTH: 12, rep.QUARTER: 4, rep.YEAR: 1}[kind]
     try:
         year = int(request.GET.get("year") or today.year)
-        month = int(request.GET.get("month") or today.month)
-        assert 1 <= month <= 12 and 2026 <= year <= 2100
+        n = int(request.GET.get("n") or request.GET.get("month") or default_n)
+        assert 1 <= n <= top and 2026 <= year <= 2100
     except (ValueError, AssertionError):
-        year, month = today.year, today.month
-    r = build(year, month, scope)
+        year, n = today.year, default_n
+    d = rep.build(kind, year, n, scope, viewer=acting)
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
-        return export(r, fmt)
-    return render(request, "joborders/report.html", {"r": r, "year": year, "month": month,
-                                                     "months": range(1, 13), "years": range(2027, today.year + 2)})
+        try:
+            return rep.export(d, fmt)
+        except RuntimeError as exc:
+            import logging
+
+            logging.getLogger(__name__).error("Job Order report PDF failed: %s", exc)
+            messages.error(request, "The PDF could not be made right now. Please contact your System "
+                                    "Administrator (the server's PDF converter may not be working). "
+                                    "The Excel file still works.")
+            return redirect(f"{request.path}?kind={kind}&year={year}&n={n}")
+    return render(request, "joborders/report.html", {
+        "d": d, "kind": kind, "kinds": rep.KINDS, "year": year, "n": n, "charts": rep.screen_charts(d),
+        "notes": rep.NOTES, "months": [(m, date(2000, m, 1).strftime("%B")) for m in range(1, 13)],
+        "quarters": [(q, f"Q{q}") for q in range(1, 5)], "years": range(2026, today.year + 2)})
