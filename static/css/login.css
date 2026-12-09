@@ -402,24 +402,29 @@ body.lp-page {
 .lp-brand-inner { position: relative; z-index: 1; width: min(100%, 900px); display: flex; flex-direction: column; align-items: center; text-align: center; }
 .lp-hospital { display: flex; align-items: center; gap: clamp(12px, 2.6vh, 28px); }
 .lp-seal { width: clamp(88px, 23vh, 220px); height: auto; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.35)); }
-.lp-rule { width: 3px; align-self: stretch; margin: 6% 0; background: var(--lp-gold); border-radius: 2px; }
+.lp-rule { width: 3px; align-self: stretch; margin: 6% 0; background: #F4C542; opacity: 1; border-radius: 2px; }
 .lp-hospital-text { text-align: left; }
 .lp-hospital-name { margin: 0; font-weight: 800; letter-spacing: 0.01em; line-height: 1.04; font-size: clamp(22px, 5.4vh, 48px); }
 .lp-rop { margin: 0.6em 0 0; font-weight: 500; font-size: clamp(11px, 1.75vh, 16px); letter-spacing: 0.01em; }
+/* KAAGAPAY and its swoosh share one box sized in em, so the swoosh scales and stays in place with the word. */
+.lp-name-wrap { position: relative; display: inline-block; margin-top: clamp(4px, 1.2vh, 14px); padding-bottom: 0.36em; font-size: clamp(50px, 13vh, 124px); line-height: 1; }
 h1.lp-name {
-  margin: clamp(4px, 1.2vh, 14px) 0 0; font-weight: 800; font-style: italic; color: #FFFFFF;
-  font-size: clamp(50px, 13vh, 124px); line-height: 1; letter-spacing: -0.015em;
+  margin: 0; font-weight: 800; font-style: italic; color: #FFFFFF;
+  font-size: 1em; line-height: 1; letter-spacing: -0.015em;
   text-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
-.lp-swoosh { width: min(80%, 520px); height: clamp(12px, 3.2vh, 30px); margin: -0.4vh 0 0 -12%; }
+.lp-swoosh { position: absolute; left: -0.16em; top: 1.03em; width: 2.95em; height: 0.31em; }
 .lp-descriptor { margin: 0.2vh 0 0; font-weight: 700; font-size: clamp(16px, 3.9vh, 36px); line-height: 1.2; }
 .lp-former { margin: 0.3vh 0 0; font-size: clamp(12px, 1.85vh, 16px); font-weight: 400; color: #FFFFFF; }
 .lp-tagline { display: flex; align-items: center; gap: 16px; margin: clamp(6px, 1.4vh, 16px) 0 0; font-style: italic; font-weight: 500; font-size: clamp(13px, 2.8vh, 26px); }
-.lp-tag-line { width: clamp(28px, 7.5vh, 70px); height: 2px; background: var(--lp-gold); border-radius: 2px; flex: none; }
+.lp-tag-line { width: clamp(28px, 8.6vh, 76px); height: 3px; background: #F4C542; opacity: 1; border-radius: 2px; flex: none; }
 
 /* Right panel: compact card */
 .lp-side { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 3vh 0; background: linear-gradient(160deg, #FFFFFF, #F3F7FD); }
-.lp-side-curve { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Corner curves of the right panel: about 42% of its width and 28% of its height, behind the card (z-index 0). */
+.lp-corner { position: absolute; z-index: 0; right: 0; width: 42%; height: 28%; pointer-events: none; overflow: visible; }
+.lp-corner-tr { top: 0; }
+.lp-corner-br { bottom: 6px; transform: scaleY(-1); }   /* mirror: rises from just above the footer, off the right edge */
 .lp-card {
   position: relative; z-index: 1; width: min(80%, 420px); font-size: clamp(12px, 1.95vh, 15.5px);
   padding: clamp(18px, 3.6vh, 34px) clamp(18px, 2.2vw, 32px) clamp(14px, 2.6vh, 24px);
@@ -476,7 +481,7 @@ h1.lp-name {
 .lp-shimmer-late { animation-delay: -6s; }
 @keyframes lp-shimmer { to { stroke-dashoffset: 0; } }
 .lp-brand.entrance { animation: lp-fade 0.4s ease-out both; }
-.lp-brand.entrance .lp-name { animation: lp-rise 0.4s ease-out 0.15s both; }
+.lp-brand.entrance .lp-name-wrap { animation: lp-rise 0.4s ease-out 0.15s both; }
 .lp-brand.entrance .lp-descriptor { animation: lp-rise 0.4s ease-out 0.25s both; }
 .lp-brand.entrance .lp-tagline { animation: lp-rise 0.4s ease-out 0.35s both; }
 .lp-card.entrance { animation: lp-slide 0.45s ease-out 0.1s both; }
@@ -484,7 +489,7 @@ h1.lp-name {
 @keyframes lp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @keyframes lp-slide { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .lp-brand.entrance, .lp-brand.entrance .lp-name, .lp-brand.entrance .lp-descriptor,
+  .lp-brand.entrance, .lp-brand.entrance .lp-name-wrap, .lp-brand.entrance .lp-descriptor,
   .lp-brand.entrance .lp-tagline, .lp-card.entrance { animation: none; }
   .lp-shimmer { display: none; }
   .lp-spinner { animation-duration: 2s; }
@@ -493,7 +498,7 @@ h1.lp-name {
 /* 900-1100 px: same split, slightly smaller identity text. */
 @media (max-width: 1100px) and (min-width: 900px) {
   .lp-hospital-name { font-size: clamp(20px, 4.4vh, 34px); }
-  h1.lp-name { font-size: clamp(46px, 10.5vh, 92px); }
+  .lp-name-wrap { font-size: clamp(46px, 10.5vh, 92px); }
   .lp-descriptor { font-size: clamp(15px, 3.1vh, 26px); }
   .lp-tagline { font-size: clamp(12px, 2.2vh, 18px); }
   .lp-card { width: min(88%, 420px); }
@@ -508,11 +513,11 @@ h1.lp-name {
   .lp-brand { padding: 16px 16px 18px; background-size: cover, cover, cover; background-position: center, center, center 70%; }
   .lp-arc-tl { height: 44px; } .lp-arc-br { height: 36px; }
   .lp-hospital-text, .lp-rule, .lp-tagline { display: none; }
-  .lp-brand-inner { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "seal name" "seal swoosh" "seal desc" "seal former"; align-items: center; column-gap: 12px; text-align: left; width: auto; }
+  .lp-brand-inner { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "seal name" "seal desc" "seal former"; align-items: center; column-gap: 12px; text-align: left; width: auto; }
   .lp-hospital { grid-area: seal; }
   .lp-seal { width: 64px; }
-  h1.lp-name { grid-area: name; margin: 0; font-size: clamp(34px, 10vw, 54px); }
-  .lp-swoosh { grid-area: swoosh; width: 120px; height: 8px; margin: 2px 0 0; }
+  .lp-name-wrap { grid-area: name; margin: 0; font-size: clamp(34px, 10vw, 54px); justify-self: start; }
+  .lp-corner { display: none; }   /* phones: the card fills the width, so the corner curves are left out */
   .lp-descriptor { grid-area: desc; margin: 2px 0 0; font-size: clamp(12.5px, 3.6vw, 17px); }
   .lp-former { grid-area: former; font-size: 12px; }
   .lp-side { padding: 18px 14px 26px; }
