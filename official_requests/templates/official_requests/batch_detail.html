@@ -29,7 +29,7 @@
   {% if batch.request_type == "OFFICIAL_BUSINESS" %}
   <p><strong>Expenses authorized:</strong> {{ batch.get_expenses_authorized_display|default:"—" }} &middot;
      <strong>Transportation allowed:</strong> {{ batch.transportation_allowed|default:"—" }}</p>
-  {% if full_view and batch.status == "FORWARDED_TO_CAPITOL" or full_view and batch.status == "APPROVED" %}
+  {% if prints_to and full_view and batch.status == "FORWARDED_TO_CAPITOL" or prints_to and full_view and batch.status == "APPROVED" %}
   <p><a class="btn" href="{% url 'official_requests:print_batch_travel_order' batch.pk %}" target="_blank">Print Travel Order</a></p>
   {% endif %}
   {% endif %}

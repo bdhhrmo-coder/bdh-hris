@@ -43,7 +43,7 @@
     <td>{% filed r short=1 %}</td>
     <td>{{ r.get_request_type_display }}</td>
     <td>{{ r.start_date }} to {{ r.end_date }}</td>
-    <td><span class="reason-cell">{{ r.purpose|linebreaksbr }}</span>{% if r.at_capitol %}<br><a href="{% url 'official_requests:print_travel_order' r.pk %}" target="_blank">Print Travel Order</a>{% endif %}</td>
+    <td><span class="reason-cell">{{ r.purpose|linebreaksbr }}</span>{% if r.at_capitol and hr_prints_to and not r.batch_id %}<br><a href="{% url 'official_requests:print_travel_order' r.pk %}" target="_blank">Print Travel Order</a>{% endif %}</td>
     <td>{% stage_badge r %}</td>
     <td class="row-actions">
       <form method="post" action="{% url 'official_requests:request_action' r.pk %}" x-data="{ remark: '' }">

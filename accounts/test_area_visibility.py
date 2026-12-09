@@ -172,8 +172,8 @@ class AreaVisibilityTests(TestCase):
                                      "Puerto Princesa", entries, expenses="PER_DIEM")
         url = reverse("official_requests:print_batch_travel_order", args=[b.pk])
         self.assertEqual(self.page("c_uh_er", url).status_code, 403)
-        # the Chief Nurse covers every line: not refused, only told it isn't printable yet
-        self.assertEqual(self.page("c_chiefnurse", url).status_code, 302)
+        # since 2026-12-09 (owner, fix-r4 item 3) only HR prints a group Travel Order
+        self.assertEqual(self.page("c_chiefnurse", url).status_code, 403)
         detail = self.page("c_chiefnurse", reverse("official_requests:batch_detail", args=[b.pk]))
         self.assertEqual(detail.status_code, 200)
 
