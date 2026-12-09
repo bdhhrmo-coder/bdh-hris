@@ -48,10 +48,18 @@
             <p class="lp-rop">Republic of the Philippines &bull; Province of Palawan</p>
           </div>
         </div>
-        <h1 class="lp-name">{{ system.short|upper }}</h1>
-        <svg class="lp-swoosh" viewBox="0 0 600 60" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path d="M0 60 C70 18 220 4 470 8 C250 14 110 30 22 60 Z" fill="#F4C542"/>
-        </svg>
+        <div class="lp-name-wrap">
+          <h1 class="lp-name">{{ system.short|upper }}</h1>
+          {# Gold brush-stroke swoosh: starts left of the K, thickest in its left third, tapers to points, ends near the middle of the word. Sized in em of KAAGAPAY, so it scales with the word. #}
+          <svg class="lp-swoosh" viewBox="0 0 600 80" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <defs>
+              <linearGradient id="lpSwooshGold" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#FCE49A"/><stop offset="0.35" stop-color="#F4C542"/><stop offset="1" stop-color="#F4C542"/>
+              </linearGradient>
+            </defs>
+            <path d="M0 70 C90 22 300 4 600 2 C380 14 200 62 70 80 C40 80 15 76 0 70 Z" fill="url(#lpSwooshGold)"/>
+          </svg>
+        </div>
         <p class="lp-descriptor">{{ system.descriptor }}</p>
         {% if system.former %}<p class="lp-former">{{ system.former }}</p>{% endif %}
         <p class="lp-tagline"><span class="lp-tag-line" aria-hidden="true"></span><span>&ldquo;Supporting Our People. Enabling Right Care.&rdquo;</span><span class="lp-tag-line" aria-hidden="true"></span></p>
@@ -60,13 +68,26 @@
 
     {# Right, 40%: the sign-in card. The form posts exactly as before (accounts.views.BDHLoginView). #}
     <section class="lp-side">
-      <svg class="lp-side-curve" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#F4C542" stroke-width="3" stroke-opacity="0.7"/>
-        <path class="lp-shimmer" d="M400 8 C280 40 150 100 70 170" fill="none" stroke="#FFFFFF" stroke-width="3"/>
-        <path d="M400 30 C290 60 170 115 95 185" fill="none" stroke="#5B9FE8" stroke-width="2" stroke-opacity="0.35"/>
-        <path d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#F4C542" stroke-width="3" stroke-opacity="0.7"/>
-        <path class="lp-shimmer lp-shimmer-late" d="M30 600 C170 575 310 515 400 430" fill="none" stroke="#FFFFFF" stroke-width="3"/>
-        <path d="M0 585 C150 560 300 500 400 405" fill="none" stroke="#5B9FE8" stroke-width="2" stroke-opacity="0.35"/>
+      {# Shiny gold curve with light-blue companions in the top-right and bottom-right corners; behind the card. #}
+      <svg class="lp-corner lp-corner-tr" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="lpCurveGold" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FCE49A"/><stop offset="0.5" stop-color="#F4C542"/><stop offset="1" stop-color="#F4C542"/>
+          </linearGradient>
+          <filter id="lpGoldGlow" x="-10%" y="-30%" width="120%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>
+        </defs>
+        <path d="M60 0 C165 72 285 116 400 134" fill="none" stroke="#5B9FE8" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-opacity="0.75"/>
+        <path d="M0 18 C110 110 255 160 400 186" fill="none" stroke="#5B9FE8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-opacity="0.6"/>
+        <path d="M22 0 C130 84 270 132 400 156 C268 146 126 95 10 0 Z" fill="#F4C542" opacity="0.45" filter="url(#lpGoldGlow)"/>
+        <path d="M22 0 C130 84 270 132 400 156 C268 146 126 95 10 0 Z" fill="url(#lpCurveGold)"/>
+        <path class="lp-shimmer" d="M14 0 C125 88 265 138 400 154" fill="none" stroke="#FFFFFF" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <svg class="lp-corner lp-corner-br" viewBox="0 0 400 200" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d="M60 0 C165 72 285 116 400 134" fill="none" stroke="#5B9FE8" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-opacity="0.75"/>
+        <path d="M0 18 C110 110 255 160 400 186" fill="none" stroke="#5B9FE8" stroke-width="2" vector-effect="non-scaling-stroke" stroke-opacity="0.6"/>
+        <path d="M22 0 C130 84 270 132 400 156 C268 146 126 95 10 0 Z" fill="#F4C542" opacity="0.45" filter="url(#lpGoldGlow)"/>
+        <path d="M22 0 C130 84 270 132 400 156 C268 146 126 95 10 0 Z" fill="url(#lpCurveGold)"/>
+        <path class="lp-shimmer lp-shimmer-late" d="M14 0 C125 88 265 138 400 154" fill="none" stroke="#FFFFFF" stroke-width="2" vector-effect="non-scaling-stroke"/>
       </svg>
       <div class="lp-card{% if request.method == "GET" %} entrance{% endif %}"
            x-data="{ showPassword: false, submitting: false, showForgot: false }"
