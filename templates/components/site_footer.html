@@ -1,5 +1,5 @@
 {# Page footer (owner 2026-12-09): left copyright; right version and developer. Hidden in print. #}
 <footer class="site-footer{% if footer_class %} {{ footer_class }}{% endif %}" role="contentinfo">
-  <span class="sf-left">{{ site_footer.copyright }}</span>
+  <span class="sf-left">{{ site_footer.before }} <strong class="sf-org">{{ site_footer.organization }}</strong>{{ site_footer.after }}</span>
   <span class="sf-right">{% if site_footer.version %}<span class="sf-version">HRMS v{{ site_footer.version }}</span>{% endif %}{% if site_footer.version and site_footer.developer %}<span class="sf-dot" aria-hidden="true"> &bull; </span>{% endif %}{% if site_footer.developer %}<span class="sf-dev-label">Developed by</span> <span class="sf-dev">{{ site_footer.developer }}</span>{% endif %}</span>
 </footer>

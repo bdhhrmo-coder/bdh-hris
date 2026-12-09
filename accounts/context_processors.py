@@ -59,5 +59,8 @@ def site_footer(request):
     from django.conf import settings
 
     footer = getattr(settings, "HRMS_FOOTER", {})
-    return {"site_footer": {"copyright": footer.get("copyright", ""), "developer": footer.get("developer", ""),
+    return {"site_footer": {"before": footer.get("copyright_before", ""),
+                            "organization": footer.get("organization", ""),
+                            "after": footer.get("copyright_after", ""),
+                            "developer": footer.get("developer", ""),
                             "version": getattr(settings, "HRIS_VERSION", "")}}

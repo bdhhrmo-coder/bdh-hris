@@ -357,6 +357,32 @@ during an actual incident):
 psql -h localhost -U bdh_hris -d bdh_hris -f "D:\BDH-HRIS-Backups\hris_backup_2026-09-26_020000.sql"
 ```
 
+## 9a. Version number (fixed rule, owner decision 2026-12-09)
+
+Every page shows the version in its footer ("HRMS v2.4.1"). The number is
+**MAJOR.MINOR.PATCH** and follows one rule:
+
+| Part | Changes when | Example |
+|---|---|---|
+| MAJOR | Only when the owner decides (a new generation of the system) | 2.x.x -> 3.0.0 |
+| MINOR | Every **planned deploy** (Deploy 2, Deploy 3, ...); PATCH goes back to 0 | 2.4.1 -> 2.5.0 |
+| PATCH | Every **fix released between planned deploys** (a hotfix) | 2.5.0 -> 2.5.1 |
+
+- A number is used **once**. Never reuse or go back to an older number.
+- The number is written in the code of each release (`HRIS_VERSION` in
+  `bdh_hris/settings.py`) by the developer, in the same commit that prepares
+  the release. ICTU does not type it. Leave `BDH_HRIS_VERSION` out of the
+  server's `.env` (it exists only for an emergency override).
+- After each update and service restart, ICTU checks that the footer shows the
+  new number. If it still shows the old one, the update did not take.
+- Record each release below.
+
+| Version | Release | Date | What it holds |
+|---|---|---|---|
+| 2.4.1 | Deploy 2 | Dec 19-21, 2026 (planned) | Starting number chosen by the owner. The fix-r3 line, 2A stage wording and month browsing, and fix-r4 (document Back buttons, Travel Order printing rules and spacing, page footer) |
+| 2.5.0 | Deploy 3 | Jan 8-10, 2027 (planned) | Job Order (jo-1, jo-2) and the go-live build |
+| 2.5.1 and up | Fixes after Deploy 3 | as needed | One PATCH per fix release |
+
 ---
 
 ## 10. Still outstanding (not blocked on deployment, but not done either)
