@@ -389,8 +389,10 @@ The system shows as **Kaagapay: BDH Integrated Administrative System** (short
 name **Kaagapay**). Nothing else changes for ICTU: same service, database,
 folders, URLs and `.env` keys; same usernames and passwords.
 
-- The login page shows "Formerly BDH HRMS" under the name. To hide it, add
-  `BDH_HRIS_SHOW_FORMER_NAME=0` to the server's `.env` and restart the service.
+- The login page shows "Formerly BDH HRMS" under the name **until Dec 31, 2026**;
+  from Jan 1, 2027 it disappears by itself (no action needed). To hide it earlier,
+  add `BDH_HRIS_SHOW_FORMER_NAME=0` to the server's `.env`; to move the last day,
+  `BDH_HRIS_FORMER_NAME_UNTIL=YYYY-MM-DD`. Restart the service after a change.
 - After the update, check: the login page says Kaagapay, the browser tab reads
   "Sign in | Kaagapay: BDH Integrated Administrative System", and the footer
   reads "Kaagapay v<version>".
