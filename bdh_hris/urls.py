@@ -22,7 +22,7 @@ from django.urls import include, path
 from django.views.generic import RedirectView
 
 from accounts import oic, oic_hr
-from accounts.views import (BDHLoginView, BDHPasswordChangeView, help_page, help_privacy_pms, help_support, home,
+from accounts.views import (BDHLoginView, BDHLogoutView, BDHPasswordChangeView, help_page, help_privacy_pms, help_support, home,
                             settings_page)
 from employees.menu_views import menu_group
 from accounts.theme import set_theme
@@ -74,7 +74,7 @@ urlpatterns = [
     path("notifications/", include("notifications.urls")),
     path("dashboard/", include("dashboard.urls")),
     path("audit-log/", include("auditlog.urls")),
-    path("logout/", auth_views.LogoutView.as_view(), name="logout"),
+    path("logout/", BDHLogoutView.as_view(), name="logout"),
     path("password/change/", login_required(BDHPasswordChangeView.as_view()), name="password_change"),
     path("data-import/", include("dataimport.urls")),
     path("announcements/", include("announcements.urls")),

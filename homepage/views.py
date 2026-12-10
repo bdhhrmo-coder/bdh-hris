@@ -79,6 +79,11 @@ def home(request):
     ctx["announcements"] = _latest_announcements(acting)
     if scope == "self":
         ctx["my_upcoming"] = kpis.my_upcoming_leave_cto(acting)  # decision H6
+    # Welcome overlay (owner 2026-12-10): set at the first login of the day, shown once, first name only.
+    if request.session.pop("kg_welcome", False):
+        ctx["show_welcome"] = True
+        employee = getattr(request.user, "employee", None)
+        ctx["first_name"] = (employee.first_name if employee else request.user.first_name) or ""
     return render(request, "homepage/home.html", ctx)
 
 

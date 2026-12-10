@@ -1,0 +1,41 @@
+/* Welcome / thank-you message over the page (owner 2026-12-10; presentation only; templates/components/kg_overlay.html).
+   Shown about 1.5 s, then it fades out in 0.3 s. It hides itself by CSS alone, so with scripts off (or on a slow
+   PC) it still goes away and never blocks the page. Reduced motion: no movement, no fade, same 1.5 s. */
+.kg-overlay {
+  position: fixed; inset: 0; z-index: 9999;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 24px; text-align: center; color: #fff; cursor: pointer;
+  font-family: "Montserrat", "Segoe UI", system-ui, sans-serif;
+  animation: kg-ov-out 0.3s ease-in 1.5s forwards;
+}
+.kg-overlay-welcome {
+  background: radial-gradient(ellipse 70% 55% at 50% 40%, #123f86 0%, #0a2259 55%, #061637 100%);
+}
+.kg-overlay-goodbye { background: rgba(6, 22, 55, 0.9); }   /* the photo shows faintly through */
+.kg-ov-inner { max-width: 40rem; animation: kg-ov-in 0.35s ease-out both; }
+.kg-ov-seal {
+  display: block; width: 120px; height: 120px; margin: 0 auto 18px; border-radius: 50%;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.8)) drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+.kg-ov-title { margin: 0 0 10px; font-size: clamp(1.5rem, 4.2vw, 2.4rem); font-weight: 800; line-height: 1.2; color: #f2c94c; }
+.kg-ov-line { margin: 0 0 14px; font-size: clamp(1.05rem, 2.6vw, 1.35rem); font-weight: 600; color: #fff; }
+.kg-ov-small { margin: 0; font-size: 0.95rem; color: #dbe3f0; }
+.kg-ov-skip {
+  position: absolute; right: 20px; bottom: 20px;
+  padding: 8px 18px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 0.95rem; font-weight: 600; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.6);
+}
+.kg-ov-skip:hover { background: rgba(255, 255, 255, 0.18); }
+.kg-ov-skip:focus-visible { outline: 3px solid #f2c94c; outline-offset: 2px; }
+.kg-ov-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+.kg-overlay.is-closing { animation: kg-ov-out 0.25s ease-in forwards; }
+@keyframes kg-ov-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes kg-ov-out { to { opacity: 0; visibility: hidden; pointer-events: none; } }
+@keyframes kg-ov-hide { to { visibility: hidden; pointer-events: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .kg-overlay { animation: kg-ov-hide 0s linear 1.5s forwards; }
+  .kg-ov-inner { animation: none; }
+  .kg-overlay.is-closing { animation: kg-ov-hide 0s forwards; }
+}
+@media print { .kg-overlay { display: none; } }

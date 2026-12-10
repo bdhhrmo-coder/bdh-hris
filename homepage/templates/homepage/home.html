@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block title %}Home{% endblock %}
+{% block extra_head %}{% if show_welcome %}{% load static %}<link rel="stylesheet" href="{% static 'css/kg-overlay.css' %}">{% endif %}{% endblock %}
 {% block page_background %}
 {# The faded hospital-seal background stays (owner decision Nov 30); cards sit on top of it. #}
 {% if watermark_url %}<div class="home-background" aria-hidden="true" style="--home-photo: url('{{ watermark_url }}')"></div>{% endif %}
@@ -207,4 +208,6 @@
   </section>
 </aside>
 </div>
+{% if show_welcome %}{% include "components/kg_overlay.html" with kind="welcome" %}{% endif %}
 {% endblock %}
+{% block extra_scripts %}{% if show_welcome %}{% load static %}<script src="{% static 'js/kg-overlay.js' %}" defer></script>{% endif %}{% endblock %}

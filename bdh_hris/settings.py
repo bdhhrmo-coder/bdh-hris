@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -412,6 +413,14 @@ TEST_SYSTEM = os.environ.get("BDH_HRIS_TEST_SYSTEM", "0") == "1"
 # staff-only login that rejects normal accounts. Send people straight back to
 # the real BDH login page instead.
 LOGOUT_REDIRECT_URL = "login"
+
+# Login lockout (owner 2026-12-10): wrong passwords in a row before the account is locked, and for how long.
+LOGIN_LOCKOUT_ATTEMPTS = 3
+LOGIN_LOCKOUT_SECONDS = 5 * 60
+# The test suite runs with the lockout off (0 = off): the count lives in the server's memory cache, which is
+# shared by every test in a run. accounts/test_lockout.py switches it on for its own tests.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    LOGIN_LOCKOUT_ATTEMPTS = 0
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

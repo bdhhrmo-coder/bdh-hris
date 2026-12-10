@@ -1,13 +1,19 @@
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.views import LoginView, PasswordChangeView
+from django.contrib.auth.views import LoginView, LogoutView, PasswordChangeView
 from django.shortcuts import redirect
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from .forms import BDHAuthenticationForm
 
 SESSION_EXPIRED_MESSAGE = "Session expired. Please log in again."
+
+# Owner 2026-12-10 (presentation only): a one-time cookie set by Log out so the login page shows the thank-you
+# message once; and a session key telling Home to show the welcome on the first login of the day.
+GOODBYE_COOKIE = "kg_signed_out"
+WELCOME_SESSION_KEY = "kg_welcome"
 
 def landing_url(user):
     """Where a signed-in person starts: the homepage, for every role
@@ -60,6 +66,7 @@ class BDHLoginView(LoginView):
         context = super().get_context_data(**kwargs)
         context["login_banner"] = getattr(settings, "LOGIN_BANNER_IMAGE", "")  # Batch 9: display only
         context["hris_version"] = getattr(settings, "HRIS_VERSION", "")
+        context["signed_out"] = getattr(self, "signed_out", False)
         return context
 
     def get_redirect_url(self):
@@ -75,20 +82,49 @@ class BDHLoginView(LoginView):
         # Say why the login page is showing. A leftover session cookie with
         # no signed-in user means the session timed out (a normal logout
         # deletes the cookie); a ?next= alone means an inner-page bookmark.
+        # The thank-you message shows only right after Log out (one-time cookie), never after a timeout.
+        self.signed_out = False
         if not request.user.is_authenticated:
-            if request.COOKIES.get(settings.SESSION_COOKIE_NAME):
+            if request.COOKIES.get(GOODBYE_COOKIE) and not request.COOKIES.get(settings.SESSION_COOKIE_NAME):
+                self.signed_out = True
+            elif request.COOKIES.get(settings.SESSION_COOKIE_NAME):
                 messages.warning(request, SESSION_EXPIRED_MESSAGE)
             elif request.GET.get("next"):
                 messages.info(request, "Please log in to continue.")
-        return super().get(request, *args, **kwargs)
+        response = super().get(request, *args, **kwargs)
+        if request.COOKIES.get(GOODBYE_COOKIE):
+            response.delete_cookie(GOODBYE_COOKIE)  # once only: a reload shows the plain login page
+        return response
+
+    def form_invalid(self, form):
+        response = super().form_invalid(form)
+        response.context_data["login_failed"] = True  # the card gives one small shake (display only)
+        return response
 
     def form_valid(self, form):
+        # Welcome overlay on Home (owner 2026-12-10): the first login of the day only (judged from the previous
+        # login time, before Django updates it), and never when the person came from a ?next= link.
+        user = form.get_user()
+        previous = user.last_login
+        first_today = previous is None or timezone.localdate(previous) != timezone.localdate()
+        came_from_link = bool(self.request.POST.get("next") or self.request.GET.get("next"))
         response = super().form_valid(form)
+        if first_today and not came_from_link:
+            self.request.session[WELCOME_SESSION_KEY] = True
         if form.cleaned_data.get("remember_me"):
             # Never longer than the session timeout setting (rebrand-1 work order, 2026-12-09: shared ward PCs).
             self.request.session.set_expiry(min(self.REMEMBER_ME_SECONDS, settings.SESSION_COOKIE_AGE))
         else:
             self.request.session.set_expiry(0)  # expires when the browser closes
+        return response
+
+
+class BDHLogoutView(LogoutView):
+    """Django's logout (POST only, unchanged) plus a one-time cookie so the login page says thank you once."""
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        response.set_cookie(GOODBYE_COOKIE, "1", max_age=60, httponly=True, samesite="Lax")
         return response
 
 

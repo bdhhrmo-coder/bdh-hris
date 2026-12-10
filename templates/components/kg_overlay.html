@@ -1,0 +1,31 @@
+{% load static %}{% comment %}
+  Short message over the page (owner 2026-12-10; presentation only). kind="welcome" on Home after the first
+  login of the day; kind="goodbye" on the login page right after Log out. Shows about 1.5 s, then fades; a
+  click, a tap or any key closes it at once; "Skip" for keyboard and screen-reader users. It hides itself by
+  CSS even if scripts are off, and never blocks the page under it. Wording is the owner's, final.
+  Styles: static/css/kg-overlay.css; behaviour: static/js/kg-overlay.js.
+{% endcomment %}
+{% if kind == "welcome" %}
+<div class="kg-overlay kg-overlay-welcome" data-kg-overlay data-focus-after="#home-title" data-take-focus="1"
+     data-announce="Welcome to {{ system.short }}{% if first_name %}, {{ first_name }}{% endif %}! Your companion in everyday hospital work.">
+  <div class="kg-ov-inner" aria-hidden="true">
+    <img class="kg-ov-seal" src="{% static 'images/bdh-seal-384.png' %}" width="120" height="120" alt="">
+    <p class="kg-ov-title">Welcome to {{ system.short }}{% if first_name %}, {{ first_name }}{% endif %}!</p>
+    <p class="kg-ov-line">Your companion in everyday hospital work.</p>
+    <p class="kg-ov-small">{{ system.descriptor }}</p>
+  </div>
+  <button type="button" class="kg-ov-skip" data-kg-skip>Skip</button>
+  <p class="kg-ov-sr" role="status" aria-live="polite" data-kg-live></p>
+</div>
+{% else %}
+<div class="kg-overlay kg-overlay-goodbye" data-kg-overlay data-let-keys-through="1"
+     data-announce="Thank you for using {{ system.short }}. You have signed out safely. On a shared computer, please close the browser when you are done.">
+  <div class="kg-ov-inner" aria-hidden="true">
+    <p class="kg-ov-title">Thank you for using {{ system.short }}.</p>
+    <p class="kg-ov-line">You have signed out safely.</p>
+    <p class="kg-ov-small">On a shared computer, please close the browser when you are done.</p>
+  </div>
+  <button type="button" class="kg-ov-skip" data-kg-skip>Skip</button>
+  <p class="kg-ov-sr" role="status" aria-live="polite" data-kg-live></p>
+</div>
+{% endif %}
