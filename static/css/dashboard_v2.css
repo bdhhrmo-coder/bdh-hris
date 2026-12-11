@@ -1,0 +1,46 @@
+/* Executive Dashboard v2 (branch exec-dashboard). Uses the app.css palette
+   variables, so light and dark themes follow the rest of Kaagapay. */
+.dv2-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; align-items: baseline; }
+.dv2-asof { font-size: 0.85rem; color: var(--gray-600); margin: 0; text-align: right; }
+.dv2-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.5rem 0 1rem; padding: 0; list-style: none;
+            border-bottom: 2px solid var(--gray-200); }
+.dv2-tabs a { display: block; padding: 0.45rem 0.8rem; text-decoration: none; font-weight: 600; font-size: 0.9rem;
+              border-radius: var(--radius) var(--radius) 0 0; color: var(--navy-700); }
+.dv2-tabs a[aria-current="page"] { background: var(--navy-900); color: #fff; }
+.dv2-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: flex-end; }
+.dv2-filters label { display: flex; flex-direction: column; font-size: 0.8rem; font-weight: 600; gap: 0.15rem; }
+.dv2-filters input[type=number] { width: 6.5rem; }
+.dv2-filter-toggle { display: none; }
+.dv2-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-2);
+             margin-bottom: var(--space-3); }
+.dv2-card { background: var(--surface); border: 1px solid var(--gray-200); border-left: 5px solid var(--gray-400);
+            border-radius: var(--radius); padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.25rem;
+            color: inherit; text-decoration: none; box-shadow: var(--shadow-sm); }
+a.dv2-card:hover, a.dv2-card:focus-visible { box-shadow: var(--shadow-md); }
+.dv2-card .dv2-id { font-size: 0.72rem; color: var(--gray-600); font-weight: 700; letter-spacing: 0.04em; }
+.dv2-card .dv2-name { font-weight: 700; font-size: 0.9rem; }
+.dv2-card .dv2-value { font-size: 1.9rem; font-weight: 700; line-height: 1.1; }
+.dv2-card .dv2-sub { font-size: 0.8rem; color: var(--gray-600); }
+.dv2-status { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 0.1rem 0.5rem; border-radius: 999px;
+              width: fit-content; }
+.st-on { border-left-color: var(--green-700); } .st-on .dv2-status, .dv2-status.st-on { background: var(--green-100); color: var(--green-700); }
+.st-watch { border-left-color: var(--amber-600); } .st-watch .dv2-status, .dv2-status.st-watch { background: var(--amber-100); color: var(--amber-600); }
+.st-act { border-left-color: var(--red-700); } .st-act .dv2-status, .dv2-status.st-act { background: var(--red-100); color: var(--red-700); }
+.st-nodata .dv2-status, .dv2-status.st-nodata, .st-none .dv2-status, .dv2-status.st-none { background: var(--gray-100); color: var(--gray-600); }
+.dv2-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.dv2-items { list-style: none; margin: 0; padding: 0; }
+.dv2-items li { padding: 0.45rem 0; border-bottom: 1px solid var(--gray-200); display: flex; gap: 0.6rem; align-items: baseline; }
+.dv2-items li:last-child { border-bottom: 0; }
+.dv2-domains { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; }
+.dv2-domains a { display: block; padding: 0.6rem 0.75rem; border: 1px solid var(--gray-200); border-radius: var(--radius);
+                 text-decoration: none; background: var(--surface); }
+.dv2-small { font-size: 0.8rem; color: var(--gray-600); }
+.dv2-table td.num, .dv2-table th.num { text-align: right; }
+@media (max-width: 1024px) { .dv2-two { grid-template-columns: 1fr; } }
+@media (max-width: 700px) {
+  .dv2-cards { grid-template-columns: 1fr; }
+  .dv2-filter-toggle { display: inline-block; }
+  .dv2-filters.is-collapsed { display: none; }
+  .dv2-asof { text-align: left; }
+}
+@media print { .dv2-tabs, .dv2-filters, .dv2-filter-toggle, .no-print { display: none !important; } }

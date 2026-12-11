@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Dashboard access log{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:v2_settings' %}">&larr; Dashboard settings</a></p>
+<h1>Dashboard access log</h1>
+<div class="card">
+  {% if ok %}<p><span class="dv2-status st-on">Chain intact</span> No row has been changed or removed.</p>
+  {% else %}<p><span class="dv2-status st-act">Chain broken</span> Row {{ bad }} or the row before it was changed or removed. Report this to the ICTU and the Data Protection Officer.</p>{% endif %}
+  <p class="dv2-small">Latest 300 entries. Rows cannot be edited or deleted from Kaagapay.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>When</th><th>Who</th><th>What</th><th>Page</th><th>Details</th></tr>
+    {% for r in rows %}<tr><td>{{ r.at|date:"M j, Y g:i A" }}</td><td>{% if r.user %}{{ r.user.employee|default:r.user }}{% else %}System{% endif %}</td><td>{{ r.get_kind_display }}</td><td>{{ r.page }}</td><td>{{ r.detail }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+<a class="dv2-card {{ c.status_class }}" href="{% url 'dashboard:v2_list' c.m.id %}?{{ query }}" aria-label="{{ c.m.name }}: {{ c.value }}, {{ c.status_label }}. Open the records.">
+  <span class="dv2-id">{{ c.m.id }}</span>
+  <span class="dv2-name">{{ c.m.name }}</span>
+  <span class="dv2-value">{{ c.value }}{% if c.m.unit == "days" and c.res.value is not None %} <small class="dv2-small">working days</small>{% elif c.m.unit == "hours" and c.res.value is not None %} <small class="dv2-small">hours</small>{% endif %}</span>
+  <span class="dv2-status">{{ c.status_label }}</span>
+  {% if c.target %}<span class="dv2-sub">Target: {% if c.m.better == "lower" %}&le;{% else %}&ge;{% endif %} {{ c.target }}</span>{% endif %}
+  {% if c.res.note %}<span class="dv2-sub">{{ c.res.note }}</span>{% endif %}
+  {% if c.delta %}<span class="dv2-sub">{{ c.delta }}</span>{% endif %}
+</a>

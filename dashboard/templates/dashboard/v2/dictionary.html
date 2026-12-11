@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}How figures are calculated | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<h1>How each dashboard figure is calculated</h1>
+<p class="dv2-small">Every figure is computed from Kaagapay records when the page loads. A blank base shows "No data", never 0%. Status: On target / Watch / Act now; "No target set" until HR enters a target in Settings with its approval reference.</p>
+<div class="card"><div class="table-scroll"><table class="dv2-table">
+  <tr><th>ID</th><th>Figure</th><th>Domain</th><th>Definition and formula</th><th>Records used</th><th>Refresh</th><th>Target</th></tr>
+  {% for r in rows %}{% with m=r.m %}<tr><td>{{ m.id }}</td><td>{{ m.name }}</td><td>{{ r.domain }}</td>
+    <td>{{ m.definition }}<br><span class="dv2-small">{{ m.formula }}</span></td><td>{{ m.sources }}</td><td>{{ m.refresh }}</td>
+    <td>{% if m.needs %}Waits for the {{ m.needs }} module{% elif m.problem_level %}0 (any is flagged){% elif m.target_key %}Settings{% else %}—{% endif %}</td></tr>{% endwith %}{% endfor %}
+</table></div></div>
+{% endblock %}

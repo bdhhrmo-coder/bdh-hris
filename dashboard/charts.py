@@ -184,12 +184,18 @@ def count_bar_chart(rows, title, xlabel=""):
 # -- line ------------------------------------------------------------------------
 
 def monthly_trend_chart(trend):
-    title = "Applications filed per month (all types)"
+    return line_chart(trend, "Applications filed per month (all types)", "Applications filed",
+                      "No applications in this period")
+
+
+def line_chart(trend, title, ylabel, empty_message="No data for this period"):
+    """[{"label", "count"}] as a line; a point whose count is None is skipped (no data)."""
+    trend = [p for p in trend if p["count"] is not None]
     width, height, left, top, bottom = 760, 300, 50, 34, 70
     if not trend:
-        return _empty(width, height, title, "No applications in this period", "chart-line")
+        return _empty(width, height, title, empty_message, "chart-line")
     plot_w, plot_h = width - left - 24, height - top - bottom
-    values = [p["count"] for p in trend]
+    values = [float(p["count"]) for p in trend]
     vmax = _nice_max(max(values + [1]) * 1.15)
     base = top + plot_h
     step = plot_w / max(len(trend) - 1, 1)
@@ -214,5 +220,5 @@ def monthly_trend_chart(trend):
         )
     out.append(f'<line class="chart-baseline" x1="{left}" y1="{base}" x2="{width - 24}" y2="{base}"/>')
     out.append(f'<text class="chart-axis" transform="translate(12 {top + plot_h / 2:.0f}) rotate(-90)" '
-               f'text-anchor="middle">Applications filed</text>')
+               f'text-anchor="middle">{escape(ylabel)}</text>')
     return _svg(width, height, title, "".join(out), "chart-line")

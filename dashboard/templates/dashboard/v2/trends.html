@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Trends | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+{% include "dashboard/v2/_top.html" with heading="Trends" keep_measure=m.id %}
+<div class="card">
+  <form method="get" class="dv2-filters">
+    {% for k, v in get_params.items %}{% if k != "measure" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
+    <label>Figure
+      <select name="measure">{% for x in measures %}<option value="{{ x.id }}" {% if x.id == m.id %}selected{% endif %}>{{ x.id }} {{ x.name }}</option>{% endfor %}</select>
+    </label>
+    <button type="submit">Show</button>
+  </form>
+</div>
+<div class="card chart-card"><div class="svg-chart-wrap">{{ chart }}</div>
+  {% if same_last_year %}<p class="dv2-small">Same period last year: <strong>{{ same_last_year }}</strong>.</p>{% endif %}
+</div>
+<div class="card"><div class="table-scroll"><table class="dv2-table">
+  <tr><th>Month</th><th class="num">Value</th><th>Status</th><th>Source</th></tr>
+  {% for p in series %}<tr><td>{{ p.label }}</td><td class="num">{{ p.value }}</td><td>{{ p.status_label }}</td><td>{{ p.source }}</td></tr>{% endfor %}
+</table></div>
+<p class="dv2-small">Locked = saved at month end and checked by HR; it never changes. Saved = saved, not yet locked. Live = computed now from current records.</p></div>
+{% endblock %}

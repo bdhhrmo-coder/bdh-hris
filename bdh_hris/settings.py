@@ -340,6 +340,12 @@ HOME_WATERMARK_IMAGE = os.environ.get("BDH_HRIS_HOME_WATERMARK", "images/homepag
 # PAGE_WATERMARK_FIXED it stays in place while the page scrolls (default:
 # it scrolls with the page).
 PAGE_WATERMARK = os.environ.get("BDH_HRIS_PAGE_WATERMARK", "1") == "1"
+
+# Executive Dashboard v2 (owner decision 2026-12-11, full brief; branch exec-dashboard).
+# Off (default): the Dashboard menu opens today's page, exactly as before.
+# On: the menu opens the new pages; the old page stays at /dashboard/classic/.
+# Turning it off again is the rollback (no data change).
+DASHBOARD_V2 = os.environ.get("BDH_HRIS_DASHBOARD_V2", "0") == "1"
 PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "1"
 # Login page banner (Batch 9, split layout): a static file path. Replace the
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.

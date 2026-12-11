@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Dashboard settings{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:dashboard_home' %}">&larr; Dashboard</a> &middot; <a href="{% url 'dashboard:v2_dictionary' %}">How figures are calculated</a> &middot; <a href="{% url 'dashboard:v2_access_log' %}">Access log</a></p>
+<h1>Dashboard settings</h1>
+<p class="dv2-small">{% if editable %}Every change adds a new line from its effective date; nothing is overwritten, and the change is recorded in the access log. Give the office order or memo number as the approval reference.{% else %}Only the HR Administrator can change these. You can view them.{% endif %}</p>
+
+<div class="card">
+  <h2 class="mt-0">Targets and thresholds</h2>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Setting</th><th>In force today</th>{% if editable %}<th>Change</th>{% endif %}</tr>
+    {% for t in targets %}<tr><td>{{ t.label }}{% if t.help %}<br><span class="dv2-small">{{ t.help }}</span>{% endif %}
+      {% for h in t.history %}{% if forloop.first %}<br>{% endif %}<span class="dv2-small">{{ h.value|default:"(cleared)" }} from {{ h.effective_from }}{% if h.approval_ref %} ({{ h.approval_ref }}){% endif %}; </span>{% endfor %}</td>
+      <td>{{ t.value|default_if_none:"not set" }}</td>
+      {% if editable %}<td><form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="value"><input type="hidden" name="key" value="{{ t.key }}">
+        <label>Value <input name="value" size="5" inputmode="decimal"></label>
+        <label>From <input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
+        <label>Approval ref. <input name="approval_ref" size="14"></label><button type="submit" class="btn-sm">Save</button></form></td>{% endif %}</tr>{% endfor %}
+  </table></div>
+</div>
+
+<div class="card">
+  <h2 class="mt-0">SLA targets (working days)</h2>
+  <p class="dv2-small">Days allowed at each step and in total. A blank type uses "Every type". With no SLA, a request is flagged after the "working days at one step" threshold above. Whether ARTA (RA 11032) time limits apply to internal HR requests is not settled; enter BDH's own targets from an office order.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Request type</th>{% for s in steps %}<th class="num">{{ s }}</th>{% endfor %}</tr>
+    {% for r in sla %}<tr><td>{{ r.label }}</td>{% for c in r.cells %}<td class="num">{{ c.value|default_if_none:"—" }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% if editable %}
+  <form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="value">
+    <label>Setting <select name="key">{% for r in sla %}{% for c in r.cells %}<option value="{{ c.key }}">{{ r.label }} &ndash; {% cycle 'Endorsement' 'Validation' 'HR' 'AO' 'COH' 'Total' %}</option>{% endfor %}{% resetcycle %}{% endfor %}</select></label>
+    <label>Days <input name="value" size="4" inputmode="numeric"></label>
+    <label>From <input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
+    <label>Approval ref. <input name="approval_ref" size="14"></label><button type="submit" class="btn-sm">Save</button></form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 class="mt-0">Clinical / non-clinical sections</h2>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Section</th><th>Staff group</th></tr>
+    {% for r in sections %}<tr><td>{{ r.s.name }}</td><td>{% if editable %}<form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="group"><input type="hidden" name="section" value="{{ r.s.pk }}">
+      <select name="group"><option value="">Not tagged</option>{% for code, label in groups %}<option value="{{ code }}" {% if r.group == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button type="submit" class="btn-sm">Save</button></form>
+      {% else %}{% for code, label in groups %}{% if r.group == code %}{{ label }}{% endif %}{% endfor %}{% endif %}</td></tr>{% endfor %}
+  </table></div>
+</div>
+
+<div class="card">
+  <h2 class="mt-0">Minimum staff per shift</h2>
+  <p class="dv2-small">From the Chief Nurse or section heads, approved by the COH. A unit line wins over its section's line. Latest line per unit and shift applies.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Section</th><th>Unit</th><th>Shift</th><th class="num">Minimum</th><th>From</th><th>Approval ref.</th></tr>
+    {% for m in minimums %}<tr><td>{{ m.section.name }}</td><td>{{ m.unit.name|default:"(whole section)" }}</td><td>{{ m.shift.code }}</td><td class="num">{{ m.minimum }}</td><td>{{ m.effective_from }}</td><td>{{ m.approval_ref }}</td></tr>
+    {% empty %}<tr><td colspan="6" class="muted">None set yet, so the coverage figure shows "No data".</td></tr>{% endfor %}
+  </table></div>
+  {% if editable %}
+  <form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="minimum">
+    <label>Section (if no unit) <select name="section"><option value="">-</option>{% for r in sections %}<option value="{{ r.s.pk }}">{{ r.s.name }}</option>{% endfor %}</select></label>
+    <label>Unit <select name="unit"><option value="">(whole section)</option>{% for u in units %}<option value="{{ u.pk }}">{{ u.section.name }} / {{ u.name }}</option>{% endfor %}</select></label>
+    <label>Shift <select name="shift">{% for s in shifts %}<option value="{{ s.pk }}">{{ s.code }} {{ s.description }}</option>{% endfor %}</select></label>
+    <label>Minimum <input name="minimum" size="3" inputmode="numeric"></label>
+    <label>From <input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
+    <label>Approval ref. <input name="approval_ref" size="14"></label><button type="submit" class="btn-sm">Add</button></form>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2 class="mt-0">Monthly figures</h2>
+  <p class="dv2-small">Saved automatically on the 1st of each month (manage.py dashboard_snapshot). Lock a month after HR checks it: a locked month never changes.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Month</th><th>Saved</th><th>Locked</th></tr>
+    {% for s in months %}<tr><td>{{ s.year }}-{{ s.month|stringformat:"02d" }}</td><td>{{ s.computed_at|date:"M j, Y g:i A" }}</td>
+      <td>{% if s.is_locked %}{{ s.locked_at|date:"M j, Y" }} by {{ s.locked_by }}{% elif editable %}<form method="post">{% csrf_token %}<input type="hidden" name="kind" value="lock"><input type="hidden" name="year" value="{{ s.year }}"><input type="hidden" name="month" value="{{ s.month }}"><button type="submit" class="btn-sm">Lock</button></form>{% else %}not locked{% endif %}</td></tr>
+    {% empty %}<tr><td colspan="3" class="muted">No month saved yet.</td></tr>{% endfor %}
+  </table></div>
+  {% if editable %}
+  <form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="snapshot">
+    <label>Year <input type="number" name="year" min="2020" max="2100" value="{{ today.year }}"></label>
+    <label>Month <input type="number" name="month" min="1" max="12"></label>
+    <button type="submit" class="btn-sm">Save this month now</button></form>
+  {% endif %}
+</div>
+{% endblock %}

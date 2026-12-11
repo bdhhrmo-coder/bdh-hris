@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ domain_label }} | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+{% include "dashboard/v2/_top.html" with heading=domain_label %}
+
+<div class="dv2-cards">
+  {% for c in cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}
+</div>
+
+{% if domain == "processing" %}
+<div class="card">
+  <h2 class="mt-0">By request type (finished in {{ period_label }})</h2>
+  <p class="dv2-small">Working days at BDH steps only: time returned to the requester, waiting for a partner's consent, or at the Capitol is not counted. Targets come from Settings.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Request type</th><th class="num">Finished</th><th class="num">Median days</th><th class="num">90% within</th><th class="num">SLA target</th><th class="num">Within SLA</th><th class="num">Returned</th></tr>
+    {% for r in type_rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.median }}</td><td class="num">{{ r.p90|default:"—" }}</td><td class="num">{{ r.target|default:"not set" }}</td><td class="num">{{ r.within }}</td><td class="num">{{ r.returned }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+<div class="dv2-two">
+  <div class="card">
+    <h2 class="mt-0">Open requests by age (working days at the current step)</h2>
+    <div class="table-scroll"><table class="dv2-table">
+      <tr><th>Step</th>{% for b in buckets %}<th class="num">{{ b }}</th>{% endfor %}<th class="num">Total</th></tr>
+      {% for r in aging %}<tr><td>{{ r.step }}</td>{% for n in r.cells %}<td class="num">{{ n }}</td>{% endfor %}<td class="num">{{ r.total }}</td></tr>{% endfor %}
+    </table></div>
+    <p><a href="{% url 'dashboard:v2_list' 'OP-02' %}?{{ query }}">List the open requests</a></p>
+  </div>
+  <div class="card chart-card"><div class="svg-chart-wrap">{{ step_chart }}</div></div>
+</div>
+{% endif %}
+
+{% for c in cards %}{% if c.breakdown %}
+<details class="dash-section" open>
+  <summary><h2>{{ c.m.id }} {{ c.m.name }}: breakdown</h2></summary>
+  <div class="table-scroll"><table class="dv2-table">
+    {% for k, v in c.breakdown %}<tr><td>{{ k }}</td><td class="num">{{ v }}</td></tr>{% endfor %}
+  </table></div>
+</details>
+{% endif %}{% endfor %}
+<p class="dv2-small">Click a card to see the records behind it. <a href="{% url 'dashboard:v2_dictionary' %}">How each figure is calculated</a>.</p>
+{% endblock %}
