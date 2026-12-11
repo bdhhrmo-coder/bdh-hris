@@ -3,28 +3,53 @@
 {% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
 {% block content %}
 {% include "dashboard/v2/_top.html" with heading="Management Action Center" %}
-<p class="dv2-small">Items open by themselves from the rules below and close by themselves when the cause is gone. The AO, the COH and the HR Administrator assign an owner and a due date; the owner adds notes and marks the item resolved. Approvals still happen in each module's own queue.</p>
-<div class="card">
-  <form method="get" class="dv2-filters">
-    {% for k, v in get_params.items %}{% if k not in "status severity domain owner due" %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endif %}{% endfor %}
-    <label>Status <select name="status"><option value="live" {% if f_status == "live" %}selected{% endif %}>Open, assigned or in progress</option>
-      {% for code, label in statuses %}<option value="{{ code }}" {% if f_status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="all" {% if f_status == "all" %}selected{% endif %}>All</option></select></label>
-    <label>Severity <select name="severity"><option value="">Any</option>{% for code, label in severities %}<option value="{{ code }}" {% if f_severity == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>Domain <select name="domain"><option value="">Any</option>{% for code, label in domain_choices %}<option value="{{ code }}" {% if f_domain == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-    <label>Owner <select name="owner"><option value="">Anyone</option><option value="me" {% if f_owner == "me" %}selected{% endif %}>Me</option><option value="none" {% if f_owner == "none" %}selected{% endif %}>No owner yet</option></select></label>
-    <label>Due <select name="due"><option value="">Any</option><option value="overdue" {% if f_due == "overdue" %}selected{% endif %}>Overdue</option><option value="week" {% if f_due == "week" %}selected{% endif %}>Within 7 days</option></select></label>
-    <button type="submit">Filter</button>
+
+<div class="dv2-filterbar">
+  <form method="get" class="dv2-triage">
+    <input type="hidden" name="triage" value="{{ f_triage }}">
+    <nav class="dv2-pills" aria-label="Show">
+      {% for key, label, n in triage %}<a class="dv2-pill {{ key }}" href="?{{ keep_query }}{% if keep_query %}&amp;{% endif %}triage={{ key }}" {% if f_triage == key %}aria-current="true"{% endif %}>{{ label }} <b>{{ n }}</b></a>{% endfor %}
+    </nav>
+    <span class="end">
+      <label class="dv2-small">Section <select name="section" onchange="this.form.submit()"><option value="">All sections</option>{% for s in sections %}<option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
+      <noscript><button type="submit" class="btn-sm">Apply</button></noscript>
+    </span>
+    <details class="dv2-more" style="flex-basis:100%" {% if more_open %}open{% endif %}><summary>More filters</summary>
+      <div class="dv2-filters" style="margin-top:0.4rem">
+        <label>Status <select name="status"><option value="live" {% if f_status == "live" %}selected{% endif %}>Open, assigned or in progress</option>
+          {% for code, label in statuses %}<option value="{{ code }}" {% if f_status == code %}selected{% endif %}>{{ label }}</option>{% endfor %}<option value="all" {% if f_status == "all" %}selected{% endif %}>All</option></select></label>
+        <label>Domain <select name="domain"><option value="">Any</option>{% for code, label in domain_choices %}<option value="{{ code }}" {% if f_domain == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <label>Due <select name="due"><option value="">Any</option><option value="overdue" {% if f_due == "overdue" %}selected{% endif %}>Overdue</option><option value="week" {% if f_due == "week" %}selected{% endif %}>Within 7 days</option></select></label>
+        <button type="submit">Apply filters</button>
+      </div>
+    </details>
   </form>
 </div>
-<div class="card"><div class="table-scroll"><table class="dv2-table">
-  <tr><th>Severity</th><th>Item</th><th>Kind</th><th>Section</th><th>Owner</th><th>Due</th><th>Status</th><th>Since</th></tr>
-  {% for i in items %}<tr>
-    <td><span class="dv2-status {% if i.severity == 'ACT' %}st-act{% else %}st-watch{% endif %}">{{ i.get_severity_display }}</span></td>
-    <td><a href="{% url 'dashboard:v2_action' i.pk %}">{{ i.title }}</a></td>
-    <td>{% for code, label in rule_labels.items %}{% if code == i.rule %}{{ label }}{% endif %}{% endfor %}</td>
-    <td>{{ i.section.name|default:"" }}</td><td>{{ i.owner|default:"" }}</td>
-    <td>{% if i.due_date %}{% if i.due_date < today %}<strong class="text-danger">{{ i.due_date|date:"M j" }} (overdue)</strong>{% else %}{{ i.due_date|date:"M j" }}{% endif %}{% endif %}</td>
-    <td>{{ i.get_status_display }}</td><td>{{ i.first_seen|date:"M j" }}</td></tr>
-  {% empty %}<tr><td colspan="8" class="muted">No items match.</td></tr>{% endfor %}
-</table></div></div>
+
+<div class="card">
+  <p class="dv2-small" style="margin-top:0">Items open by themselves from the rules and close by themselves when the cause is gone. {% if manager %}Use <strong>+ Assign</strong> and <strong>+ Due date</strong> to hand an item to someone; each change is noted with your name. Resolving or closing needs a short note on the item's page.{% else %}The AO, the COH and the HR Administrator assign owners and due dates.{% endif %} Approvals still happen in each module's own queue.</p>
+  <div class="table-scroll"><table class="dv2-table dv2-at">
+    <tr><th>Severity</th><th>Item</th><th>Section</th><th>Owner</th><th>Due</th><th>Status</th><th>Since</th></tr>
+    {% for r in rows %}{% include "dashboard/v2/_action_row.html" with i=r.item %}{% endfor %}
+    {% for g in groups %}
+    <tr class="dv2-grouprow"><td colspan="7">
+      <details class="dv2-group">
+        <summary><span class="dv2-status st-watch">Watch</span> {{ g.label }} <span class="count">&middot; {{ g.items|length }} staff</span><span class="dv2-small">{% if g.unassigned %}{{ g.unassigned }} without an owner &middot; {% endif %}select to show</span></summary>
+        <div class="dv2-group-body">
+          {% if manager and g.unassigned %}
+          <form method="post" action="{% url 'dashboard:v2_actions_quick' %}" class="dv2-filters">{% csrf_token %}<input type="hidden" name="ids" value="{{ g.ids }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <label>Owner for all {{ g.items|length }}<select name="owner">{% for o in owners %}<option value="{{ o.pk }}">{{ o }}</option>{% endfor %}</select></label>
+            <label>Due date (optional)<input type="date" name="due_date" min="{{ today|date:'Y-m-d' }}"></label>
+            <button type="submit" class="btn-sm">Assign all</button></form>
+          {% endif %}
+          <table class="dv2-table dv2-at">
+            {% for i in g.items %}{% include "dashboard/v2/_action_row.html" with compact=1 %}{% endfor %}
+          </table>
+        </div>
+      </details>
+    </td></tr>
+    {% endfor %}
+    {% if not rows and not groups %}<tr><td colspan="7" class="muted">No items match.</td></tr>{% endif %}
+  </table></div>
+</div>
 {% endblock %}

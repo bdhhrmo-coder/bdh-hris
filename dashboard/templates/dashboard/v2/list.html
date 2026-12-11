@@ -2,18 +2,33 @@
 {% block title %}{{ m.id }} | Dashboard{% endblock %}
 {% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
 {% block content %}
+<p class="dv2-small no-print" style="margin:0 0 0.3rem"><a href="{% if m.domain == 'governance' %}{% url 'dashboard:dashboard_home' %}{% else %}{% url 'dashboard:v2_domain' m.domain %}{% endif %}?{{ query }}">&larr; {{ domain_label }}</a></p>
 {% include "dashboard/v2/_top.html" with heading=m.name %}
-<div class="dv2-cards">{% include "dashboard/v2/_card.html" with c=c %}</div>
-<div class="card">
+<div class="dv2-summary">
+  <span class="dv2-id dv2-small"><strong>{{ m.id }}</strong></span>
+  <span class="v">{{ c.value }}{% if m.unit == "days" and c.res.value is not None %} <small class="dv2-small">working days</small>{% endif %}</span>
+  {% if c.pill %}<span class="dv2-status {{ c.status_class }}">{{ c.status_label }}</span>{% endif %}
+  {% if c.target %}<span class="dv2-small">Target {% if m.better == "lower" %}&le;{% else %}&ge;{% endif %} {{ c.target }}</span>{% endif %}
+  {% if c.res.note %}<span class="dv2-small">{{ c.res.note }}</span>{% endif %}
+  <span class="dv2-tag{% if not c.now %} period{% endif %}">{% if c.now %}Today{% else %}{{ period_label }}{% endif %}</span>
+</div>
+<details class="dv2-about card"><summary>About this figure</summary>
   <p><strong>{{ m.definition }}</strong></p>
-  <p class="dv2-small">Formula: {{ m.formula }}<br>Records used: {{ m.sources }} &middot; {{ m.refresh }}</p>
+  <p class="dv2-small" style="margin-bottom:0">Formula: {{ m.formula }}<br>Records used: {{ m.sources }} &middot; {{ m.refresh }}</p>
+</details>
+<div class="card">
   {% if m.needs %}<p>This figure waits for the <strong>{{ m.needs }}</strong> module. Kaagapay has no records for it yet.</p>
   {% elif not cols %}<p class="muted">This figure has no record list; see the breakdown on its page.</p>
   {% else %}
-  <p class="dv2-small">{{ rows|length }} record{{ rows|length|pluralize }}. <a href="?{{ query }}&format=xlsx">Download as Excel</a> (the download is recorded in the access log).</p>
+  <div class="dv2-panel-head"><h2>{{ rows|length }} record{{ rows|length|pluralize }}</h2>
+    <a class="btn-secondary btn-sm no-print" href="?{{ query }}{% if query %}&amp;{% endif %}format=xlsx" title="The download is recorded in the access log">Download as Excel</a></div>
+  {% if rows.0.steps is not None or rows.0.hot is not None %}<p class="dv2-small" style="margin-top:0">Red = past its target. {% if rows.0.steps is not None %}Where no step is past target, the slowest step is outlined.{% endif %}</p>{% endif %}
   <div class="table-scroll"><table class="dv2-table">
     <tr>{% for col in cols %}<th>{{ col }}</th>{% endfor %}</tr>
-    {% for r in rows %}<tr>{% for cell in r.cells %}<td>{% if forloop.first and r.link %}<a href="{{ r.link }}">{{ cell }}</a>{% else %}{{ cell|default_if_none:"" }}{% endif %}</td>{% endfor %}</tr>
+    {% for r in rows %}<tr>{% for cell in r.cells %}
+      {% if r.steps is not None and forloop.counter0 == r.steps_col %}<td><span class="dv2-stepchips">{% for st in r.steps %}<span class="{% if st.over %}over{% endif %}"{% if st.slowest %} style="outline:1px solid var(--amber-600)"{% endif %}>{{ st.label }} {{ st.days }}</span>{% endfor %}</span></td>
+      {% else %}<td{% if forloop.counter0 in r.hot %} class="hot"{% endif %}>{% if forloop.first and r.link %}<a href="{{ r.link }}">{{ cell }}</a>{% else %}{{ cell|default_if_none:"" }}{% endif %}</td>{% endif %}
+    {% endfor %}</tr>
     {% empty %}<tr><td colspan="{{ cols|length }}" class="muted">No records.</td></tr>{% endfor %}
   </table></div>
   {% endif %}

@@ -139,6 +139,9 @@ class ActionItem(models.Model):
     owner = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, null=True, blank=True,
                               related_name="+")
     due_date = models.DateField(null=True, blank=True)
+    age_days = models.IntegerField(null=True, blank=True,
+                                   help_text="Working days at the current step (request items), for sorting.")
+    over_by = models.IntegerField(null=True, blank=True, help_text="Working days past the step target, if any.")
     first_seen = models.DateTimeField()
     last_seen = models.DateTimeField()
     cause_gone_at = models.DateTimeField(null=True, blank=True,

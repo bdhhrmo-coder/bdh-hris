@@ -1,0 +1,17 @@
+<tr>
+  <td><span class="dv2-status {% if i.severity == 'ACT' %}st-act{% else %}st-watch{% endif %}">{{ i.get_severity_display }}</span></td>
+  <td class="item"><a href="{% url 'dashboard:v2_action' i.pk %}">{{ i.short }}</a>
+    {% if i.age_days is not None %}<span class="dv2-dur">{{ i.age_days }}d at step</span>{% endif %}{% if i.overdue %} <span class="dv2-dur over">+{{ i.overdue }}d over</span>{% endif %}
+    {% if not compact and i.rule != "sla" %}<br><span class="dv2-small">{% for code, label in rule_labels.items %}{% if code == i.rule %}{{ label }}{% endif %}{% endfor %}</span>{% endif %}</td>
+  <td>{{ i.section.name|default:"Hospital-wide" }}</td>
+  <td>{% if manager %}<details class="dv2-pop{% if i.owner %} has-value{% endif %}"><summary>{% if i.owner %}{{ i.owner }}{% else %}+ Assign{% endif %}</summary>
+      <form method="post" action="{% url 'dashboard:v2_actions_quick' %}">{% csrf_token %}<input type="hidden" name="ids" value="{{ i.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <select name="owner" aria-label="Owner">{% for o in owners %}<option value="{{ o.pk }}" {% if o.pk == i.owner_id %}selected{% endif %}>{{ o }}</option>{% endfor %}</select><button type="submit" class="btn-sm">Assign</button></form></details>
+    {% else %}{{ i.owner|default:"—" }}{% endif %}</td>
+  <td>{% if manager %}<details class="dv2-pop{% if i.due_date %} has-value{% endif %}"><summary>{% if i.due_date %}{% if i.due_date < today %}<span class="dv2-overdue">{{ i.due_date|date:"M j" }} (overdue)</span>{% else %}{{ i.due_date|date:"M j" }}{% endif %}{% else %}+ Due date{% endif %}</summary>
+      <form method="post" action="{% url 'dashboard:v2_actions_quick' %}">{% csrf_token %}<input type="hidden" name="ids" value="{{ i.pk }}"><input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="date" name="due_date" value="{{ i.due_date|date:'Y-m-d' }}" min="{{ today|date:'Y-m-d' }}" aria-label="Due date" required><button type="submit" class="btn-sm">Set</button></form></details>
+    {% elif i.due_date %}{% if i.due_date < today %}<span class="dv2-overdue">{{ i.due_date|date:"M j" }} (overdue)</span>{% else %}{{ i.due_date|date:"M j" }}{% endif %}{% else %}—{% endif %}</td>
+  <td>{{ i.get_status_display }}</td>
+  <td style="white-space:nowrap">{{ i.first_seen|date:"M j" }}</td>
+</tr>

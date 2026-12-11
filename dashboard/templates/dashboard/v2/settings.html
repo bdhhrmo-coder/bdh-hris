@@ -2,57 +2,67 @@
 {% block title %}Dashboard settings{% endblock %}
 {% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
 {% block content %}
-<p><a href="{% url 'dashboard:dashboard_home' %}">&larr; Dashboard</a> &middot; <a href="{% url 'dashboard:v2_dictionary' %}">How figures are calculated</a> &middot; <a href="{% url 'dashboard:v2_access_log' %}">Access log</a></p>
-<h1>Dashboard settings</h1>
-<p class="dv2-small">{% if editable %}Every change adds a new line from its effective date; nothing is overwritten, and the change is recorded in the access log. Give the office order or memo number as the approval reference.{% else %}Only the HR Administrator can change these. You can view them.{% endif %}</p>
+{% include "dashboard/v2/_top.html" with heading="Dashboard settings" %}
+<p class="dv2-small" style="margin-top:0">{% if editable %}Change any value below, then save once with the office order or memo number. Every change adds a new dated line; nothing is overwritten, and each change is recorded in the <a href="{% url 'dashboard:v2_access_log' %}">access log</a>. A blank value means "not set": the figure shows with no target. See <a href="{% url 'dashboard:v2_dictionary' %}">how each figure is calculated</a>.{% else %}Only the HR Administrator can change these. You can view them. <a href="{% url 'dashboard:v2_access_log' %}">Access log</a>{% endif %}</p>
 
-<div class="card">
-  <h2 class="mt-0">Targets and thresholds</h2>
-  <div class="table-scroll"><table class="dv2-table">
-    <tr><th>Setting</th><th>In force today</th>{% if editable %}<th>Change</th>{% endif %}</tr>
-    {% for t in targets %}<tr><td>{{ t.label }}{% if t.help %}<br><span class="dv2-small">{{ t.help }}</span>{% endif %}
-      {% for h in t.history %}{% if forloop.first %}<br>{% endif %}<span class="dv2-small">{{ h.value|default:"(cleared)" }} from {{ h.effective_from }}{% if h.approval_ref %} ({{ h.approval_ref }}){% endif %}; </span>{% endfor %}</td>
-      <td>{{ t.value|default_if_none:"not set" }}</td>
-      {% if editable %}<td><form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="value"><input type="hidden" name="key" value="{{ t.key }}">
-        <label>Value <input name="value" size="5" inputmode="decimal"></label>
-        <label>From <input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
-        <label>Approval ref. <input name="approval_ref" size="14"></label><button type="submit" class="btn-sm">Save</button></form></td>{% endif %}</tr>{% endfor %}
+<form method="post" id="batch" novalidate>{% csrf_token %}<input type="hidden" name="kind" value="batch">
+<h2 style="font-size:1.05rem">Targets and thresholds</h2>
+{% for g in target_groups %}
+<details class="dv2-acc" {% if forloop.first %}open{% endif %}>
+  <summary>{{ g.label }} <span>{{ g.set }} of {{ g.rows|length }} set</span></summary>
+  <div>
+    {% for t in g.rows %}
+    <div class="dv2-set-row">
+      <div><label for="v-{{ t.key }}"><strong>{{ t.label }}</strong></label>{% if t.help %} <span class="dv2-small">({{ t.help }})</span>{% endif %}
+        <div class="hist">{% for h in t.history %}{{ h.value|default:"cleared" }} from {{ h.effective_from|date:"M j, Y" }}{% if h.approval_ref %} ({{ h.approval_ref }}){% endif %}{% if not forloop.last %}; {% endif %}{% empty %}{% if t.value %}Starting value; no change recorded yet{% else %}Not set{% endif %}{% endfor %}</div></div>
+      <input id="v-{{ t.key }}" name="v__{{ t.key }}" value="{{ t.value }}" data-orig="{{ t.value }}" data-needs-ref="1" inputmode="decimal" placeholder="not set" {% if not editable %}disabled{% endif %}>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endfor %}
+
+<div class="card" style="margin-top:1rem">
+  <div class="dv2-panel-head"><h2>SLA targets (working days)</h2></div>
+  <p class="dv2-small" style="margin-top:0">Days allowed at each step and in total. A blank cell uses the "Every type" row. With no SLA at all, a request is flagged after the "working days at one step" threshold above. Whether ARTA (RA 11032) time limits apply to internal HR requests is not settled; enter BDH's own targets from an office order.</p>
+  <div class="table-scroll"><table class="dv2-table dv2-grid">
+    <tr><th>Request type</th>{% for st in steps %}<th class="num">{{ st }}</th>{% endfor %}</tr>
+    {% for r in sla %}<tr><td>{% if forloop.first %}<strong>{{ r.label }}</strong>{% else %}{{ r.label }}{% endif %}</td>{% for c in r.cells %}<td class="num"><input name="v__{{ c.key }}" value="{{ c.value }}" data-orig="{{ c.value }}" data-needs-ref="1" inputmode="numeric" placeholder="—" aria-label="{{ r.label }}, {% cycle 'Endorsement' 'Validation' 'HR' 'AO' 'COH' 'Total' %}" {% if not editable %}disabled{% endif %}></td>{% endfor %}{% resetcycle %}</tr>{% endfor %}
   </table></div>
 </div>
 
-<div class="card">
-  <h2 class="mt-0">SLA targets (working days)</h2>
-  <p class="dv2-small">Days allowed at each step and in total. A blank type uses "Every type". With no SLA, a request is flagged after the "working days at one step" threshold above. Whether ARTA (RA 11032) time limits apply to internal HR requests is not settled; enter BDH's own targets from an office order.</p>
-  <div class="table-scroll"><table class="dv2-table">
-    <tr><th>Request type</th>{% for s in steps %}<th class="num">{{ s }}</th>{% endfor %}</tr>
-    {% for r in sla %}<tr><td>{{ r.label }}</td>{% for c in r.cells %}<td class="num">{{ c.value|default_if_none:"—" }}</td>{% endfor %}</tr>{% endfor %}
-  </table></div>
-  {% if editable %}
-  <form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="value">
-    <label>Setting <select name="key">{% for r in sla %}{% for c in r.cells %}<option value="{{ c.key }}">{{ r.label }} &ndash; {% cycle 'Endorsement' 'Validation' 'HR' 'AO' 'COH' 'Total' %}</option>{% endfor %}{% resetcycle %}{% endfor %}</select></label>
-    <label>Days <input name="value" size="4" inputmode="numeric"></label>
-    <label>From <input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
-    <label>Approval ref. <input name="approval_ref" size="14"></label><button type="submit" class="btn-sm">Save</button></form>
-  {% endif %}
+<div class="card" id="groups">
+  <div class="dv2-panel-head"><h2>Clinical / non-clinical sections</h2></div>
+  <p class="dv2-small" style="margin-top:0">Used by the Staff group filter and the clinical share of staff (WF-03).</p>
+  <div class="dv2-tags">
+    {% for r in sections %}
+    <div class="dv2-tagrow"><span>{{ r.s.name }}</span>
+      <span class="dv2-toggle" role="radiogroup" aria-label="{{ r.s.name }}">
+        {% for code, label in groups %}<label><input type="radio" name="g__{{ r.s.pk }}" value="{{ code }}" data-orig="{{ r.group }}" {% if r.group == code %}checked{% endif %} {% if not editable %}disabled{% endif %}><span>{{ label }}</span></label>{% endfor %}
+        <label><input type="radio" name="g__{{ r.s.pk }}" value="" data-orig="{{ r.group }}" {% if not r.group %}checked{% endif %} {% if not editable %}disabled{% endif %}><span>Not tagged</span></label>
+      </span></div>
+    {% endfor %}
+  </div>
 </div>
 
-<div class="card">
-  <h2 class="mt-0">Clinical / non-clinical sections</h2>
-  <div class="table-scroll"><table class="dv2-table">
-    <tr><th>Section</th><th>Staff group</th></tr>
-    {% for r in sections %}<tr><td>{{ r.s.name }}</td><td>{% if editable %}<form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="group"><input type="hidden" name="section" value="{{ r.s.pk }}">
-      <select name="group"><option value="">Not tagged</option>{% for code, label in groups %}<option value="{{ code }}" {% if r.group == code %}selected{% endif %}>{{ label }}</option>{% endfor %}</select><button type="submit" class="btn-sm">Save</button></form>
-      {% else %}{% for code, label in groups %}{% if r.group == code %}{{ label }}{% endif %}{% endfor %}{% endif %}</td></tr>{% endfor %}
-  </table></div>
+{% if editable %}
+<div class="dv2-savebar" id="savebar" hidden>
+  <span class="count" id="dirty-count" aria-live="polite"></span>
+  <label>Effective from<input type="date" name="effective_from" value="{{ today|date:'Y-m-d' }}"></label>
+  <label>Approval reference <span id="ref-hint">(required for targets and SLA)</span><input name="approval_ref" id="approval-ref" size="22" placeholder="e.g. Office Order No. 12 s. 2027"></label>
+  <button type="button" class="btn-secondary" id="discard">Discard</button>
+  <button type="submit">Save changes</button>
 </div>
+{% endif %}
+</form>
 
-<div class="card">
+<div class="card" id="minimum">
   <h2 class="mt-0">Minimum staff per shift</h2>
-  <p class="dv2-small">From the Chief Nurse or section heads, approved by the COH. A unit line wins over its section's line. Latest line per unit and shift applies.</p>
+  <p class="dv2-small">From the Chief Nurse or section heads, approved by the COH. A unit line wins over its section's line. The latest line per unit and shift applies.</p>
   <div class="table-scroll"><table class="dv2-table">
     <tr><th>Section</th><th>Unit</th><th>Shift</th><th class="num">Minimum</th><th>From</th><th>Approval ref.</th></tr>
     {% for m in minimums %}<tr><td>{{ m.section.name }}</td><td>{{ m.unit.name|default:"(whole section)" }}</td><td>{{ m.shift.code }}</td><td class="num">{{ m.minimum }}</td><td>{{ m.effective_from }}</td><td>{{ m.approval_ref }}</td></tr>
-    {% empty %}<tr><td colspan="6" class="muted">None set yet, so the coverage figure shows "No data".</td></tr>{% endfor %}
+    {% empty %}<tr><td colspan="6" class="muted">None set yet, so shift coverage (WF-08) shows "No data".</td></tr>{% endfor %}
   </table></div>
   {% if editable %}
   <form method="post" class="dv2-filters">{% csrf_token %}<input type="hidden" name="kind" value="minimum">
@@ -67,7 +77,7 @@
 
 <div class="card">
   <h2 class="mt-0">Monthly figures</h2>
-  <p class="dv2-small">Saved automatically on the 1st of each month (manage.py dashboard_snapshot). Lock a month after HR checks it: a locked month never changes.</p>
+  <p class="dv2-small">Saved automatically on the 1st of each month. Lock a month after HR checks it: a locked month never changes.</p>
   <div class="table-scroll"><table class="dv2-table">
     <tr><th>Month</th><th>Saved</th><th>Locked</th></tr>
     {% for s in months %}<tr><td>{{ s.year }}-{{ s.month|stringformat:"02d" }}</td><td>{{ s.computed_at|date:"M j, Y g:i A" }}</td>
@@ -81,4 +91,33 @@
     <button type="submit" class="btn-sm">Save this month now</button></form>
   {% endif %}
 </div>
+
+{% if editable %}
+<script>
+(function () {
+  var form = document.getElementById("batch"), bar = document.getElementById("savebar");
+  var count = document.getElementById("dirty-count"), ref = document.getElementById("approval-ref");
+  function same(a, b) { a = (a || "").trim(); b = (b || "").trim(); return a === b || (a !== "" && b !== "" && Number(a) === Number(b)); }
+  function check() {
+    var n = 0, needRef = false;
+    form.querySelectorAll("input[name^='v__']").forEach(function (i) {
+      var d = !same(i.value, i.dataset.orig); i.classList.toggle("dv2-dirty", d); if (d) { n++; needRef = true; }
+    });
+    var seen = {};
+    form.querySelectorAll("input[name^='g__']:checked").forEach(function (i) { if (i.value !== i.dataset.orig) n++; });
+    bar.hidden = n === 0;
+    count.textContent = n + " unsaved change" + (n === 1 ? "" : "s");
+    ref.required = needRef;
+  }
+  form.addEventListener("input", check); form.addEventListener("change", check);
+  document.getElementById("discard").addEventListener("click", function () { form.reset(); check(); });
+  form.addEventListener("submit", function (e) {
+    if (ref.required && !ref.value.trim()) { e.preventDefault(); ref.focus(); ref.reportValidity && ref.reportValidity(); }
+  });
+  window.addEventListener("beforeunload", function (e) { if (!bar.hidden && !form.dataset.sending) { e.preventDefault(); e.returnValue = ""; } });
+  form.addEventListener("submit", function () { form.dataset.sending = "1"; });
+  check();
+})();
+</script>
+{% endif %}
 {% endblock %}

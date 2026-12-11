@@ -4,39 +4,65 @@
 {% block content %}
 {% include "dashboard/v2/_top.html" with heading=domain_label %}
 
+{% if gaps %}
+<div class="dv2-gaps" role="region" aria-label="Missing data">
+  {% for g in gaps %}
+  <div class="dv2-gap"><span class="ico" aria-hidden="true">!</span>
+    <span>{{ g.text }}<span class="aff">Affects {{ g.affects }}</span></span>
+    <a href="{{ g.link }}">{{ g.link_text }} &rarr;</a></div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <div class="dv2-cards">
   {% for c in cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}
 </div>
 
 {% if domain == "processing" %}
 <div class="card">
-  <h2 class="mt-0">By request type (finished in {{ period_label }})</h2>
-  <p class="dv2-small">Working days at BDH steps only: time returned to the requester, waiting for a partner's consent, or at the Capitol is not counted. Targets come from Settings.</p>
-  <div class="table-scroll"><table class="dv2-table">
+  <div class="dv2-panel-head"><h2>Approval pipeline</h2><a class="dv2-small" href="{% url 'dashboard:v2_list' 'OP-02' %}?{{ query }}">List the open requests</a></div>
+  <p class="dv2-small" style="margin-top:0">Open now at each BDH step, how long they have waited there (working days), and the median time at the step for requests finished in {{ period_label }}. Time with the requester, waiting for a partner's consent, or at the Capitol is not BDH time and is left out. A red outline marks the bottleneck (most requests past their step target).</p>
+  <div class="dv2-pipe">
+    {% for s in pipeline %}
+    <div class="dv2-step{% if s.hot %} hot{% endif %}">
+      <h3>{{ s.label }}{% if s.hot %}<span class="dv2-status st-act">Bottleneck</span>{% endif %}</h3>
+      <div class="who">{{ s.who }}</div>
+      <div class="big">{{ s.open }} <small>open</small></div>
+      <div class="dv2-ages" role="img" aria-label="{% for b in s.buckets %}{{ b.n }} at {{ b.label }} days{% if not forloop.last %}, {% endif %}{% endfor %}">{% for b in s.buckets %}{% if b.n %}<span class="{{ b.cls }}" style="width:{{ b.pct }}%"></span>{% endif %}{% endfor %}</div>
+      <div class="dv2-agegrid">{% for b in s.buckets %}<span><b>{{ b.n }}</b>{% if b.label == "over 15" %}15+{% else %}{{ b.label }}{% endif %}d</span>{% endfor %}</div>
+      <div class="facts">
+        <span>{% if s.late %}<span class="late">{{ s.late }} past target</span>{% else %}None past target{% endif %}</span>
+        <span>Median <strong>{{ s.median }}</strong>{% if s.median != "—" %} wd{% endif %} &middot; {{ s.finished }} finished</span>
+        <span>Step target: {% if s.target is not None %}<strong>{{ s.target }} wd</strong>{% else %}not set{% endif %}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="dv2-small" style="margin:0">Age colours: <span class="dv2-keys" style="display:inline-flex"><span><i class="age0"></i>0-3</span><span><i class="age1"></i>4-7</span><span><i class="age2"></i>8-15</span><span><i class="age3"></i>over 15 working days</span></span></p>
+</div>
+
+<div class="card">
+  <div class="dv2-panel-head"><h2>By request type (finished in {{ period_label }})</h2>
+    {% if any_inactive %}<label class="dv2-small" style="display:flex;gap:0.35rem;align-items:center"><input type="checkbox" checked onchange="document.getElementById('types').classList.toggle('only-active', this.checked)"> Active types only</label>{% endif %}</div>
+  <p class="dv2-small" style="margin-top:0">Working days at BDH steps only. Targets come from Settings.</p>
+  <div class="table-scroll"><table class="dv2-table only-active" id="types">
     <tr><th>Request type</th><th class="num">Finished</th><th class="num">Median days</th><th class="num">90% within</th><th class="num">SLA target</th><th class="num">Within SLA</th><th class="num">Returned</th></tr>
-    {% for r in type_rows %}<tr><td>{{ r.label }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.median }}</td><td class="num">{{ r.p90|default:"—" }}</td><td class="num">{{ r.target|default:"not set" }}</td><td class="num">{{ r.within }}</td><td class="num">{{ r.returned }}</td></tr>{% endfor %}
+    {% for r in type_rows %}<tr{% if not r.active %} class="inactive"{% endif %}><td>{{ r.label }}</td><td class="num">{{ r.n }}</td><td class="num">{{ r.median }}</td><td class="num">{{ r.p90|default:"—" }}</td><td class="num">{{ r.target|default:"not set" }}</td><td class="num">{{ r.within }}</td><td class="num">{{ r.returned }}</td></tr>{% endfor %}
+    <tr class="none-row"><td colspan="7" class="muted">No request finished in {{ period_label }}.</td></tr>
   </table></div>
 </div>
-<div class="dv2-two">
-  <div class="card">
-    <h2 class="mt-0">Open requests by age (working days at the current step)</h2>
-    <div class="table-scroll"><table class="dv2-table">
-      <tr><th>Step</th>{% for b in buckets %}<th class="num">{{ b }}</th>{% endfor %}<th class="num">Total</th></tr>
-      {% for r in aging %}<tr><td>{{ r.step }}</td>{% for n in r.cells %}<td class="num">{{ n }}</td>{% endfor %}<td class="num">{{ r.total }}</td></tr>{% endfor %}
-    </table></div>
-    <p><a href="{% url 'dashboard:v2_list' 'OP-02' %}?{{ query }}">List the open requests</a></p>
-  </div>
-  <div class="card chart-card"><div class="svg-chart-wrap">{{ step_chart }}</div></div>
-</div>
+<style>#types.only-active tr.inactive{display:none} #types tr.none-row{display:none} #types.only-active:not(:has(tr:not(.inactive):not(.none-row) td)) tr.none-row{display:table-row}</style>
 {% endif %}
 
+{% if show_breakdowns %}
 {% for c in cards %}{% if c.breakdown %}
-<details class="dash-section" open>
+<details class="dash-section" {% if forloop.counter0 < 3 %}open{% endif %}>
   <summary><h2>{{ c.m.id }} {{ c.m.name }}: breakdown</h2></summary>
   <div class="table-scroll"><table class="dv2-table">
     {% for k, v in c.breakdown %}<tr><td>{{ k }}</td><td class="num">{{ v }}</td></tr>{% endfor %}
   </table></div>
 </details>
 {% endif %}{% endfor %}
-<p class="dv2-small">Click a card to see the records behind it. <a href="{% url 'dashboard:v2_dictionary' %}">How each figure is calculated</a>.</p>
+{% endif %}
+<p class="dv2-small">Select a card to see the records behind it. <a href="{% url 'dashboard:v2_dictionary' %}">How each figure is calculated</a>.</p>
 {% endblock %}

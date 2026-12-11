@@ -376,7 +376,8 @@ class PageTests(Base):
              ("dashboard:v2_domain", ["processing"]), ("dashboard:v2_domain", ["attendance"]),
              ("dashboard:v2_domain", ["compliance"]), ("dashboard:v2_list", ["OP-02"]),
              ("dashboard:v2_list", ["WF-11"]), ("dashboard:v2_trends", []), ("dashboard:v2_dictionary", []),
-             ("dashboard:v2_actions", []), ("dashboard:v2_settings", []), ("dashboard:v2_access_log", [])]
+             ("dashboard:v2_actions", []), ("dashboard:v2_settings", []), ("dashboard:v2_access_log", []),
+             ("dashboard:v2_gaps", ["birthdate"])]
 
     def test_hr_ao_coh_open_every_page(self):
         for who in (self.hr, self.ao, self.coh):
@@ -439,3 +440,116 @@ class SwitchOffTests(Base):
         self.assertEqual(self.client.get(reverse("dashboard:v2_actions")).status_code, 404)
         self.client.get(reverse("dashboard:leave_balance_report"), {"format": "xlsx"})
         self.assertFalse(AccessLog.objects.exists())
+
+
+# -- UI/UX redesign (owner brief 2026-12-11) -------------------------------------------
+
+class ChartScaleTests(TestCase):
+    def test_whole_number_ticks(self):
+        from .charts import _nice_ticks
+
+        self.assertEqual(_nice_ticks(37), (40, 10))
+        self.assertEqual(_nice_ticks(49), (60, 10))
+        self.assertEqual(_nice_ticks(14), (20, 5))
+        for v in (3, 7, 14, 37, 49, 120, 999):
+            top, step = _nice_ticks(v)
+            self.assertEqual(step, int(step))
+            self.assertGreaterEqual(top, v)
+            self.assertLessEqual(top / step, 6)
+        self.assertEqual(_nice_ticks(1.5)[1], 0.5)  # medians under 2 days may use half steps
+
+    def test_not_tracked_months_are_gaps_not_zero(self):
+        from .charts import line_chart
+
+        svg = str(line_chart([{"label": "Jan 2026", "count": None, "source": "Not tracked"},
+                              {"label": "Feb 2026", "count": 12, "source": "Saved"},
+                              {"label": "Mar 2026", "count": 20, "source": "Live"}], "t", "Count"))
+        self.assertIn("not tracked yet", svg)
+        self.assertEqual(svg.count("<circle"), 2)
+        self.assertNotIn(">12.5<", svg)
+
+
+@override_settings(DASHBOARD_V2=True)
+class RedesignTests(Base):
+    def _item(self, key, rule="forced_leave", sev=ActionItem.WATCH, over=None, age=None):
+        now = timezone.now()
+        return ActionItem.objects.create(key=key, rule=rule, domain="attendance", severity=sev, title=f"Item {key}",
+                                         first_seen=now, last_seen=now, over_by=over, age_days=age)
+
+    def test_settings_batch_needs_reference_and_saves_only_changes(self):
+        url = reverse("dashboard:v2_settings")
+        self.client.force_login(self.hr.user)
+        data = {"kind": "batch", "v__target.OP-05": "90", "v__sla.ALL.HR": "2", "v__attention.step_days": "5",
+                "g__%d" % self.er.pk: "CLINICAL", "effective_from": timezone.localdate().isoformat()}
+        self.client.post(url, data)
+        self.assertIsNone(store.get("target.OP-05"))  # no reference: nothing saved, tag included
+        self.assertFalse(SectionGroup.objects.filter(section=self.er).exists())
+        self.client.post(url, {**data, "approval_ref": "Office Order 1"})
+        self.assertEqual(store.get("target.OP-05"), Decimal("90"))
+        self.assertEqual(store.get("sla.ALL.HR"), Decimal("2"))
+        self.assertFalse(store.history("attention.step_days").exists())  # unchanged value: no history line
+        self.assertEqual(SectionGroup.objects.get(section=self.er).group, "CLINICAL")
+        self.assertEqual(store.history("target.OP-05").first().approval_ref, "Office Order 1")
+        self.client.force_login(self.ao.user)
+        self.assertEqual(self.client.post(url, {**data, "approval_ref": "x"}).status_code, 403)
+
+    def test_quick_assign_from_the_list(self):
+        a, b = self._item("q1"), self._item("q2")
+        url = reverse("dashboard:v2_actions_quick")
+        hrp = make_employee("hrp2", "HRP-2", RoleAssignment.HR_PROCESSOR, [self.adm])
+        self.client.force_login(hrp.user)
+        self.assertEqual(self.client.post(url, {"ids": f"{a.pk}", "owner": hrp.pk}).status_code, 403)
+        self.client.force_login(self.ao.user)
+        r = self.client.post(url, {"ids": f"{a.pk},{b.pk}", "owner": hrp.pk, "due_date": "2030-01-31",
+                                   "next": "https://evil.example/"})
+        self.assertEqual(r["Location"], "/dashboard/actions/")
+        for i in (a, b):
+            i.refresh_from_db()
+            self.assertEqual(i.owner, hrp)
+            self.assertEqual(i.status, ActionItem.ASSIGNED)
+            self.assertEqual(i.due_date, date(2030, 1, 31))
+            note = i.notes.filter(by=self.ao.user).get()
+            self.assertIn("set from the list by", note.note)
+        self.assertTrue(AccessLog.objects.filter(kind=AccessLog.ACTION).exists())
+
+    def test_same_kind_watch_items_fold_into_one_row(self):
+        for n in range(4):
+            self._item(f"f{n}")
+        from unittest import mock
+
+        self.client.force_login(self.hr.user)
+        with mock.patch("dashboard.views_v2.attention.sync"):  # keep the hand-made items open
+            r = self.client.get(reverse("dashboard:v2_actions"))
+        mine = [g for g in r.context["groups"] if g["rule"] == "forced_leave"]
+        self.assertEqual(len(mine), 1)
+        self.assertEqual(len(mine[0]["items"]), 4)
+        self.assertFalse(any(row["item"].rule == "forced_leave" for row in r.context["rows"]))
+
+    def test_needs_attention_most_overdue_first(self):
+        from . import views_v2
+
+        self._item("s1", rule="sla", sev=ActionItem.ACT, over=2, age=4)
+        self._item("s2", rule="sla", sev=ActionItem.ACT, over=12, age=14)
+        self._item("w1", rule="sla", sev=ActionItem.WATCH, over=0, age=1)
+        order = [i.key for i in views_v2._attention_order(ActionItem.objects.all())]
+        self.assertEqual(order, ["s2", "s1", "w1"])
+
+    def test_pipeline_and_gap_banners(self):
+        self.client.force_login(self.hr.user)
+        r = self.client.get(reverse("dashboard:v2_domain", args=["processing"]))
+        self.assertContains(r, "Approval pipeline")
+        self.assertEqual([s["code"] for s in r.context["pipeline"]], processing.BDH_STEPS)
+        self.assertNotContains(r, "OP-01 Requests filed: breakdown")
+        r = self.client.get(reverse("dashboard:v2_domain", args=["workforce"]))
+        self.assertContains(r, "birth date not recorded")
+        r = self.client.get(reverse("dashboard:v2_gaps", args=["birthdate"]))
+        self.assertContains(r, "Nurse")
+        self.assertEqual(self.client.get(reverse("dashboard:v2_gaps", args=["nope"])).status_code, 404)
+
+    def test_dictionary_readiness(self):
+        self.client.force_login(self.hr.user)
+        r = self.client.get(reverse("dashboard:v2_dictionary"))
+        states = {row["m"].id: row["state"] for row in r.context["rows"]}
+        self.assertEqual(states["WF-11"], "waiting")
+        self.assertEqual(states["OP-05"], "setup")
+        self.assertEqual(states["WF-01"], "live")

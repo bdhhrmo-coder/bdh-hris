@@ -2,12 +2,56 @@
 {% block title %}How figures are calculated | Dashboard{% endblock %}
 {% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
 {% block content %}
-<h1>How each dashboard figure is calculated</h1>
-<p class="dv2-small">Every figure is computed from Kaagapay records when the page loads. A blank base shows "No data", never 0%. Status: On target / Watch / Act now; "No target set" until HR enters a target in Settings with its approval reference.</p>
-<div class="card"><div class="table-scroll"><table class="dv2-table">
-  <tr><th>ID</th><th>Figure</th><th>Domain</th><th>Definition and formula</th><th>Records used</th><th>Refresh</th><th>Target</th></tr>
-  {% for r in rows %}{% with m=r.m %}<tr><td>{{ m.id }}</td><td>{{ m.name }}</td><td>{{ r.domain }}</td>
-    <td>{{ m.definition }}<br><span class="dv2-small">{{ m.formula }}</span></td><td>{{ m.sources }}</td><td>{{ m.refresh }}</td>
-    <td>{% if m.needs %}Waits for the {{ m.needs }} module{% elif m.problem_level %}0 (any is flagged){% elif m.target_key %}Settings{% else %}—{% endif %}</td></tr>{% endwith %}{% endfor %}
+{% include "dashboard/v2/_top.html" with heading="How each figure is calculated" %}
+<p class="dv2-small" style="margin-top:0">Every figure is worked out from Kaagapay records when the page loads. A blank base shows "No data", never 0%. Status (On target / Watch / Act now) shows only once HR enters a target in Settings with its approval reference.</p>
+
+<div class="dv2-filterbar dv2-sticky" id="dict-bar">
+  <div class="dv2-filters">
+    <label class="grow">Search<input type="search" id="dict-q" placeholder="Name, ID (e.g. OP-03) or words in the definition" style="min-width:20rem"></label>
+    <label>Domain<select id="dict-domain"><option value="">All domains</option>{% for code, label in domains %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+    <div><span class="dv2-small" style="display:block;font-weight:700;text-transform:uppercase;font-size:0.72rem;margin-bottom:0.15rem">Data readiness</span>
+      <span class="dv2-seg" role="group" aria-label="Data readiness">
+        <button type="button" data-state="" aria-pressed="true">All {{ rows|length }}</button>
+        <button type="button" data-state="live" aria-pressed="false">Ready {{ counts.live }}</button>
+        <button type="button" data-state="setup" aria-pressed="false">Needs setup {{ counts.setup }}</button>
+        <button type="button" data-state="waiting" aria-pressed="false">Waiting on module {{ counts.waiting }}</button>
+      </span></div>
+  </div>
+  <p class="dv2-legend" id="dict-count" aria-live="polite"></p>
+</div>
+
+<div class="card"><div class="table-scroll"><table class="dv2-table" id="dict">
+  <tr><th>ID</th><th>Figure</th><th>Readiness</th><th>Definition and formula</th><th>Records used</th><th>Refresh</th><th>Target</th></tr>
+  {% for r in rows %}{% with m=r.m %}<tr data-domain="{{ m.domain }}" data-state="{{ r.state }}" data-text="{{ m.id|lower }} {{ m.name|lower }} {{ m.definition|lower }} {{ m.formula|lower }}">
+    <td><a href="{% url 'dashboard:v2_list' m.id %}">{{ m.id }}</a></td><td><strong>{{ m.name }}</strong><br><span class="dv2-small">{{ r.domain }}</span></td>
+    <td><span class="dv2-ready {{ r.state }}">{% if r.state == "live" %}Ready{% elif r.state == "setup" %}Needs setup{% else %}Waiting on module{% endif %}</span><br><span class="dv2-small">{{ r.why }}</span></td>
+    <td>{{ m.definition }}<br><span class="dv2-small">{{ m.formula }}</span></td><td>{{ m.sources }}</td><td class="dv2-small">{{ m.refresh }}</td>
+    <td>{% if m.needs %}—{% elif m.problem_level %}0 (any is flagged){% elif m.target_key %}<a href="{% url 'dashboard:v2_settings' %}">Settings</a>{% else %}—{% endif %}</td></tr>{% endwith %}{% endfor %}
+  <tr id="dict-none" hidden><td colspan="7" class="muted">No figure matches.</td></tr>
 </table></div></div>
+<script>
+(function () {
+  var q = document.getElementById("dict-q"), dom = document.getElementById("dict-domain"), state = "";
+  var rows = Array.prototype.slice.call(document.querySelectorAll("#dict tr[data-state]"));
+  var out = document.getElementById("dict-count"), none = document.getElementById("dict-none");
+  function run() {
+    var t = q.value.trim().toLowerCase(), d = dom.value, n = 0;
+    rows.forEach(function (r) {
+      var ok = (!t || r.dataset.text.indexOf(t) !== -1) && (!d || r.dataset.domain === d) && (!state || r.dataset.state === state);
+      r.hidden = !ok; if (ok) n++;
+    });
+    none.hidden = n !== 0;
+    out.textContent = "Showing " + n + " of " + rows.length + " figures.";
+  }
+  q.addEventListener("input", run); dom.addEventListener("change", run);
+  document.querySelectorAll(".dv2-seg button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state = b.dataset.state;
+      document.querySelectorAll(".dv2-seg button").forEach(function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      run();
+    });
+  });
+  run();
+})();
+</script>
 {% endblock %}

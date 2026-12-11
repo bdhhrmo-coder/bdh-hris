@@ -1,9 +1,8 @@
-<a class="dv2-card {{ c.status_class }}" href="{% url 'dashboard:v2_list' c.m.id %}?{{ query }}" aria-label="{{ c.m.name }}: {{ c.value }}, {{ c.status_label }}. Open the records.">
-  <span class="dv2-id">{{ c.m.id }}</span>
+<a class="dv2-card{% if c.pill %} {{ c.status_class }}{% endif %}" href="{% url 'dashboard:v2_list' c.m.id %}?{{ query }}" aria-label="{{ c.m.name }}: {{ c.value }}{% if c.pill %}, {{ c.status_label }}{% endif %}. Open the records.">
+  <span class="dv2-card-top"><span class="dv2-id">{{ c.m.id }}</span>{% if c.m.needs %}{% elif c.now %}<span class="dv2-tag">Today</span>{% else %}<span class="dv2-tag period">Period</span>{% endif %}</span>
   <span class="dv2-name">{{ c.m.name }}</span>
-  <span class="dv2-value">{{ c.value }}{% if c.m.unit == "days" and c.res.value is not None %} <small class="dv2-small">working days</small>{% elif c.m.unit == "hours" and c.res.value is not None %} <small class="dv2-small">hours</small>{% endif %}</span>
-  <span class="dv2-status">{{ c.status_label }}</span>
-  {% if c.target %}<span class="dv2-sub">Target: {% if c.m.better == "lower" %}&le;{% else %}&ge;{% endif %} {{ c.target }}</span>{% endif %}
-  {% if c.res.note %}<span class="dv2-sub">{{ c.res.note }}</span>{% endif %}
-  {% if c.delta %}<span class="dv2-sub">{{ c.delta }}</span>{% endif %}
+  <span class="dv2-value{% if c.res.value is None %} is-empty{% endif %}">{{ c.value }}{% if c.m.unit == "days" and c.res.value is not None %} <small>working days</small>{% elif c.m.unit == "hours" and c.res.value is not None %} <small>hours</small>{% endif %}</span>
+  {% if c.pill or c.target %}<span class="dv2-line">{% if c.pill %}<span class="dv2-status {{ c.status_class }}">{{ c.status_label }}</span>{% endif %}{% if c.target %}<span class="dv2-sub">Target {% if c.m.better == "lower" %}&le;{% else %}&ge;{% endif %} {{ c.target }}</span>{% endif %}</span>{% endif %}
+  {% if c.m.needs %}<span class="dv2-muted">Waits for the {{ c.m.needs }} module</span>{% elif c.nodata %}<span class="dv2-muted">No data{% if c.res.note %}: {{ c.res.note }}{% endif %}</span>{% elif c.res.note %}<span class="dv2-sub">{{ c.res.note }}</span>{% endif %}
+  {% if c.delta and c.delta != "same as previous period" %}<span class="dv2-sub">{{ c.delta }}</span>{% endif %}
 </a>

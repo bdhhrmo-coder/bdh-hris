@@ -110,7 +110,8 @@ def op02_records(ctx):
     items = sorted(open_items(ctx), key=lambda x: -x[1][1])
     return ["Request", "Type", "Waiting at", "Working days there", "Age bucket", "SLA (days)", "Status"], [
         {"cells": [t.label, P.TYPE_LABELS[t.type_code], P.STEP_LABELS[s[0]], s[1], P.aging_bucket(s[1]),
-                   s[2] if s[2] is not None else "default", SLA_WORDS[s[3]]], "link": t.link}
+                   s[2] if s[2] is not None else "default", SLA_WORDS[s[3]]], "link": t.link,
+         "hot": [3, 6] if s[3] == "BREACHED" else []}
         for t, s in items]
 
 
@@ -148,10 +149,20 @@ def op03_records(ctx):
     rows = []
     for t in sorted(_done(ctx), key=lambda t: t.finished_at):
         sd = P.step_days(t, cal)
-        rows.append({"cells": [t.label, P.TYPE_LABELS[t.type_code], _d(t.submitted_at), _d(t.finished_at),
+        day = _d(t.finished_at)
+        steps = []
+        for k, v in sd.items():
+            tgt = P.sla_days(t.type_code, k, day)
+            steps.append({"label": P.STEP_LABELS[k].split(" (")[0], "days": v,
+                          "over": tgt is not None and v > tgt})
+        if steps and not any(x["over"] for x in steps) and len(steps) > 1:
+            slowest = max(steps, key=lambda x: x["days"])
+            if slowest["days"] > 0:
+                slowest["slowest"] = True
+        rows.append({"cells": [t.label, P.TYPE_LABELS[t.type_code], _d(t.submitted_at), day,
                                P.bdh_days(t, cal), P.calendar_days(t),
                                ", ".join(f"{P.STEP_LABELS[k].split(' (')[0]} {v}" for k, v in sd.items()),
-                               "yes" if t.returned else ""], "link": t.link})
+                               "yes" if t.returned else ""], "link": t.link, "steps": steps, "steps_col": 6})
     return ["Request", "Type", "Filed", "BDH finished", "Working days (BDH)", "Calendar days", "Per step",
             "Returned"], rows
 

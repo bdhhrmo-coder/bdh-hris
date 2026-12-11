@@ -17,6 +17,8 @@ urlpatterns = [
     path("dictionary/", views_v2.dictionary, name="v2_dictionary"),
     path("actions/", views_v2.actions, name="v2_actions"),
     path("actions/<int:pk>/", views_v2.action_detail, name="v2_action"),
+    path("actions/quick/", views_v2.actions_quick, name="v2_actions_quick"),
+    path("gaps/<str:kind>/", views_v2.gaps_list, name="v2_gaps"),
     path("settings/", views_v2.settings_page, name="v2_settings"),
     path("access-log/", views_v2.access_log_page, name="v2_access_log"),
 ]

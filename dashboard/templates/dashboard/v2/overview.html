@@ -4,47 +4,59 @@
 {% block content %}
 {% include "dashboard/v2/_top.html" with heading="Executive Dashboard" %}
 
-<div class="dv2-cards">
-  {% for c in cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}
-  <a class="dv2-card {% if act_count %}st-act{% elif item_count %}st-watch{% else %}st-on{% endif %}" href="{% url 'dashboard:v2_actions' %}?{{ query }}">
-    <span class="dv2-id">ACTION CENTER</span>
+<div class="dv2-tier-title"><h2>Right now</h2><span>as of {{ ctx_as_of|date:"M j, Y" }}; these do not change with the period</span></div>
+<div class="dv2-cards tier-5">
+  {% for c in pulse %}{% include "dashboard/v2/_card.html" %}{% endfor %}
+  <a class="dv2-card {% if act_count %}st-act{% elif item_count %}st-watch{% else %}st-on{% endif %}" href="{% url 'dashboard:v2_actions' %}?{{ query }}" aria-label="Action Center: {{ item_count }} open items, {{ act_count }} act now.">
+    <span class="dv2-card-top"><span class="dv2-id">ACTION CENTER</span><span class="dv2-tag">Today</span></span>
     <span class="dv2-name">Open items</span>
     <span class="dv2-value">{{ item_count }}</span>
-    <span class="dv2-status">{% if act_count %}{{ act_count }} Act now{% elif item_count %}Watch{% else %}On target{% endif %}</span>
+    <span class="dv2-line">{% if act_count %}<span class="dv2-status st-act">{{ act_count }} Act now</span>{% elif item_count %}<span class="dv2-status st-watch">Watch</span>{% else %}<span class="dv2-status st-on">All clear</span>{% endif %}</span>
   </a>
+</div>
+
+<div class="dv2-tier-title"><h2>Performance in {{ period_label }}</h2><span>follows the Period filter</span></div>
+<div class="dv2-cards tier-4">
+  {% for c in period_cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}
 </div>
 
 <div class="dv2-two">
   <div class="card">
-    <h2 class="mt-0">Needs attention</h2>
+    <div class="dv2-panel-head"><h2>Needs attention</h2><a class="dv2-small" href="{% url 'dashboard:v2_actions' %}?{{ query }}">Open the Action Center ({{ item_count }})</a></div>
     {% if top_items %}
     <ul class="dv2-items">
       {% for i in top_items %}
-      <li><span class="dv2-status {% if i.severity == 'ACT' %}st-act{% else %}st-watch{% endif %}">{{ i.get_severity_display }}</span>
-        <span><a href="{% url 'dashboard:v2_action' i.pk %}">{{ i.title }}</a>{% if i.owner %} <span class="dv2-small">&middot; {{ i.owner }}</span>{% endif %}</span></li>
+      <li>
+        <span class="dv2-sev{% if i.severity == 'ACT' %} act{% endif %}" title="{{ i.get_severity_display }}" aria-label="{{ i.get_severity_display }}"></span>
+        <span class="what"><a href="{% url 'dashboard:v2_action' i.pk %}">{{ i.short }}</a>
+          <span class="dv2-small">{{ i.section.name|default:"Hospital-wide" }}{% if i.owner %} &middot; {{ i.owner }}{% else %} &middot; no owner yet{% endif %}</span></span>
+        <span class="nums">{% if i.age_days is not None %}<span class="dv2-dur">{{ i.age_days }}d at step</span>{% endif %}{% if i.overdue %}<span class="dv2-dur over">+{{ i.overdue }}d over</span>{% elif i.severity == 'ACT' %}<span class="dv2-status st-act">Act now</span>{% else %}<span class="dv2-status st-watch">Watch</span>{% endif %}</span>
+      </li>
       {% endfor %}
     </ul>
+    <p class="dv2-small" style="margin:0.4rem 0 0">Most overdue first. "d" = working days.</p>
     {% else %}<p class="muted">Nothing needs attention right now.</p>{% endif %}
-    <p><a href="{% url 'dashboard:v2_actions' %}?{{ query }}">Open the Action Center</a></p>
   </div>
   <div class="card chart-card">
     <div class="svg-chart-wrap">{{ wait_chart }}</div>
-    <p><a href="{% url 'dashboard:v2_domain' 'processing' %}?{{ query }}">Processing time and SLA details</a></p>
+    <p class="dv2-small" style="margin:0"><a href="{% url 'dashboard:v2_domain' 'processing' %}?{{ query }}">See the approval pipeline</a></p>
   </div>
 </div>
 
 <div class="card">
-  <h2 class="mt-0">By domain</h2>
+  <div class="dv2-panel-head"><h2>By domain</h2>
+    <span class="dv2-keys"><span><i class="seg-on"></i>On target</span><span><i class="seg-watch"></i>Watch</span><span><i class="seg-act"></i>Act now</span><span><i class="seg-none"></i>No target set</span><span><i class="seg-nodata"></i>No data</span></span></div>
   <div class="dv2-domains">
     {% for d in domains %}
-    <a href="{% url 'dashboard:v2_domain' d.code %}?{{ query }}"><strong>{{ d.label }}</strong><br>
-      <span class="dv2-small">{% if d.act %}{{ d.act }} Act now &middot; {% endif %}{% if d.watch %}{{ d.watch }} Watch &middot; {% endif %}{{ d.on }} On target{% if d.nodata %} &middot; {{ d.nodata }} No data{% endif %}</span></a>
+    <a href="{% url 'dashboard:v2_domain' d.code %}?{{ query }}"><strong>{{ d.label }}</strong>
+      <span class="dv2-bar" role="img" aria-label="{{ d.on }} on target, {{ d.watch }} watch, {{ d.act }} act now, {{ d.none }} no target set, {{ d.nodata }} no data">{% for k, w in d.bar %}<span class="seg-{{ k }}" style="width:{{ w }}%"></span>{% endfor %}</span>
+      <span class="dv2-small">{{ d.total }} figures{% if d.act %} &middot; <strong class="dv2-overdue">{{ d.act }} act now</strong>{% endif %}{% if d.watch %} &middot; {{ d.watch }} watch{% endif %}{% if d.on %} &middot; {{ d.on }} on target{% endif %}{% if d.nodata %} &middot; {{ d.nodata }} no data{% endif %}</span></a>
     {% endfor %}
   </div>
 </div>
 
 <div class="card chart-card">
   <div class="svg-chart-wrap">{{ trend_chart }}</div>
-  <p class="dv2-small">Past months come from saved monthly figures when they exist. <a href="{% url 'dashboard:v2_trends' %}?{{ query }}">More trends</a> &middot; <a href="{% url 'dashboard:v2_dictionary' %}">How each figure is calculated</a></p>
+  <p class="dv2-small" style="margin:0">Dots: <strong>navy</strong> = locked month, <strong>teal</strong> = saved month, <strong>white</strong> = worked out live. Grey months: before Kaagapay had records (not tracked, not zero). <a href="{% url 'dashboard:v2_trends' %}?{{ query }}">More trends</a></p>
 </div>
 {% endblock %}

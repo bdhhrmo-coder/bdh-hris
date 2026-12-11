@@ -34,6 +34,16 @@ class Problem:
     detail: str = ""
     link: str = ""
     section_id: int = None
+    age_days: int = None
+    over_by: int = None
+
+
+def _section_of(employee_id):
+    """An employee's first section (by id), so staff items show a section and follow the section filter."""
+    from employees.models import Employee
+
+    ids = list(Employee.objects.get(pk=employee_id).sections.values_list("pk", flat=True)) if employee_id else []
+    return _first(ids)
 
 
 def _first(ids):
@@ -50,13 +60,15 @@ def _sla(ctx):
             sev = ActionItem.ACT if state == "BREACHED" else ActionItem.WATCH
             word = "past" if state == "BREACHED" else "near"
             tgt = f"target {target}" if target is not None else "default limit"
+            limit = target if target is not None else store.get("attention.step_days", ctx.today)
+            over = int(days - limit) if limit is not None else None
             out.append(Problem(f"sla:{t.type_code}:{t.pk}:{step}", "sla", "processing", sev,
                                f"{t.label} at {label} for {days} working days ({word} {tgt})",
-                               P.TYPE_LABELS[t.type_code], t.link, _first(t.section_ids)))
+                               P.TYPE_LABELS[t.type_code], t.link, _first(t.section_ids), int(days), over))
         elif step == P.COH:
             out.append(Problem(f"coh:{t.type_code}:{t.pk}", "coh_decision", "governance", ActionItem.WATCH,
                                f"{t.label} waiting for the COH's decision ({days} working days)",
-                               P.TYPE_LABELS[t.type_code], t.link, _first(t.section_ids)))
+                               P.TYPE_LABELS[t.type_code], t.link, _first(t.section_ids), int(days)))
     return out
 
 
@@ -107,7 +119,7 @@ def _contracts(ctx):
 
     return [Problem(f"contract:{c.pk}", "contract", "recruitment", ActionItem.WATCH,
                     f"{c.employee}: COSP contract ends {c.end_date:%b %d, %Y}, no next period entered", "",
-                    reverse("employees:employee_detail", args=[c.employee_id]), None)
+                    reverse("employees:employee_detail", args=[c.employee_id]), _section_of(c.employee_id))
             for c in contracts_ending(ctx)]
 
 
@@ -136,12 +148,13 @@ def _attendance(ctx):
     for line, left in lines:
         out.append(Problem(f"cto:{line.pk}", "cto_expiring", "attendance", ActionItem.WATCH,
                            f"{line.claim.employee}: {left} CTO day(s) to use by {line.use_deadline:%b %d, %Y}", "",
-                           reverse("cto:claim_detail", args=[line.claim_id]), None))
+                           reverse("cto:claim_detail", args=[line.claim_id]),
+                           _section_of(line.claim.employee_id)))
     if ctx.as_of.month >= store.get_int("attention.forced_leave_month", ctx.as_of, 10):
         for e, taken in _forced(ctx):
             out.append(Problem(f"forced:{ctx.as_of.year}:{e.pk}", "forced_leave", "attendance", ActionItem.WATCH,
                                f"{e}: {taken} of 5 forced-leave days taken in {ctx.as_of.year}", "",
-                               reverse("employees:employee_detail", args=[e.pk]), None))
+                               reverse("employees:employee_detail", args=[e.pk]), _section_of(e.pk)))
     latest = biometric_freshness(ctx)
     limit = store.get_int("attention.biometric_days", ctx.as_of, 7)
     if latest is not None and (ctx.today - latest).days > limit:
@@ -162,7 +175,7 @@ def _attendance(ctx):
         if n >= 3:
             out.append(Problem(f"absence:{month_start:%Y-%m}:{e}", "absence", "attendance", ActionItem.WATCH,
                                f"{names[e]}: {n} unplanned absences in {month_start:%B %Y}", "",
-                               reverse("employees:employee_detail", args=[e]), None))
+                               reverse("employees:employee_detail", args=[e]), _section_of(e)))
     return out
 
 
@@ -202,7 +215,8 @@ def sync(ctx, now=None):
         if item is None:
             item = ActionItem.objects.create(key=key, rule=p.rule, domain=p.domain, severity=p.severity,
                                              title=p.title[:200], detail=p.detail[:255], link=p.link,
-                                             section_id=p.section_id, first_seen=now, last_seen=now)
+                                             section_id=p.section_id, age_days=p.age_days, over_by=p.over_by,
+                                             first_seen=now, last_seen=now)
             ActionNote.objects.create(item=item, note="Opened automatically.", change="Opened")
             continue
         changed = []
@@ -214,6 +228,7 @@ def sync(ctx, now=None):
             changed.append(f"Severity: {dict(ActionItem.SEVERITIES)[p.severity]}")
         item.severity, item.title, item.detail, item.link, item.last_seen = (
             p.severity, p.title[:200], p.detail[:255], p.link, now)
+        item.section_id, item.age_days, item.over_by = p.section_id, p.age_days, p.over_by
         item.save()
         for c in changed:
             ActionNote.objects.create(item=item, note=c, change=c)

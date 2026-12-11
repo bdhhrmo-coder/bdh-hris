@@ -1,6 +1,13 @@
 <div class="dv2-head">
-  <h1>{{ heading|default:"Dashboard" }}</h1>
-  <p class="dv2-asof">Figures as of {{ as_of|date:"M j, Y, g:i A" }}{% if biometric_latest %} &middot; Biometric data up to {{ biometric_latest|date:"M j, Y" }}{% else %} &middot; No biometric data yet{% endif %}</p>
+  <div>
+    <h1>{{ heading|default:"Dashboard" }}</h1>
+    {% if not hide_filters %}<p class="dv2-head-sub">Showing <strong>{{ period_label }}</strong>{% if selected_section %} &middot; {{ selected_section.name }}{% endif %}{% if selected_group %} &middot; {% for code, label in groups %}{% if code == selected_group %}{{ label }}{% endif %}{% endfor %} sections{% endif %}</p>{% endif %}
+  </div>
+  <div class="dv2-meta">
+    <span class="dv2-chip" title="Every figure is worked out from Kaagapay records when the page loads."><span class="dot" aria-hidden="true"></span>Figures as of {{ as_of|date:"M j, Y, g:i A" }}</span>
+    <span class="dv2-chip{% if biometric_stale %} is-warn{% endif %}"><span class="dot" aria-hidden="true"></span>{% if biometric_latest %}Biometric data up to {{ biometric_latest|date:"M j, Y" }}{% else %}No biometric data yet{% endif %}</span>
+    <button type="button" class="btn-secondary btn-sm no-print" onclick="window.print()">Print</button>
+  </div>
 </div>
 <nav aria-label="Dashboard pages">
 <ul class="dv2-tabs">
@@ -13,26 +20,33 @@
   <li><a href="{% url 'dashboard:v2_domain' 'compliance' %}?{{ query }}" {% if page == "compliance" %}aria-current="page"{% endif %}>Compliance</a></li>
   <li><a href="{% url 'dashboard:v2_actions' %}?{{ query }}" {% if page == "actions" %}aria-current="page"{% endif %}>Action Center</a></li>
   <li><a href="{% url 'dashboard:v2_trends' %}?{{ query }}" {% if page == "trends" %}aria-current="page"{% endif %}>Trends</a></li>
+  <li class="sep" aria-hidden="true"></li>
   <li><a href="{% url 'dashboard:dashboard_classic' %}">Reports</a></li>
   <li><a href="{% url 'dashboard:v2_settings' %}" {% if page == "settings" %}aria-current="page"{% endif %}>Settings</a></li>
 </ul>
 </nav>
 {% if not hide_filters %}
-<div class="card">
+<div class="dv2-filterbar" x-data="{ period: '{{ period }}' }">
   <button type="button" class="btn-secondary btn-sm dv2-filter-toggle" onclick="this.nextElementSibling.classList.toggle('is-collapsed')">Filters</button>
   <form method="get" class="dv2-filters is-collapsed">
     {% if keep_measure %}<input type="hidden" name="measure" value="{{ keep_measure }}">{% endif %}
     <label>Period
-      <select name="period">
-        <option value="month" {% if get_params.period == "month" or not get_params.period %}selected{% endif %}>Month</option>
-        <option value="quarter" {% if get_params.period == "quarter" %}selected{% endif %}>Quarter</option>
-        <option value="year" {% if get_params.period == "year" %}selected{% endif %}>Year</option>
+      <select name="period" x-model="period">
+        <option value="month" {% if period == "month" %}selected{% endif %}>Month</option>
+        <option value="quarter" {% if period == "quarter" %}selected{% endif %}>Quarter</option>
+        <option value="year" {% if period == "year" %}selected{% endif %}>Year</option>
       </select>
     </label>
-    <label>Year <input type="number" name="year" min="2020" max="2100" value="{{ get_params.year|default:'' }}" placeholder="this year"></label>
-    <label>Month <input type="number" name="month" min="1" max="12" value="{{ get_params.month|default:'' }}" placeholder="1-12"></label>
-    <label>Quarter <input type="number" name="quarter" min="1" max="4" value="{{ get_params.quarter|default:'' }}" placeholder="1-4"></label>
-    <label>Section
+    <label>Year
+      <select name="year">{% for y in years %}<option value="{{ y }}" {% if y == f_year %}selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+    </label>
+    <label x-show="period === 'month'" {% if period != "month" %}style="display:none"{% endif %}>Month
+      <select name="month" :disabled="period !== 'month'">{% for n, name in months %}<option value="{{ n }}" {% if n == f_month %}selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+    </label>
+    <label x-show="period === 'quarter'" {% if period != "quarter" %}style="display:none"{% endif %}>Quarter
+      <select name="quarter" :disabled="period !== 'quarter'">{% for q in "1234" %}<option value="{{ q }}" {% if q|add:0 == f_quarter %}selected{% endif %}>Q{{ q }}</option>{% endfor %}</select>
+    </label>
+    <label class="grow">Section
       <select name="section">
         <option value="">All sections</option>
         {% for s in sections %}<option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
@@ -44,10 +58,9 @@
         {% for code, label in groups %}<option value="{{ code }}" {% if selected_group == code %}selected{% endif %}>{{ label }}</option>{% endfor %}
       </select>
     </label>
-    <button type="submit">Apply</button>
-    <button type="button" class="btn-secondary no-print" onclick="window.print()">Print</button>
+    <button type="submit">Apply filters</button>
   </form>
-  <p class="dv2-small" style="margin:0.4rem 0 0">Showing <strong>{{ period_label }}</strong>{% if selected_section %} &middot; {{ selected_section.name }}{% endif %}{% if selected_group %} &middot; {% for code, label in groups %}{% if code == selected_group %}{{ label }}{% endif %}{% endfor %} sections{% endif %}. Staff in two sections count in each section.</p>
+  <p class="dv2-legend"><span><span class="dv2-tag">Today</span> as of {{ ctx_as_of|date:"M j, Y" }}: does not change with the period</span><span><span class="dv2-tag period">Period</span> counted over {{ period_label }}</span><span>Staff in two sections count in each section.</span></p>
 </div>
 <script>(function(){var f=document.querySelector('.dv2-filters'); if (f && window.innerWidth > 700) f.classList.remove('is-collapsed');})();</script>
 {% endif %}
