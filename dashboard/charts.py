@@ -145,9 +145,9 @@ def section_rate_chart(rows, title, target=None):
     return _svg(width, height, title, "".join(out), "chart-bars-h")
 
 
-def count_bar_chart(rows, title, xlabel=""):
+def count_bar_chart(rows, title, xlabel="", ylabel="Employees", width=760):
     """Vertical bars (e.g. age groups) with the count above each bar."""
-    width, height, left, top, bottom = 760, 300, 50, 34, 56
+    height, left, top, bottom = (300, 50, 34, 56) if width >= 700 else (300, 44, 34, 56)
     plot_w, plot_h = width - left - 20, height - top - bottom
     values = [r["count"] for r in rows]
     vmax = _nice_max(max(values + [1]) * 1.15)
@@ -177,7 +177,7 @@ def count_bar_chart(rows, title, xlabel=""):
         out.append(f'<text class="chart-axis" x="{left + plot_w / 2:.0f}" y="{height - 12}" text-anchor="middle">'
                    f'{escape(xlabel)}</text>')
     out.append(f'<text class="chart-axis" transform="translate(12 {top + plot_h / 2:.0f}) rotate(-90)" '
-               f'text-anchor="middle">Employees</text>')
+               f'text-anchor="middle">{escape(ylabel)}</text>')
     return _svg(width, height, title, "".join(out), "chart-bars-v")
 
 

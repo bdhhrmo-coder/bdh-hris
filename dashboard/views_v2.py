@@ -122,8 +122,10 @@ def _prev(ctx):
     return prev
 
 
-def _bars(rows, title, xlabel=""):
-    return charts.count_bar_chart([{"label": k, "count": float(v)} for k, v in rows], title, xlabel)
+def _bars(rows, title, xlabel="", ylabel="Requests"):
+    """Bar chart sized for a half-width card (narrow canvas keeps the labels readable)."""
+    return charts.count_bar_chart([{"label": k, "count": int(v) if v == int(v) else float(v)} for k, v in rows], title, xlabel,
+                                  ylabel=ylabel, width=460)
 
 
 def _items_for(ctx):
@@ -157,7 +159,7 @@ def overview(request):
     return render(request, "dashboard/v2/overview.html", {
         **_filters(request, ctx), "cards": cards, "domains": domains, "top_items": items[:6],
         "act_count": sum(1 for i in items if i.severity == ActionItem.ACT), "item_count": len(items),
-        "wait_chart": _bars(op02.breakdown, "Where open requests wait now", "Step"),
+        "wait_chart": _bars([(k.split(" (")[0], v) for k, v in op02.breakdown], "Where open requests wait now", "Step"),
         "trend_chart": _trend_chart("OP-01", ctx), "page": "overview"})
 
 
@@ -178,7 +180,8 @@ def domain_page(request, domain):
         med = step_medians(ctx)
         extra["step_chart"] = _bars([(processing.STEP_LABELS[s].split(" (")[0], med[s][0])
                                      for s in processing.BDH_STEPS if s in med],
-                                    "Median working days at each step (requests finished in the period)", "Step")
+                                    "Median working days at each step (finished in the period)", "Step",
+                                    ylabel="Working days")
         extra["type_rows"] = _type_rows(ctx)
     _log(request, AccessLog.VIEW, DOMAIN_LABELS[domain], access_log.filters_text(request.GET))
     return render(request, "dashboard/v2/domain.html", {
