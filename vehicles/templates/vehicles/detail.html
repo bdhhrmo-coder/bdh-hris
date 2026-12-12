@@ -1,7 +1,9 @@
-{% extends "base.html" %}
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
 {% load ui badges %}
 {% block title %}{{ vr.reference }}{% endblock %}
-{% block content %}
+{% block veh_tabs %}{% if vr.is_ambulance %}{% vehicle_tabs "amb" %}{% else %}{% vehicle_tabs "dispatch" %}{% endif %}{% endblock %}
+{% block veh_content %}
 {% if vr.is_ambulance %}<p><a href="{% url 'vehicles:ambulance' %}">&larr; Ambulance Log</a></p>{% elif vr.employee.user_id == request.user.pk %}<p><a href="{% url 'vehicles:mine' %}">&larr; My Vehicle Requests</a></p>{% endif %}
 <div class="split-row spread">
   <h1>{% if vr.is_ambulance %}Ambulance trip {% endif %}{{ vr.reference }}</h1>
@@ -19,7 +21,7 @@
     <tr><th>Requesting unit</th><td>{{ vr.unit.name|default:vr.section }} <span class="muted">({{ vr.section }})</span></td></tr>
     <tr><th>Request received</th><td>{{ vr.received_at|date:"l, M d, Y g:i A" }}</td></tr>
     <tr><th>Recorded by</th><td>{{ vr.employee.full_name }} <span class="muted">({% filed vr %})</span></td></tr>
-    <tr><th>Destination facility</th><td>{{ vr.destination }}</td></tr>
+    <tr><th>Destination facility or barangay</th><td>{{ vr.destination }}</td></tr>
     <tr><th>Purpose</th><td>{{ vr.get_medical_purpose_display }}{% if vr.purpose %}: {{ vr.purpose }}{% endif %}</td></tr>
     {% if vr.status == "NOT_SERVED" %}
     <tr><th>Ambulance</th><td>Not available. Handled by: {{ vr.get_unavailable_handling_display }}</td></tr>
@@ -80,31 +82,42 @@
   {% endif %}
 
   {% if f.assign %}
-  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:12px"
+        x-data="{ vClash: false, dClash: false, pick(e, key) { const o = e.target.selectedOptions[0]; this[key] = !!(o && o.dataset.clash); } }"
+        x-init="vClash = !!($refs.veh.selectedOptions[0] || {dataset:{}}).dataset.clash; dClash = !!($refs.drv.selectedOptions[0] || {dataset:{}}).dataset.clash">{% csrf_token %}
     <input type="hidden" name="action" value="assign">
-    <label class="jo-lbl">{% if vr.status == "ASSIGNED" %}Change the vehicle or driver (before departure){% else %}Assign a vehicle and a driver{% endif %}</label>
-    <div class="row-actions" style="margin:0">
-      <select name="vehicle" required>
-        <option value="">Choose a vehicle</option>
-        {% for v, down in vehicles %}<option value="{{ v.pk }}"{% if v.pk == vr.vehicle_id %} selected{% endif %}{% if down %} disabled{% endif %}>{{ v }}{% if down %} - out of service{% endif %}</option>{% endfor %}
-      </select>
-      <select name="driver" required>
-        <option value="">Choose a driver</option>
-        {% for d in drivers %}<option value="{{ d.pk }}"{% if d.pk == vr.driver_id %} selected{% endif %}>{{ d.full_name }}</option>{% endfor %}
-      </select>
+    <label class="jo-lbl">{% if vr.status == "ASSIGNED" %}Change the vehicle or driver (before departure){% else %}Assign a vehicle and a driver{% endif %}
+      <span class="muted num" style="font-weight:400">&middot; trip {{ vr.depart_at|date:"M d, g:i A" }} to {{ vr.return_by|date:"g:i A" }}</span></label>
+    <div class="jo-grid">
+      <div><label class="jo-lbl" for="as-veh">Vehicle</label>
+        <select name="vehicle" id="as-veh" x-ref="veh" required @change="pick($event, 'vClash')">
+          <option value="">Choose a vehicle</option>
+          {% for o in vehicle_opts %}<option value="{{ o.obj.pk }}"{% if o.obj.pk == vr.vehicle_id %} selected{% endif %}{% if o.down %} disabled{% endif %}{% if o.clash %} data-clash="1"{% endif %}>{{ o.obj }}{% if o.down %} - out of service: {{ o.down.reason }}{% elif o.clash %} - {{ o.clash }}{% else %} - free{% endif %}</option>{% endfor %}
+        </select></div>
+      <div><label class="jo-lbl" for="as-drv">Driver</label>
+        <select name="driver" id="as-drv" x-ref="drv" required @change="pick($event, 'dClash')">
+          <option value="">Choose a driver</option>
+          {% for o in driver_opts %}<option value="{{ o.obj.pk }}"{% if o.obj.pk == vr.driver_id %} selected{% endif %}{% if o.passenger %} disabled{% endif %}{% if o.clash %} data-clash="1"{% endif %}>{{ o.obj.full_name }}{% if o.passenger %} - a passenger on this trip{% else %}{% if o.clash %} - {{ o.clash }}{% endif %}{% if o.schedule %} - {{ o.schedule }}{% endif %}{% if not o.clash and not o.schedule %} - free, on duty{% endif %}{% endif %}</option>{% endfor %}
+        </select></div>
     </div>
-    {% if vr.status == "ASSIGNED" %}<input type="text" name="change_reason" placeholder="Reason for the change (required; the requester and driver are told)" maxlength="250">{% endif %}
-    <input type="text" name="override_reason" placeholder="Double-booking override reason (only if the system says the vehicle or driver is booked)" maxlength="250">
-    <div class="jo-help">The system refuses an out-of-service vehicle and asks for a reason on a double booking. It warns, but does not stop you, when the schedule shows the driver off duty.</div>
+    {% if vr.status == "ASSIGNED" %}<input type="text" name="change_reason" placeholder="Reason for the change (required; the requester and driver are told)" maxlength="250" required>{% endif %}
+    <div x-show="vClash || dClash" x-cloak class="jo-note" style="margin-top:4px">
+      <label class="jo-lbl" for="as-ovr">Double booking: type an override reason to go ahead</label>
+      <input type="text" name="override_reason" id="as-ovr" maxlength="250" :required="vClash || dClash" :disabled="!(vClash || dClash)" style="width:100%">
+    </div>
+    <div class="jo-help">Out-of-service vehicles cannot be chosen. "Off duty per schedule" is a warning only: you may still assign that driver.</div>
     <div class="row-actions"><button type="submit" class="btn">{% if vr.status == "ASSIGNED" %}Change{% else %}Assign{% endif %}</button></div>
   </form>
-  <form method="post" action="{% url 'vehicles:act' vr.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
-    <label class="jo-lbl" for="ns">No vehicle or driver available?</label>
-    <div class="row-actions" style="margin:0">
-      <input type="text" name="notes" id="ns" placeholder="Reason (required; the requester is told)" maxlength="500" x-model="remark" style="min-width:280px">
-      <button type="submit" name="action" value="not_served" class="btn btn-secondary" :disabled="!remark.trim()">Not served</button>
-    </div>
-  </form>
+  <div class="veh-box" x-data="{ open: false, remark: '' }">
+    <div class="split-row spread" style="margin:0"><span><strong>No vehicle or driver can be given?</strong> <span class="muted">The requester is told, with your reason.</span></span>
+      <button type="button" class="btn btn-secondary btn-sm" @click="open = !open" x-show="!open">Mark as not served&hellip;</button></div>
+    <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:10px" x-show="open" x-cloak>{% csrf_token %}
+      <label class="jo-lbl" for="ns">Reason (required)</label>
+      <input type="text" name="notes" id="ns" maxlength="500" x-model="remark" required>
+      <div class="row-actions"><button type="submit" name="action" value="not_served" class="btn btn-danger" :disabled="!remark.trim()">Confirm: not served</button>
+        <button type="button" class="btn btn-secondary" @click="open = false">Keep it open</button></div>
+    </form>
+  </div>
   {% endif %}
 
   {% if f.depart %}

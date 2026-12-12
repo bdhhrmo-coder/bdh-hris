@@ -1,36 +1,95 @@
-{% extends "base.html" %}
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
 {% load ui badges %}
 {% block title %}Ambulance Log{% endblock %}
-{% block content %}
+{% block veh_tabs %}{% vehicle_tabs "amb" %}{% endblock %}
+{% block veh_content %}
 <div class="split-row spread">
   <h1>Ambulance Log</h1>
-  {% if may_record %}<a class="btn" href="{% url 'vehicles:ambulance_new' %}">Record ambulance trip</a>{% endif %}
+  {% if may_record %}<a class="btn" href="{% url 'vehicles:ambulance_new' %}">+ Record Ambulance Trip</a>{% endif %}
 </div>
-<p class="muted">Phone the ambulance driver first, then record the trip. No approval step: the AO notes each trip afterwards. No patient name or details are kept.</p>
+<p class="muted">Phone the ambulance driver first, then record the trip. No approval step: the AO notes each trip afterwards. No patient information is kept.</p>
+
+{% if active %}
+<h2>On the trip now <span class="pill">{{ active|length }}</span></h2>
+<div class="card"><div class="table-scroll"><table>
+  <thead><tr><th>Reference</th><th>Unit</th><th>Destination</th><th>Ambulance and driver</th><th>Out</th><th>Odometer out</th><th></th></tr></thead>
+  {% for v in active %}
+  <tbody x-data="{ open: false, inn: '' }">
+  <tr>
+    <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
+    <td>{{ v.unit.name|default:v.section }}</td>
+    <td>{{ v.destination }}</td>
+    <td>{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small></td>
+    <td class="nowrap">{{ v.actual_out|date:"M d, g:i A" }}</td>
+    <td class="num">{{ v.odometer_out }}</td>
+    <td>{% if v.can_return %}<button type="button" class="btn btn-sm" @click="open = !open" :aria-expanded="open" aria-controls="ret-{{ v.pk }}">Record return</button>{% endif %}</td>
+  </tr>
+  {% if v.can_return %}
+  <tr class="veh-more" id="ret-{{ v.pk }}" x-show="open" x-cloak><td colspan="7">
+    <form method="post" action="{% url 'vehicles:act' v.pk %}" x-data="{ inc: 'NONE' }">{% csrf_token %}
+      <input type="hidden" name="action" value="complete"><input type="hidden" name="next" value="{% url 'vehicles:ambulance' %}">
+      <div class="jo-grid">
+        <div><label class="jo-lbl" for="back-{{ v.pk }}">Time back</label><div class="row-actions" style="margin:0;flex-wrap:nowrap"><input type="datetime-local" name="actual_back" id="back-{{ v.pk }}" value="{{ now }}" required><button type="button" class="btn btn-secondary btn-sm" @click="vehSetNow('back-{{ v.pk }}')">Now</button></div></div>
+        <div><label class="jo-lbl" for="odo-{{ v.pk }}">Odometer in <span class="muted" style="font-weight:400">(out: {{ v.odometer_out }})</span></label><input type="number" min="0" name="odometer_in" id="odo-{{ v.pk }}" x-model="inn" required>
+          <div class="jo-help num" aria-live="polite"><span class="veh-km" x-show="inn !== '' && inn - {{ v.odometer_out|default:0 }} >= 0" x-text="'Distance: ' + (inn - {{ v.odometer_out|default:0 }}) + ' km'"></span><span class="jo-err" x-show="inn !== '' && inn - {{ v.odometer_out|default:0 }} < 0">Lower than odometer out.</span></div></div>
+        <div><label class="jo-lbl" for="fuel-{{ v.pk }}">Fuel (litres)</label><input type="number" step="0.01" min="0" name="fuel_litres" id="fuel-{{ v.pk }}"></div>
+        <div><label class="jo-lbl" for="slip-{{ v.pk }}">Fuel slip no.</label><input type="text" maxlength="40" name="fuel_ref" id="slip-{{ v.pk }}"></div>
+        <div class="full"><span class="jo-lbl">Incident</span>
+          {% for k, lbl in incident_choices %}<label style="margin-right:14px"><input type="radio" name="incident" value="{{ k }}" x-model="inc"{% if k == "NONE" %} checked{% endif %}> {{ lbl }}</label>{% endfor %}</div>
+        <div class="full" x-show="inc !== 'NONE'"><label class="jo-lbl" for="it-{{ v.pk }}">What happened <span class="muted" style="font-weight:400">(no patient details)</span></label><input type="text" maxlength="500" name="incident_text" id="it-{{ v.pk }}"></div>
+        <div x-show="inc !== 'NONE'"><label class="jo-lbl" for="ir-{{ v.pk }}">Report reference</label><input type="text" maxlength="80" name="incident_ref" id="ir-{{ v.pk }}"></div>
+      </div>
+      <div class="row-actions"><button type="submit" class="btn">Save the return</button><button type="button" class="btn btn-secondary" @click="open = false">Close</button></div>
+    </form>
+  </td></tr>
+  {% endif %}
+  </tbody>
+  {% endfor %}
+</table></div></div>
+{% endif %}
 
 {% if may_note %}
-<h2 id="to-note">To note (AO)</h2>
+<h2 id="to-note">To note (AO){% if to_note %} <span class="pill">{{ to_note|length }}</span>{% endif %}</h2>
 {% if to_note %}
-<form method="post" action="{% url 'vehicles:ambulance_note' %}">{% csrf_token %}
+<form method="post" action="{% url 'vehicles:ambulance_note' %}" id="note-form" x-data="{ picked: {{ to_note|length }}, total: {{ to_note|length }},
+      count() { this.picked = document.getElementById('note-form').querySelectorAll('input[name=ids]:checked').length },
+      all(on) { document.getElementById('note-form').querySelectorAll('input[name=ids]').forEach(c => c.checked = on); this.count() } }">{% csrf_token %}
   <input type="hidden" name="all" value="1">
   <div class="card"><div class="table-scroll"><table>
-    <tr><th>Reference</th><th>Received</th><th>Unit</th><th>Destination</th><th>Purpose</th><th>Ambulance and driver</th><th>Out / back</th><th>Status</th></tr>
+    <thead><tr><th><input type="checkbox" checked aria-label="Select all" @change="all($event.target.checked)" :checked="picked === total"></th><th>Reference</th><th>Received</th><th>Unit</th><th>Destination</th><th>Purpose</th><th>Ambulance and driver</th><th>Out / back</th><th>Status</th><th></th></tr></thead>
     {% for v in to_note %}
+    <tbody x-data="{ open: false }">
     <tr>
-      <td><input type="hidden" name="ids" value="{{ v.pk }}"><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
-      <td>{{ v.received_at|date:"M d, g:i A" }}</td>
+      <td><input type="checkbox" name="ids" value="{{ v.pk }}" checked @change="count()" aria-label="Select {{ v.reference }}"></td>
+      <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
+      <td class="nowrap">{{ v.received_at|date:"M d, g:i A" }}</td>
       <td>{{ v.unit.name|default:v.section }}</td>
       <td>{{ v.destination }}</td>
-      <td>{{ v.get_medical_purpose_display }}{% if v.purpose %}<br><small class="muted">{{ v.purpose }}</small>{% endif %}</td>
-      <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not available: {{ v.get_unavailable_handling_display }}</span>{% endif %}</td>
-      <td>{% if v.actual_out %}{{ v.actual_out|date:"g:i A" }} &ndash; {{ v.actual_back|date:"M d g:i A" }}{% else %}&mdash;{% endif %}</td>
-      <td>{% stage_badge v %}{% if v.incident and v.incident != "NONE" %}<br><span class="jo-chip">Incident</span>{% endif %}{% if v.after_hours %}<br><span class="jo-chip">After hours</span>{% endif %}</td>
+      <td>{{ v.get_medical_purpose_display }}</td>
+      <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not available</span>{% endif %}</td>
+      <td class="nowrap">{% if v.actual_out %}{{ v.actual_out|date:"g:i A" }} &ndash; {{ v.actual_back|date:"M d g:i A" }}{% else %}&mdash;{% endif %}</td>
+      <td>{% stage_badge v %}{% if v.incident and v.incident != "NONE" %}<br><span class="jo-chip">Incident</span>{% endif %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}">After hours</span>{% endif %}</td>
+      <td><button type="button" class="btn btn-secondary btn-sm" @click="open = !open" :aria-expanded="open">Details</button></td>
     </tr>
+    <tr class="veh-more" x-show="open" x-cloak><td></td><td colspan="9">
+      <table class="detail-table">
+        <tr><th>Recorded by</th><td>{{ v.employee.full_name }}</td></tr>
+        {% if v.purpose %}<tr><th>Short note</th><td>{{ v.purpose }}</td></tr>{% endif %}
+        {% if v.status == "NOT_SERVED" %}<tr><th>How it was handled</th><td>{{ v.get_unavailable_handling_display }}</td></tr>{% endif %}
+        {% if v.response_minutes is not None %}<tr><th>Request to departure</th><td class="num">{{ v.response_minutes }} min</td></tr>{% endif %}
+        {% if v.km is not None %}<tr><th>Distance</th><td class="num">{{ v.km }} km{% if v.fuel_litres %} &middot; fuel {{ v.fuel_litres }} L{% endif %}</td></tr>{% endif %}
+        {% if v.incident and v.incident != "NONE" %}<tr><th>Incident</th><td>{{ v.get_incident_display }}{% if v.incident_text %}: {{ v.incident_text }}{% endif %}{% if v.incident_ref %} (report {{ v.incident_ref }}){% endif %}</td></tr>{% endif %}
+        {% if v.after_hours %}<tr><th>After hours</th><td>{{ v.after_hours_note }}</td></tr>{% endif %}
+      </table>
+    </td></tr>
+    </tbody>
     {% endfor %}
   </table></div></div>
   <div class="row-actions">
     <input type="text" name="notes" maxlength="500" placeholder="Remark (optional)" style="min-width:280px">
-    <button type="submit" class="btn">Note all shown ({{ to_note|length }})</button>
+    <button type="submit" class="btn" :disabled="picked === 0">Note selected (<span x-text="picked">{{ to_note|length }}</span>)</button>
+    <button type="submit" class="btn btn-secondary" @click="all(true)">Note all shown ({{ to_note|length }})</button>
   </div>
 </form>
 {% else %}
@@ -51,15 +110,15 @@
   {% for v in rows %}
   <tr>
     <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
-    <td>{{ v.received_at|date:"M d, g:i A" }}</td>
+    <td class="nowrap">{{ v.received_at|date:"M d, g:i A" }}</td>
     <td>{{ v.unit.name|default:v.section }}</td>
     <td>{{ v.destination }}</td>
     <td>{{ v.get_medical_purpose_display }}</td>
     <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not available: {{ v.get_unavailable_handling_display }}</span>{% endif %}</td>
-    <td>{{ v.actual_out|date:"g:i A"|default:"—" }}</td>
-    <td>{{ v.actual_back|date:"M d g:i A"|default:"—" }}</td>
-    <td>{{ v.km|default_if_none:"—" }}</td>
-    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="{{ v.after_hours_note }}">After hours</span>{% endif %}</td>
+    <td class="nowrap">{{ v.actual_out|date:"g:i A"|default:"—" }}</td>
+    <td class="nowrap">{{ v.actual_back|date:"M d g:i A"|default:"—" }}</td>
+    <td class="num">{{ v.km|default_if_none:"—" }}</td>
+    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}">After hours</span>{% endif %}</td>
   </tr>
   {% empty %}
   <tr><td colspan="10" class="empty-note">No ambulance trips.</td></tr>

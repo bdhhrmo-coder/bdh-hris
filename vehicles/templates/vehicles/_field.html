@@ -1,0 +1,3 @@
+<div{% if full %} class="full"{% endif %}><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{% if now %}<div class="row-actions" style="margin:0;flex-wrap:nowrap">{{ fld }}<button type="button" class="btn btn-secondary btn-sm" @click="setNow('{{ fld.id_for_label }}')" aria-label="Set {{ fld.label|lower }} to now">Now</button></div>{% else %}{{ fld }}{% endif %}
+  {% if fld.help_text %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}
+  {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>

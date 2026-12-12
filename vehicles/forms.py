@@ -134,8 +134,9 @@ class AmbulanceForm(forms.Form):
     unit = forms.ModelChoiceField(queryset=None, label="Requesting unit", empty_label="Choose the unit")
     received_at = forms.DateTimeField(label="Time the request was received", widget=DT,
                                       input_formats=["%Y-%m-%dT%H:%M"])
-    destination = forms.CharField(label="Destination facility", max_length=255,
-                                  help_text="Hospital or place, e.g. ONP Puerto Princesa. No patient address.")
+    destination = forms.CharField(label="Destination facility or barangay", max_length=255,
+                                  help_text="e.g. ONP Puerto Princesa, or Brgy. Rio Tuba for a trip home. "
+                                            "Never the patient's house address.")
     medical_purpose = forms.ChoiceField(label="Purpose", choices=V.MEDICAL_PURPOSE_CHOICES, widget=forms.RadioSelect)
     purpose = forms.CharField(label="Short note", max_length=200, required=False,
                               help_text="Required for \"Other\". Do not write the patient's name or condition.")
@@ -170,6 +171,7 @@ class AmbulanceForm(forms.Form):
         self.fields["driver"].queryset = Employee.objects.filter(
             pk__in=[d.pk for d in access.drivers()]).order_by("surname", "first_name")
         self.fields["driver"].label_from_instance = lambda e: e.full_name
+        self.fields["unavailable_handling"].widget.attrs["x-ref"] = "handling"
         units = list(self.fields["unit"].queryset[:2])
         if len(units) == 1:
             self.fields["unit"].initial = units[0].pk

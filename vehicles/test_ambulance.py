@@ -113,7 +113,7 @@ class AmbulanceLogTests(TestCase):
         c = self.c
         self.client.force_login(c.nurse.user)
         r = self.client.get(reverse("vehicles:ambulance_new"))
-        self.assertContains(r, "No patient name or details")
+        self.assertContains(r, "No patient information")
         post = {"unit": c.er.pk, "received_at": at(self.day, 10).astimezone(timezone.get_current_timezone())
                 .strftime("%Y-%m-%dT%H:%M"), "destination": "Made-up Hospital", "medical_purpose": V.TRANSFER,
                 "available": "yes", "vehicle": c.amb.pk, "driver": c.drv.pk,

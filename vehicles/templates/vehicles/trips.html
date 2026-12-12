@@ -1,7 +1,9 @@
-{% extends "base.html" %}
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
 {% load ui badges %}
 {% block title %}Trip List{% endblock %}
-{% block content %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
 <h1>Trip List</h1>
 <form method="get" class="row-actions" style="align-items:center">
   <a class="btn btn-secondary" href="?month={{ prev|date:'Y-m' }}{% if after %}&after_hours=1{% endif %}{% if vehicle %}&vehicle={{ vehicle }}{% endif %}">&larr;</a>
@@ -25,7 +27,7 @@
     <td>{{ v.actual_out|date:"g:i A"|default:"—" }}</td>
     <td>{{ v.actual_back|date:"M d g:i A"|default:"—" }}</td>
     <td>{{ v.km|default_if_none:"—" }}</td>
-    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="{{ v.after_hours_note }}">After hours</span><br><small class="muted">{{ v.after_hours_note }}</small>{% endif %}</td>
+    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}">After hours</span>{% if after %}<br><small class="muted">{{ v.after_hours_note }}</small>{% endif %}{% endif %}</td>
   </tr>
   {% empty %}
   <tr><td colspan="10" class="empty-note">No trips.</td></tr>

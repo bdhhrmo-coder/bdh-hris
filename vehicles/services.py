@@ -336,6 +336,36 @@ def driver_schedule_warning(driver, vr):
     return f"The trip runs outside {driver.full_name}'s scheduled shift on {day:%b %d}."
 
 
+def assignment_options(vr):
+    """Display only (UI refresh 2026-12-12): each vehicle and driver with what the Dispatcher should know before
+    choosing (out of service, booked at the same time, off duty per schedule). The checks that decide are still
+    check_assignment and assign."""
+    others = list(V.objects.filter(status__in=V.BOOKED_STATUSES, depart_at__lt=vr.return_by,
+                                   return_by__gt=vr.depart_at).exclude(pk=vr.pk).only(
+        "reference", "vehicle_id", "driver_id", "depart_at", "return_by"))
+
+    def booked(attr, pk):
+        hits = [o for o in others if getattr(o, attr) == pk]
+        return "; ".join(f"booked {timezone.localtime(o.depart_at):%I:%M %p}-{timezone.localtime(o.return_by):%I:%M %p}"
+                         f" ({o.reference})" for o in hits)
+
+    vehicles = []
+    for v in Vehicle.objects.filter(active=True).prefetch_related("downtimes"):
+        down = downtime_for(v, vr)
+        vehicles.append({"obj": v, "down": down, "clash": "" if down else booked("vehicle_id", v.pk)})
+    drivers = []
+    passengers = set(vr.passengers.values_list("pk", flat=True)) if vr.pk else set()
+    for d in access.drivers():
+        warn = driver_schedule_warning(d, vr)
+        short = ""
+        if warn:
+            short = ("no approved schedule" if "no approved duty schedule" in warn else
+                     "off duty per schedule" if "off duty" in warn else "outside scheduled shift")
+        drivers.append({"obj": d, "clash": booked("driver_id", d.pk), "schedule": short,
+                        "passenger": d.pk in passengers})
+    return vehicles, drivers
+
+
 def check_assignment(vr, vehicle, driver):
     """(blocking error or '', double bookings, schedule warning)."""
     if not vehicle.active:

@@ -1,12 +1,18 @@
-{% extends "base.html" %}
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
 {% block title %}{% if vr %}Correct {{ vr.reference }}{% else %}New Vehicle Request{% endif %}{% endblock %}
-{% block content %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
 <h1>{% if vr %}Correct and resubmit {{ vr.reference }}{% else %}New Vehicle Request{% endif %}</h1>
-<div class="jo-route"><span>Trip for an approved errand or Travel Order:</span> <b>Dispatcher</b> <span>&middot; No traveller:</span> <b>Office head notes</b> &rarr; <b>AO approves</b> &rarr; <b>Dispatcher</b></div>
 {% if not has_parents %}
 <div class="jo-note">You have no approved Local Official Errand or Travel Order ready for a vehicle. If people will travel, file the errand or Travel Order first; once the AO approves it, it appears here. Use this form alone only for a trip with no traveller, such as picking up supplies.</div>
 {% endif %}
-<form method="post" x-data="{ parent: '{{ form.parent.value|default:'' }}' }">{% csrf_token %}
+<form method="post" x-data="{ parent: '{{ form.parent.value|default:''|escapejs }}' }">{% csrf_token %}
+  <div class="jo-route" aria-live="polite">
+    <span>Approval path:</span>
+    <template x-if="parent"><span><b>Errand / Travel Order (already approved)</b> &rarr; <b>Dispatcher assigns</b></span></template>
+    <template x-if="!parent"><span><b>Office head notes</b> &rarr; <b>AO approves</b> &rarr; <b>Dispatcher assigns</b></span></template>
+  </div>
   {% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <section class="jo-sec">
     <h2><span class="n">1</span> What the trip is for</h2>
@@ -38,13 +44,18 @@
   <section class="jo-sec">
     <h2><span class="n">2</span> When and where</h2>
     <div class="jo-grid">
-      {% for fld in form %}{% if fld.name in "pickup depart_at return_by other_passengers" %}
-      <div{% if fld.name == "other_passengers" %} class="full"{% endif %}>
+      {% for fld in form %}{% if fld.name in "pickup depart_at return_by" %}
+      <div>
         <label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}
-        {% if fld.help_text and fld.name == "other_passengers" %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}
         {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
       </div>
       {% endif %}{% endfor %}
+      <div class="full">
+        <label class="jo-lbl" for="{{ form.other_passengers.id_for_label }}"><span x-show="parent">Other passengers <span class="muted" style="font-weight:400">(not on the errand / Travel Order; optional)</span></span><span x-show="!parent" x-cloak>Cargo or what is carried</span></label>{{ form.other_passengers }}
+        <div class="jo-help" x-show="parent">The travellers on the errand / Travel Order ride as passengers; no need to list them.</div>
+        <div class="jo-help" x-show="!parent" x-cloak>e.g. medical supplies, documents for the Capitol. No patient names.</div>
+        {% for e in form.other_passengers.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
     </div>
   </section>
   <div class="jo-foot">

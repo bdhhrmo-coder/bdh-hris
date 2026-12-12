@@ -1,0 +1,4 @@
+{% extends "base.html" %}
+{% load static vehicles_ui %}
+{% block page_background %}{% if page_watermark %}<div class="page-watermark is-faint{% if page_watermark_fixed %} is-fixed{% endif %}" aria-hidden="true"><img src="{% static 'images/bdh-logo.png' %}" alt=""><span>RIGHT CARE, RIGHT HERE</span></div>{% endif %}{% endblock %}
+{% block content %}<div class="veh"><script>function vehSetNow(id){const d=new Date(),p=n=>String(n).padStart(2,"0"),el=document.getElementById(id);el.value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;el.dispatchEvent(new Event("input"));}</script>{% block veh_tabs %}{% endblock %}{% block veh_content %}{% endblock %}</div>{% endblock %}

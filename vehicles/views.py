@@ -141,8 +141,7 @@ def detail(request, pk):
         ctx["parent_label"] = services.parent_label(vr.parent)
         ctx["parent_status"] = vr.parent.get_status_display()
     if f["assign"]:
-        ctx["vehicles"] = [(v, services.downtime_for(v, vr)) for v in Vehicle.objects.filter(active=True)]
-        ctx["drivers"] = access.drivers()
+        ctx["vehicle_opts"], ctx["driver_opts"] = services.assignment_options(vr)
     if f["complete"]:
         ctx["return_form"] = ReturnForm(initial={"actual_back": timezone.localtime().strftime(DT_FMT)})
     return render(request, "vehicles/detail.html", ctx)
@@ -211,6 +210,9 @@ def act(request, pk):
         messages.error(request, "You cannot do that on this vehicle request now. Nothing was changed.")
     else:
         messages.success(request, "Saved.")
+        nxt = p.get("next", "")
+        if nxt.startswith("/vehicles/") and "//" not in nxt:  # e.g. back to the Ambulance Log after a return
+            return redirect(nxt)
     return redirect("vehicles:detail", vr.pk)
 
 
@@ -388,17 +390,21 @@ def ambulance(request):
     tz = timezone.get_current_timezone()
     start = timezone.make_aware(datetime.combine(month, datetime.min.time()), tz)
     end = timezone.make_aware(datetime.combine(nxt, datetime.min.time()), tz)
-    qs = _rel(V.objects.filter(kind=Vehicle.AMBULANCE, depart_at__gte=start, depart_at__lt=end))
+    visible = _rel(V.objects.filter(kind=Vehicle.AMBULANCE))
     if not all_trips:
         from django.db.models import Q
 
-        qs = qs.filter(Q(unit__in=access.ambulance_units(acting)) | Q(employee=acting) | Q(driver=acting))
-    rows = list(qs.order_by("-depart_at"))
+        visible = visible.filter(Q(unit__in=access.ambulance_units(acting)) | Q(employee=acting) | Q(driver=acting))
+    rows = list(visible.filter(depart_at__gte=start, depart_at__lt=end).order_by("-depart_at"))
+    active = list(visible.filter(status=V.OUT).order_by("actual_out"))  # on the trip now, any month
+    for v in active:
+        v.can_return = access.may_record_trip(acting, v)
     done = [r for r in rows if r.status == V.COMPLETED]
     resp = [r.response_minutes for r in done if r.response_minutes is not None]
     return render(request, "vehicles/ambulance.html", {
-        "rows": rows, "month": month, "prev": (month - timedelta(days=1)).replace(day=1), "next": nxt,
-        "may_record": may_record, "may_note": may_note,
+        "rows": rows, "active": active, "month": month, "prev": (month - timedelta(days=1)).replace(day=1),
+        "next": nxt, "may_record": may_record, "may_note": may_note, "incident_choices": V.INCIDENT_CHOICES,
+        "now": timezone.localtime().strftime(DT_FMT),
         "to_note": services.ambulance_to_note(acting) if may_note else [],
         "summary": {"trips": len(done), "not_available": sum(1 for r in rows if r.status == V.NOT_SERVED),
                     "km": sum(r.km or 0 for r in done), "out": sum(1 for r in rows if r.status == V.OUT),

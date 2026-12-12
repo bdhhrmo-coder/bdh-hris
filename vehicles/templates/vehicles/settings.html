@@ -1,7 +1,9 @@
-{% extends "base.html" %}
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
 {% load ui %}
 {% block title %}Vehicles and Drivers{% endblock %}
-{% block content %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
 <h1>Vehicles and Drivers</h1>
 <p class="muted">Kept by the HR Administrator and the Dispatcher. Every change is in the Audit Log (module "Vehicles"). Nothing is deleted: a vehicle is switched off.</p>
 
