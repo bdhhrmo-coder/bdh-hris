@@ -117,7 +117,9 @@ def _limit(qs, ids, field="employee_id"):
 
 
 def headcount():
-    return Employee.objects.filter(is_active=True, archived_at__isnull=True).count()
+    from employees.headcount import headcount as shared_headcount
+
+    return shared_headcount()
 
 
 # -- absent today ------------------------------------------------------------------

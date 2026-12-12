@@ -223,6 +223,25 @@ class MeasureSmokeTests(Base):
         self.assertEqual(REGISTRY["WF-01"].run(er)[0].value, 1)
         self.assertEqual(REGISTRY["WF-05"].run(after)[0].count, 1)
 
+    def test_archived_left_out_everywhere(self):
+        """Owner decision 2026-12-12: archived staff are not counted. Home, the classic
+        Dashboard and v2 give the same number, even if the account is still ticked active."""
+        from dashboard import stats
+        from homepage import kpis
+
+        today = date.today()
+        ctx = Ctx(today.replace(day=1), today, "", today=today)
+        before = (kpis.headcount(), stats.headcount(), REGISTRY["WF-01"].run(ctx)[0].value)
+        self.assertEqual(len(set(before)), 1, before)
+        self.clerk.archived_at = timezone.now()
+        self.clerk.save()  # is_active left True on purpose
+        ctx = Ctx(today.replace(day=1), today, "", today=today)
+        after = (kpis.headcount(), stats.headcount(), REGISTRY["WF-01"].run(ctx)[0].value)
+        self.assertEqual(after, tuple(n - 1 for n in before))
+        self.assertEqual(stats.headcount(section=self.adm),
+                         Employee.objects.filter(sections=self.adm, is_active=True,
+                                                 archived_at__isnull=True).distinct().count())
+
     def test_clinical_share_needs_tags(self):
         ctx = Ctx(date(2027, 3, 1), date(2027, 3, 31), "", today=date(2027, 3, 20))
         self.assertEqual(REGISTRY["WF-03"].run(ctx)[1], NO_DATA)
