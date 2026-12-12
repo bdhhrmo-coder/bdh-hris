@@ -222,6 +222,19 @@ def _out_on_pass(p):
     return None
 
 
+def _job_order(j):
+    """Job Order (joborders app): office head notes, AO approves, GSU / ICTU assigns, the office confirms."""
+    if j.status == j.FILED:
+        return waiting("Office Head")
+    if j.status == j.ENDORSED:
+        return waiting(Offices([j.employee]).ao if j.employee_id else AO)
+    if j.status == j.APPROVED:
+        return waiting(j.service_type.get_receiving_office_display())
+    if j.status == j.DONE:
+        return "Done, waiting: office confirmation"
+    return None
+
+
 def _handler(obj):
     from attendance.models import AttendanceCorrectionRequest
     from cto.models import CTOClaim, CTOUsageApplication
@@ -229,9 +242,10 @@ def _handler(obj):
     from exchange.models import DutyExchangeRequest
     from leave.models import LeaveApplication
     from official_requests.models import OfficialRequest, OfficialRequestBatch
+    from joborders.models import JobOrder
     from outonpass.models import OutOnPass
 
-    return {LeaveApplication: _leave, CTOUsageApplication: _cto_use, CTOClaim: _cto_claim,
+    return {JobOrder: _job_order, LeaveApplication: _leave, CTOUsageApplication: _cto_use, CTOClaim: _cto_claim,
             DutyExchangeRequest: _exchange, AttendanceCorrectionRequest: _correction,
             OfficialRequest: _official, OfficialRequestBatch: _batch, DateChangeRequest: _date_change,
             OutOnPass: _out_on_pass}.get(type(obj))

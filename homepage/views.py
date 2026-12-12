@@ -78,6 +78,10 @@ def home(request):
     ctx["duty_week"] = calendar.my_duty_week(acting)
     ctx["announcements"] = _latest_announcements(acting)
     ctx["role_tabs"] = role_tabs.tabs_for(acting)  # Stage 3b
+    from joborders.availability import in_use as jo_in_use
+    if jo_in_use():  # Job Orders (2026-12-08): overdue work, for the AO and the COH's information
+        from joborders.views import overdue_for
+        ctx["jo_overdue"] = len(overdue_for(acting)) if acting is not None else 0
     if scope == "self":
         ctx["my_upcoming"] = kpis.my_upcoming_leave_cto(acting)  # decision H6
     # Welcome overlay (owner 2026-12-10): set at the first login of the day, shown once, first name only.

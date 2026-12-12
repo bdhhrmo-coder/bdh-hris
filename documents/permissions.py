@@ -54,6 +54,10 @@ def can_view_transaction(acting_employee, obj):
     else in this system."""
     if acting_employee is None:
         return False
+    # A transaction may set its own rule (Job Order: requester, office head, AO/COH, receiving office).
+    own_rule = getattr(obj, "may_view_transaction", None)
+    if callable(own_rule):
+        return own_rule(acting_employee)
     if is_owner(acting_employee, obj):
         return True
     # View-only check: an approver who handed this area to an OIC can still see it.
@@ -79,6 +83,9 @@ def can_upload_to(acting_employee, obj):
     System Administrator — not Supervisor/AO/COH, who only review."""
     if acting_employee is None:
         return False
+    own_rule = getattr(obj, "may_upload_document", None)
+    if callable(own_rule):
+        return own_rule(acting_employee)
     if is_owner(acting_employee, obj):
         return True
     return _is_hr(acting_employee) or acting_employee.is_system_administrator()

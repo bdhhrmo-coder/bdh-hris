@@ -85,7 +85,7 @@ def user_short_name(user):
 # --- subjects of a request (for "does this Supervisor line cover it?") ------
 
 def _parent(row):
-    for attr in ("application", "claim", "request", "batch", "out_on_pass", "missed_tap", "schedule"):
+    for attr in ("application", "claim", "request", "batch", "out_on_pass", "missed_tap", "schedule", "job"):
         obj = getattr(row, attr, None) if hasattr(row, attr + "_id") else None
         if obj is not None:
             return obj
@@ -249,7 +249,7 @@ ACTION_MODELS = [
     "exchange.DutyExchangeRequestAction", "attendance.AttendanceCorrectionRequestAction",
     "official_requests.OfficialRequestAction", "official_requests.OfficialRequestBatchAction",
     "datechange.DateChangeAction", "schedules.ScheduleAction", "outonpass.OutOnPassAction",
-    "outonpass.MissedTapAction",
+    "outonpass.MissedTapAction", "joborders.JobOrderAction",
 ]
 
 
