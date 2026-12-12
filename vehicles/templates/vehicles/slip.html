@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Trip slip {{ vr.reference }}{% endblock %}
+{% block content %}
+{# Plan B4: printed on request only. Plain letterhead, no form code until HRMO assigns one. No patient details exist on these records. #}
+<div class="no-print split-row spread">
+  <p><a href="{% url 'vehicles:detail' vr.pk %}">&larr; Back to {{ vr.reference }}</a></p>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="card week-sheet veh-slip">
+  <header class="week-sheet-head">
+    <img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">{% if vr.is_ambulance %}Ambulance Trip Slip{% else %}Vehicle Trip Slip{% endif %} &middot; {{ vr.reference }}</h1></div>
+  </header>
+  {% include "vehicles/_detail_table.html" %}
+  {% if vr.after_hours %}<p><strong>After hours:</strong> {{ vr.after_hours_note }}. For HR's review if an OT or CTO request is filed; the trip itself does not create OT or CTO.</p>{% endif %}
+  <h2 class="veh-slip-h">Steps recorded</h2>
+  <table>
+    <thead><tr><th style="width:24%">Date and time</th><th style="width:30%">Step</th><th>By</th></tr></thead>
+    <tbody>{% for h in history %}<tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.label }}</td><td>{% if h.acted_by_id %}{% processed_by h %}{% else %}System{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }} from {{ system.full }}. The steps above were recorded in the system; the record there is the official one.</p>
+</div>
+{% endblock %}

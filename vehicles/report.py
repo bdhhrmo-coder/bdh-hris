@@ -1,0 +1,315 @@
+"""Vehicle report, Phase 2 step veh-3 (owner plan of Dec 12, 2026; earlier design D10; CLAUDE.md section 24C).
+
+Same template as the Job Order report (joborders/report.py, owner decisions 2026-12-09): a month, a quarter or
+a year; one set of figures (`build`) for the screen, the PDF and the Excel file, so their totals always agree;
+the layout helpers (letterhead, tables, native bar charts, inline SVG charts) are reused from there.
+
+Trips are counted by the date the vehicle leaves (planned "Leave at"), exactly like the Trip List, so the
+report's total for a month equals the Trip List's row count for that month. Service trips and ambulance trips
+are counted apart. No requester, passenger, driver or patient names; drivers are not ranked.
+
+Who sees it: the Trip List people (AO, COH, Dispatcher, GSU head, HR), who already see every trip.
+"""
+
+from collections import Counter
+from datetime import timedelta
+from io import BytesIO
+from statistics import median
+
+from django.http import HttpResponse
+from django.utils import timezone
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.utils import get_column_letter
+
+from accounts import branding
+from joborders.report import (A4, COLS, FOUR, KINDS, MONTH, NAVY, QUARTER, YEAR, _chart, _page_break, _table,
+                              period, readable, svg_bars)
+from printouts.sheet import FONT, FormBuilder, merge_set
+
+from .models import Vehicle, VehicleDowntime, VehicleRequest as V
+
+__all__ = ["KINDS", "MONTH", "QUARTER", "YEAR", "build", "export", "screen_charts", "NOTES"]
+
+NOTES = (
+    "Trips are counted by the planned date the vehicle leaves, the same as the Trip List, so the totals "
+    "match the Trip List for the same month.",
+    "Service trips are requests for a service vehicle (with an errand / Travel Order, or with no traveller). "
+    "Ambulance trips are those recorded in the Ambulance Log. They are counted apart.",
+    "Kilometres, trip time, incidents and vehicle use count completed trips only.",
+    "Days counted = days of the period up to the generated date. Days in service = days counted minus "
+    "out-of-service days. Uptime = days in service out of days counted. Use = days the vehicle went out "
+    "out of its days in service.",
+    "Ambulance response = minutes from the time the request was received to the time the ambulance left.",
+    "Incidents per 100 trips and per 10,000 km use completed trips with an incident recorded "
+    "(crash or collision, or other).",
+    "\"After hours\" trips are for HR's review when an OT or CTO request is filed. A trip never creates OT "
+    "or CTO by itself.",
+    "No names of requesters, passengers, drivers or patients are shown. Drivers are not ranked.",
+)
+
+
+def _local_date(dt):
+    return timezone.localtime(dt).date()
+
+
+def _pct(a, b):
+    return round(100 * a / b) if b else None
+
+
+def _of(a, b):
+    return f"{a} of {b} ({_pct(a, b)}%)" if b else "-"
+
+
+def _days(first, last):
+    """Dates first..last inclusive."""
+    return {first + timedelta(days=i) for i in range((last - first).days + 1)} if last >= first else set()
+
+
+def _minutes(m):
+    return "-" if m is None else readable(m / 60)
+
+
+def build(kind, year, n):
+    start, end, title, words = period(kind, year, n)
+    now = timezone.now()
+    today = timezone.localdate()
+    tz = timezone.get_current_timezone()
+    from datetime import datetime, time
+
+    qs = (V.objects.filter(depart_at__gte=timezone.make_aware(datetime.combine(start, time.min), tz),
+                           depart_at__lt=timezone.make_aware(datetime.combine(end, time.min), tz))
+          .select_related("section", "unit", "vehicle").order_by("depart_at", "pk"))
+    trips = list(qs)
+    service = [t for t in trips if not t.is_ambulance]
+    amb = [t for t in trips if t.is_ambulance]
+    done = [t for t in trips if t.status == V.COMPLETED]
+    km = sum(t.km or 0 for t in done)
+    incidents = [t for t in done if t.incident and t.incident != V.NONE]
+
+    st = Counter()
+    for t in service:
+        if t.status == V.COMPLETED:
+            st["completed"] += 1
+        elif t.status == V.NOT_SERVED:
+            st["not_served"] += 1
+        elif t.status in (V.CANCELLED, V.REJECTED):
+            st["stopped"] += 1
+        else:
+            st["open"] += 1
+    amb_done = [t for t in amb if t.status == V.COMPLETED]
+    amb_out = [t for t in amb if t.status == V.OUT]
+    amb_na = [t for t in amb if t.status == V.NOT_SERVED]
+
+    # Vehicles: use and uptime over the days counted (the period up to the generated date).
+    last_counted = min(end - timedelta(days=1), today)
+    counted = _days(start, last_counted)
+    downs = list(VehicleDowntime.objects.filter(start_date__lte=last_counted).select_related("vehicle"))
+    by_vehicle = []
+    for v in Vehicle.objects.all():
+        mine = [t for t in done if t.vehicle_id == v.pk]
+        if not v.active and not mine:
+            continue
+        down = set()
+        for d in downs:
+            if d.vehicle_id == v.pk:
+                down |= _days(max(d.start_date, start), min(d.end_date or last_counted, last_counted))
+        in_service = counted - down
+        used = set()
+        for t in mine:
+            out = _local_date(t.actual_out or t.depart_at)
+            back = _local_date(t.actual_back or t.actual_out or t.depart_at)
+            used |= _days(out, back) & counted
+        by_vehicle.append({
+            "name": v.name, "kind": v.get_kind_display(), "trips": len(mine), "km": sum(t.km or 0 for t in mine),
+            "incidents": sum(1 for t in mine if t.incident and t.incident != V.NONE),
+            "days_used": len(used), "in_service": len(in_service), "counted": len(counted),
+            "use": _pct(len(used & in_service), len(in_service)), "uptime": _pct(len(in_service), len(counted)),
+        })
+    by_vehicle.sort(key=lambda r: (-r["trips"], r["name"]))
+
+    hours = [(t.actual_back - t.actual_out).total_seconds() / 3600 for t in service
+             if t.status == V.COMPLETED and t.actual_out and t.actual_back]
+    resp = [t.response_minutes for t in amb if t.response_minutes is not None]
+    return {
+        "kind": kind, "year": year, "n": n, "start": start, "end": end, "title": title, "words": words,
+        "generated": timezone.localtime(now), "trips": trips, "total": len(trips),
+        "service_total": len(service), "amb_total": len(amb), "svc": st,
+        "amb_done": len(amb_done), "amb_out": len(amb_out), "amb_na": len(amb_na),
+        "done": len(done), "km": km, "incidents": len(incidents),
+        "after_hours": [t for t in done if t.after_hours],
+        "per100": f"{100 * len(incidents) / len(done):.1f}" if done else "-",
+        "per10k": f"{10000 * len(incidents) / km:.1f}" if km else "-",
+        "by_vehicle": by_vehicle, "days_counted": len(counted),
+        "by_office": [(o, c) for o, c in Counter(str(t.office) for t in service).most_common()],
+        "duration_n": len(hours),
+        "duration_avg": readable(sum(hours) / len(hours)) if hours else "-",
+        "duration_median": readable(median(hours)) if hours else "-",
+        "amb_purpose": [(lbl, sum(1 for t in amb if t.medical_purpose == code))
+                        for code, lbl in V.MEDICAL_PURPOSE_CHOICES],
+        "amb_unit": [(o, c) for o, c in Counter(str(t.office) for t in amb).most_common()],
+        "amb_handling": [(lbl, sum(1 for t in amb_na if t.unavailable_handling == code))
+                         for code, lbl in V.HANDLING_CHOICES],
+        "resp_n": len(resp),
+        "resp_median": _minutes(median(resp)) if resp else "-",
+        "resp_avg": _minutes(sum(resp) / len(resp)) if resp else "-",
+        "incident_rows": [(t.reference, "Ambulance" if t.is_ambulance else "Service",
+                           f"{_local_date(t.actual_out or t.depart_at):%b %d, %Y}",
+                           t.vehicle.name if t.vehicle else "-", t.get_incident_display(), t.incident_ref or "-")
+                          for t in incidents],
+    }
+
+
+def screen_charts(d):
+    return [
+        svg_bars([(r["name"], r["trips"]) for r in d["by_vehicle"] if r["trips"]], "Completed trips by vehicle"),
+        svg_bars(d["by_office"], "Service trips by requesting office"),
+        svg_bars([(p, c) for p, c in d["amb_purpose"] if c], "Ambulance trips by purpose"),
+    ]
+
+
+# -- workbook (PDF and Excel) --------------------------------------------------------------------------------
+
+SIX = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D"), ("E", "E"), ("F", "G")]
+SEVEN = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D"), ("E", "E"), ("F", "F"), ("G", "G")]
+
+
+def report_sheet(d):
+    f = FormBuilder("VEHICLE REPORT", "", subtitle=d["title"], paper=A4, column_widths=COLS)
+    ws = f.ws
+    ws.title = "Report"
+    for label, value in (("Reporting period:", f"{d['words']} (trips by the date the vehicle leaves)"),
+                         ("Scope:", "All vehicles and ambulances"),
+                         ("Generated:", f"{d['generated']:%B %d, %Y, %I:%M %p}"),
+                         ("Source:", branding.full())):
+        f.field(label, value)
+    f.gap()
+
+    f.section("1.  SUMMARY")
+    if not d["total"]:
+        f.note("No trips in this period.", size=11, italic=False)
+    _table(f, ["All trips", "Service trips", "Ambulance trips", "Completed", "Kilometres", "After hours"],
+           [[d["total"], d["service_total"], d["amb_total"], d["done"], d["km"], len(d["after_hours"])]], SIX)
+    _table(f, ["Incidents", "Per 100 completed trips", "Per 10,000 km", "Days counted"],
+           [[d["incidents"], d["per100"], d["per10k"], d["days_counted"]]], FOUR)
+    f.gap()
+
+    f.section("2.  SERVICE TRIPS")
+    s = d["svc"]
+    _table(f, ["Requested", "Completed", "Not served", "Disapproved or cancelled"],
+           [[d["service_total"], s["completed"], s["not_served"], s["stopped"]]], FOUR)
+    f.note(f"Still open: {s['open']}.  Trip time (time out to time back, {d['duration_n']} completed): "
+           f"average {d['duration_avg']}, median {d['duration_median']}.", height=24)
+    first = f.row + 1
+    spans = [("A", "D"), ("E", "G")]
+    _table(f, ["Requesting office", "Service trips"], [list(x) for x in d["by_office"]] or [["None", 0]], spans,
+           total=["Total", d["service_total"]])
+    if d["by_office"]:
+        _chart(f, "Service trips by requesting office", 1, 5, first, first + len(d["by_office"]) - 1,
+               top=max(c for _, c in d["by_office"]))
+
+    _page_break(f)
+    f.section("3.  AMBULANCE TRIPS")
+    _table(f, ["Recorded", "Completed", "Still out", "Ambulance not available"],
+           [[d["amb_total"], d["amb_done"], d["amb_out"], d["amb_na"]]], FOUR)
+    f.note(f"Response (request received to departure, {d['resp_n']} trips): median {d['resp_median']}, "
+           f"average {d['resp_avg']}.", height=14)
+    first = f.row + 1
+    _table(f, ["Purpose", "Ambulance trips"], [list(x) for x in d["amb_purpose"]], spans,
+           total=["Total", d["amb_total"]])
+    if any(c for _, c in d["amb_purpose"]):
+        _chart(f, "Ambulance trips by purpose", 1, 5, first, first + len(d["amb_purpose"]) - 1,
+               top=max(c for _, c in d["amb_purpose"]))
+    _table(f, ["Requesting unit", "Ambulance trips"], [list(x) for x in d["amb_unit"]] or [["None", 0]], spans,
+           total=["Total", d["amb_total"]])
+    f.note("Ambulance not available, how it was handled", italic=False, size=9)
+    _table(f, ["Handled by", "Times"], [list(x) for x in d["amb_handling"]], spans, total=["Total", d["amb_na"]])
+
+    _page_break(f)
+    f.section("4.  VEHICLES: USE AND UPTIME")
+    _table(f, ["Vehicle", "Completed trips", "km", "Days out", "Days in service", "Use %", "Uptime %"],
+           [[r["name"], r["trips"], r["km"], r["days_used"], r["in_service"],
+             r["use"] if r["use"] is not None else "-", r["uptime"] if r["uptime"] is not None else "-"]
+            for r in d["by_vehicle"]] or [["None", "", "", "", "", "", ""]], SEVEN,
+           total=["Total", d["done"], d["km"], "", "", "", ""])
+    f.gap()
+
+    f.section("5.  INCIDENTS")
+    _table(f, ["Reference", "Kind", "Date", "Vehicle", "Incident", "Report ref."],
+           [list(x) for x in d["incident_rows"]] or [["None", "", "", "", "", ""]], SIX)
+    f.gap()
+
+    f.section("NOTES")
+    for text in NOTES:
+        f.note("•  " + text, height=24 if len(text) > 110 else 13)
+    f.gap()
+    r = f.row + 1
+    for c1, c2, label in (("A", "C", "Prepared by"), ("E", "G", "Noted by")):
+        merge_set(ws, f"{c1}{r}:{c2}{r}", label + ":", size=9)
+        merge_set(ws, f"{c1}{r + 3}:{c2}{r + 3}", "", border=Border(bottom=Side(style="thin")))
+        merge_set(ws, f"{c1}{r + 4}:{c2}{r + 4}", "Signature over printed name, position, date", italic=True,
+                  size=7, align="center")
+    f.row = r + 6
+    f.note(f"{branding.full()}  |  Vehicle Report, {d['title']}  |  printed {timezone.localtime():%b %d, %Y %I:%M %p}",
+           size=7)
+    wb = f.finish()
+    ws.page_setup.fitToHeight = 0
+    return wb
+
+
+def data_sheet(wb, d):
+    ds = wb.create_sheet("Trips")
+    head = ["Reference", "Kind", "Leave at (planned)", "Requesting office", "Destination", "Vehicle", "Status",
+            "Time out", "Time back", "km", "Fuel (L)", "Incident", "After hours"]
+    ds.append(head)
+    for t in d["trips"]:
+        ds.append([t.reference, "Ambulance" if t.is_ambulance else "Service",
+                   timezone.localtime(t.depart_at).replace(tzinfo=None), str(t.office), t.destination,
+                   t.vehicle.name if t.vehicle else "", t.get_status_display(),
+                   timezone.localtime(t.actual_out).replace(tzinfo=None) if t.actual_out else None,
+                   timezone.localtime(t.actual_back).replace(tzinfo=None) if t.actual_back else None,
+                   t.km, float(t.fuel_litres) if t.fuel_litres is not None else None,
+                   t.get_incident_display() if t.incident else "", "Yes" if t.after_hours else ""])
+    last = len(d["trips"]) + 1
+    ds.append([])
+    ds.append(["Total trips", len(d["trips"])])
+    for i, w in enumerate([14, 11, 17, 28, 30, 18, 26, 17, 17, 8, 9, 18, 11], 1):
+        ds.column_dimensions[get_column_letter(i)].width = w
+    for c in ds[1]:
+        c.font = Font(bold=True, name=FONT, color="FFFFFF")
+        c.fill = PatternFill("solid", fgColor=NAVY)
+        c.alignment = Alignment(wrap_text=True, vertical="center")
+    for row in ds.iter_rows(min_row=2, max_row=last, min_col=3, max_col=9):
+        for c in row:
+            if c.column in (3, 8, 9):
+                c.number_format = "mmm d, yyyy h:mm AM/PM"
+    ds.freeze_panes = "A2"
+    ds.auto_filter.ref = f"A1:{get_column_letter(len(head))}{last}"
+    ds.page_setup.orientation = "landscape"
+    ds.page_setup.paperSize = A4
+    ds.sheet_properties.pageSetUpPr.fitToPage = True
+    ds.page_setup.fitToWidth, ds.page_setup.fitToHeight = 1, 0
+    ds.print_title_rows = "1:1"
+
+
+def filename(d):
+    tag = {MONTH: f"{d['start']:%Y-%m}", QUARTER: f"{d['year']}-Q{d['n']}", YEAR: f"{d['year']}"}[d["kind"]]
+    return f"{branding.file_prefix()}_Vehicle_Report_{tag}"
+
+
+def export(d, fmt):
+    """fmt 'xlsx' or 'pdf'. The PDF holds the Report sheet only; raises RuntimeError if the PDF converter
+    is not working."""
+    from leave.pdf_convert import workbook_to_pdf
+
+    wb = report_sheet(d)
+    if fmt == "xlsx":
+        data_sheet(wb, d)
+        buffer = BytesIO()
+        wb.save(buffer)
+        response = HttpResponse(buffer.getvalue(),
+                                content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = f'attachment; filename="{filename(d)}.xlsx"'
+        return response
+    response = HttpResponse(workbook_to_pdf(wb, "Vehicle Report"), content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{filename(d)}.pdf"'
+    return response

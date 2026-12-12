@@ -1795,3 +1795,10 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .veh .veh-now { display: flex; gap: 6px; align-items: center; }
 .veh .veh-now input { flex: 1; min-width: 0; width: auto; }
 .veh .veh-now .btn { flex: none; }
+/* veh-3 trip slip */
+.veh-slip .detail-table { width: 100%; margin-bottom: 0.6rem; }
+.veh-slip .detail-table th { width: 28%; text-align: left; }
+.veh-slip-h { font-size: 1rem; margin: 0.6rem 0 0.3rem; }
+.veh .veh-period { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
+.veh .veh-period label { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.veh .veh-period select { width: auto; min-width: 9rem; }

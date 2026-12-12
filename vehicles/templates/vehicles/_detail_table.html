@@ -1,0 +1,35 @@
+{% load ui %}{# Shared by the trip page and the printed slip. #}
+  <table class="detail-table">
+  {% if vr.is_ambulance %}
+    <tr><th>Requesting unit</th><td>{{ vr.unit.name|default:vr.section }} <span class="muted">({{ vr.section }})</span></td></tr>
+    <tr><th>Request received</th><td>{{ vr.received_at|date:"l, M d, Y g:i A" }}</td></tr>
+    <tr><th>Recorded by</th><td>{{ vr.employee.full_name }} <span class="muted">({% filed vr %})</span></td></tr>
+    <tr><th>Destination facility or barangay</th><td>{{ vr.destination }}</td></tr>
+    <tr><th>Purpose</th><td>{{ vr.get_medical_purpose_display }}{% if vr.purpose %}: {{ vr.purpose }}{% endif %}</td></tr>
+    {% if vr.status == "NOT_SERVED" %}
+    <tr><th>Ambulance</th><td>Not available. Handled by: {{ vr.get_unavailable_handling_display }}</td></tr>
+    {% else %}
+    <tr><th>Ambulance</th><td>{{ vr.vehicle }}</td></tr>
+    <tr><th>Driver</th><td>{{ vr.driver.full_name }}</td></tr>
+    {% endif %}
+    {% if vr.response_minutes is not None %}<tr><th>Request to departure</th><td>{{ vr.response_minutes }} min</td></tr>{% endif %}
+    <tr><th>Noted by the AO</th><td>{% if vr.ao_noted_at %}{{ vr.ao_noted_at|date:"M d, Y g:i A" }}{% else %}<span class="muted">Not yet</span>{% endif %}</td></tr>
+  {% else %}
+    <tr><th>Requested by</th><td>{{ vr.employee.full_name }}{% if vr.employee.position %} &middot; {{ vr.employee.position }}{% endif %} <span class="muted">({{ vr.office }})</span></td></tr>
+    <tr><th>Filed</th><td>{% filed vr %}</td></tr>
+    <tr><th>For</th><td>{% if parent_label %}{{ parent_label }} <span class="muted">(status: {{ parent_status }})</span>{% else %}No errand or Travel Order (no traveller): office head notes, AO approves{% endif %}</td></tr>
+    <tr><th>Purpose</th><td>{{ vr.purpose|linebreaksbr }}</td></tr>
+    <tr><th>Pick-up point</th><td>{{ vr.pickup }}</td></tr>
+    <tr><th>Destination</th><td>{{ vr.destination }}</td></tr>
+    <tr><th>Leave at</th><td>{{ vr.depart_at|date:"l, M d, Y g:i A" }}</td></tr>
+    <tr><th>Back by (estimate)</th><td>{{ vr.return_by|date:"l, M d, Y g:i A" }}</td></tr>
+    <tr><th>Passengers or cargo</th><td>{% for p in passengers %}{{ p.full_name }}{% if not forloop.last %}<br>{% endif %}{% empty %}{% if not vr.other_passengers %}<span class="muted">None</span>{% endif %}{% endfor %}{% if vr.other_passengers %}{% if passengers %}<br>{% endif %}{{ vr.other_passengers }}{% endif %}</td></tr>
+    <tr><th>Vehicle</th><td>{% if vr.vehicle %}{{ vr.vehicle }}{% else %}<span class="muted">Not yet assigned</span>{% endif %}</td></tr>
+    <tr><th>Driver</th><td>{% if vr.driver %}{{ vr.driver.full_name }}{% else %}<span class="muted">Not yet assigned</span>{% endif %}</td></tr>
+  {% endif %}
+    {% if vr.override_reason %}<tr><th>Double booking</th><td>Overridden: {{ vr.override_reason }}</td></tr>{% endif %}
+    {% if vr.actual_out %}<tr><th>Time out</th><td>{{ vr.actual_out|date:"M d, Y g:i A" }} &middot; odometer {{ vr.odometer_out }}</td></tr>{% endif %}
+    {% if vr.actual_back %}<tr><th>Time back</th><td>{{ vr.actual_back|date:"M d, Y g:i A" }} &middot; odometer {{ vr.odometer_in }} &middot; {{ vr.km }} km</td></tr>
+    <tr><th>Fuel</th><td>{% if vr.fuel_litres %}{{ vr.fuel_litres }} L{% else %}<span class="muted">None recorded</span>{% endif %}{% if vr.fuel_ref %} &middot; slip no. {{ vr.fuel_ref }}{% endif %}</td></tr>
+    <tr><th>Incident</th><td>{{ vr.get_incident_display }}{% if vr.incident_text %}: {{ vr.incident_text }}{% endif %}{% if vr.incident_ref %} (report {{ vr.incident_ref }}){% endif %}</td></tr>{% endif %}
+  </table>

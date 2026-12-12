@@ -136,7 +136,8 @@ def detail(request, pk):
     f["any"] = any(f.values())
     ctx = {"vr": vr, "f": f, "history": list(vr.actions.select_related("acted_by__employee")),
            "passengers": list(vr.passengers.order_by("surname", "first_name")),
-           "before_governor": services.before_governor(vr), "now": timezone.localtime().strftime(DT_FMT)}
+           "before_governor": services.before_governor(vr), "now": timezone.localtime().strftime(DT_FMT),
+           "slip": vr.status in SLIP_STATUSES}
     if vr.parent is not None:
         ctx["parent_label"] = services.parent_label(vr.parent)
         ctx["parent_status"] = vr.parent.get_status_display()
@@ -145,6 +146,26 @@ def detail(request, pk):
     if f["complete"]:
         ctx["return_form"] = ReturnForm(initial={"actual_back": timezone.localtime().strftime(DT_FMT)})
     return render(request, "vehicles/detail.html", ctx)
+
+
+SLIP_STATUSES = (V.ASSIGNED, V.OUT, V.COMPLETED)
+
+
+@login_required
+def slip(request, pk):
+    """Trip slip (plan B4: printed on request only; plain letterhead, no form code until HRMO assigns one).
+    Anyone who may open the trip may print it, once a vehicle and driver are assigned. The steps print as
+    the digital records they are; no signature lines."""
+    vr = _vr_for(request, pk)
+    if vr.status not in SLIP_STATUSES:
+        raise Http404
+    ctx = {"vr": vr, "history": list(vr.actions.select_related("acted_by__employee")),
+           "passengers": list(vr.passengers.order_by("surname", "first_name")),
+           "printed_at": timezone.localtime()}
+    if vr.parent is not None:
+        ctx["parent_label"] = services.parent_label(vr.parent)
+        ctx["parent_status"] = vr.parent.get_status_display()
+    return render(request, "vehicles/slip.html", ctx)
 
 
 def _dt(raw):
@@ -273,6 +294,47 @@ def trips(request):
         "summary": {"trips": len(done), "km": sum(r.km or 0 for r in done),
                     "after_hours": sum(1 for r in done if r.after_hours),
                     "incidents": sum(1 for r in done if r.incident and r.incident != V.NONE)}})
+
+
+@login_required
+@in_use_required
+def report(request):
+    """Vehicle report (step veh-3): a month, a quarter or a year; the same figures on screen, in the PDF and
+    in Excel (report.build). The Trip List people only (they already see every trip)."""
+    from datetime import date
+
+    from . import report as rep
+
+    if not access.may_see_trip_list(_acting(request)):
+        raise PermissionDenied
+    services.sync_with_parents()
+    today = timezone.localdate()
+    kind = request.GET.get("kind") if request.GET.get("kind") in dict(rep.KINDS) else rep.MONTH
+    default_n = {rep.MONTH: today.month, rep.QUARTER: (today.month - 1) // 3 + 1, rep.YEAR: 1}[kind]
+    top = {rep.MONTH: 12, rep.QUARTER: 4, rep.YEAR: 1}[kind]
+    try:
+        year = int(request.GET.get("year") or today.year)
+        n = int(request.GET.get("n") or default_n)
+        assert 1 <= n <= top and 2026 <= year <= 2100
+    except (ValueError, AssertionError):
+        year, n = today.year, default_n
+    d = rep.build(kind, year, n)
+    fmt = request.GET.get("format")
+    if fmt in ("xlsx", "pdf"):
+        try:
+            return rep.export(d, fmt)
+        except RuntimeError as exc:
+            import logging
+
+            logging.getLogger(__name__).error("Vehicle report PDF failed: %s", exc)
+            messages.error(request, "The PDF could not be made right now. Please contact your System "
+                                    "Administrator (the server's PDF converter may not be working). "
+                                    "The Excel file still works.")
+            return redirect(f"{request.path}?kind={kind}&year={year}&n={n}")
+    return render(request, "vehicles/report.html", {
+        "d": d, "kind": kind, "kinds": rep.KINDS, "year": year, "n": n, "charts": rep.screen_charts(d),
+        "notes": rep.NOTES, "months": [(m, date(2000, m, 1).strftime("%B")) for m in range(1, 13)],
+        "quarters": [(q, f"Q{q}") for q in range(1, 5)], "years": range(2026, today.year + 2)})
 
 
 # -- Vehicles and Drivers (open before the start date, so set-up can start) --------------------------------------

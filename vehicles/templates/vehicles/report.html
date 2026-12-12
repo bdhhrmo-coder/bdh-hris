@@ -1,0 +1,100 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% block title %}Vehicle Report{% endblock %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
+{# Same figures as the PDF and the Excel file (vehicles/report.py build). No requester, passenger, driver or patient names. #}
+<h1>Vehicle Report</h1>
+<form method="get" class="row-actions veh-period" x-data="{ kind: '{{ kind }}' }">
+  <label>Period
+    <select name="kind" x-model="kind">{% for k, lbl in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
+  <label x-show="kind === 'month'"{% if kind != "month" %} style="display:none"{% endif %}>Month
+    <select name="n" :disabled="kind !== 'month'"{% if kind != "month" %} disabled{% endif %}>{% for m, lbl in months %}<option value="{{ m }}"{% if kind == "month" and m == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
+  <label x-show="kind === 'quarter'"{% if kind != "quarter" %} style="display:none"{% endif %}>Quarter
+    <select name="n" :disabled="kind !== 'quarter'"{% if kind != "quarter" %} disabled{% endif %}>{% for q, lbl in quarters %}<option value="{{ q }}"{% if kind == "quarter" and q == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+  </label>
+  <label>Year <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+  <button type="submit" class="btn">Show</button>
+  <a class="btn btn-secondary" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=xlsx">Excel</a>
+  <a class="btn btn-secondary" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=pdf" target="_blank">PDF</a>
+</form>
+
+<div class="card">
+  <p class="mt-0"><strong>{{ d.title }}</strong></p>
+  <p class="muted mt-0">Reporting period: {{ d.words }} (trips by the date the vehicle leaves) &middot; Scope: all vehicles and ambulances
+     &middot; Generated: {{ d.generated|date:"F j, Y, g:i A" }} &middot; Source: {{ system.full }}</p>
+</div>
+
+<h2>1. Summary</h2>
+{% if not d.total %}<p class="empty-note">No trips in this period.</p>{% endif %}
+<div class="kpi-grid">
+  <div class="kpi-tile"><div class="kpi-value">{{ d.total }}</div><div class="kpi-label">All trips</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.service_total }}</div><div class="kpi-label">Service trips</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.amb_total }}</div><div class="kpi-label">Ambulance trips</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.done }}</div><div class="kpi-label">Completed</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.km }}</div><div class="kpi-label">Kilometres</div></div>
+  <div class="kpi-tile"><div class="kpi-value">{{ d.after_hours|length }}</div><div class="kpi-label">After hours</div></div>
+</div>
+<p class="muted">Incidents: {{ d.incidents }} &middot; per 100 completed trips: {{ d.per100 }} &middot; per 10,000 km: {{ d.per10k }}.
+  <a href="{% url 'vehicles:trips' %}?month={{ d.start|date:'Y-m' }}">Trip List for {{ d.start|date:"F Y" }}</a></p>
+
+<h2>2. Service trips</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Requested</th><th>Completed</th><th>Not served</th><th>Disapproved or cancelled</th><th>Still open</th></tr>
+  <tr><td>{{ d.service_total }}</td><td>{{ d.svc.completed|default:0 }}</td><td>{{ d.svc.not_served|default:0 }}</td><td>{{ d.svc.stopped|default:0 }}</td><td>{{ d.svc.open|default:0 }}</td></tr>
+</table></div></div>
+<p class="muted">Trip time (time out to time back, {{ d.duration_n }} completed): average {{ d.duration_avg }}, median {{ d.duration_median }}.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Requesting office</th><th>Service trips</th></tr>
+  {% for o, c in d.by_office %}<tr><td>{{ o }}</td><td>{{ c }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+  <tr><th>Total</th><th>{{ d.service_total }}</th></tr>
+</table></div></div>
+<div class="svg-chart-wrap">{{ charts.1 }}</div>
+
+<h2>3. Ambulance trips</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Recorded</th><th>Completed</th><th>Still out</th><th>Ambulance not available</th></tr>
+  <tr><td>{{ d.amb_total }}</td><td>{{ d.amb_done }}</td><td>{{ d.amb_out }}</td><td>{{ d.amb_na }}</td></tr>
+</table></div></div>
+<p class="muted">Response (request received to departure, {{ d.resp_n }} trip{{ d.resp_n|pluralize }}): median {{ d.resp_median }}, average {{ d.resp_avg }}.</p>
+<div class="split-row" style="align-items:flex-start">
+  <div style="flex:1;min-width:260px"><div class="card"><div class="table-scroll"><table>
+    <tr><th>Purpose</th><th>Trips</th></tr>
+    {% for p, c in d.amb_purpose %}<tr><td>{{ p }}</td><td>{{ c }}</td></tr>{% endfor %}
+    <tr><th>Total</th><th>{{ d.amb_total }}</th></tr>
+  </table></div></div></div>
+  <div style="flex:1;min-width:260px"><div class="card"><div class="table-scroll"><table>
+    <tr><th>Requesting unit</th><th>Trips</th></tr>
+    {% for o, c in d.amb_unit %}<tr><td>{{ o }}</td><td>{{ c }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+    <tr><th>Total</th><th>{{ d.amb_total }}</th></tr>
+  </table></div></div></div>
+  <div style="flex:1;min-width:260px"><div class="card"><div class="table-scroll"><table>
+    <tr><th>Not available: handled by</th><th>Times</th></tr>
+    {% for h, c in d.amb_handling %}<tr><td>{{ h }}</td><td>{{ c }}</td></tr>{% endfor %}
+    <tr><th>Total</th><th>{{ d.amb_na }}</th></tr>
+  </table></div></div></div>
+</div>
+<div class="svg-chart-wrap">{{ charts.2 }}</div>
+
+<h2>4. Vehicles: use and uptime</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Vehicle</th><th>Completed trips</th><th>km</th><th>Days out</th><th>Days in service</th><th>Use</th><th>Uptime</th><th>Incidents</th></tr>
+  {% for r in d.by_vehicle %}<tr><td>{{ r.name }} <span class="muted">({{ r.kind }})</span></td><td>{{ r.trips }}</td><td>{{ r.km }}</td><td>{{ r.days_used }}</td><td>{{ r.in_service }} of {{ r.counted }}</td>
+    <td>{% if r.use is not None %}{{ r.use }}%{% else %}-{% endif %}</td><td>{% if r.uptime is not None %}{{ r.uptime }}%{% else %}-{% endif %}</td><td>{{ r.incidents }}</td></tr>
+  {% empty %}<tr><td colspan="8" class="empty-note">No vehicles.</td></tr>{% endfor %}
+  <tr><th>Total</th><th>{{ d.done }}</th><th>{{ d.km }}</th><th colspan="4"></th><th>{{ d.incidents }}</th></tr>
+</table></div></div>
+<div class="svg-chart-wrap">{{ charts.0 }}</div>
+
+<h2>5. Incidents</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Kind</th><th>Date</th><th>Vehicle</th><th>Incident</th><th>Report ref.</th></tr>
+  {% for ref, k, dt, v, inc, rr in d.incident_rows %}<tr><td>{{ ref }}</td><td>{{ k }}</td><td>{{ dt }}</td><td>{{ v }}</td><td>{{ inc }}</td><td>{{ rr }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty-note">None.</td></tr>{% endfor %}
+</table></div></div>
+
+<h2>Notes</h2>
+<ul class="muted">{% for t in notes %}<li>{{ t }}</li>{% endfor %}</ul>
+{% endblock %}

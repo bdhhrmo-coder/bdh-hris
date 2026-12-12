@@ -103,6 +103,7 @@ MENU = [
         ("Ambulance Log", "vehicles:ambulance", "ambulance", "veh_amb", "Record ambulance trips; see the log.", ""),
         ("Dispatcher Board", "vehicles:board", "list", "veh_board", "Assign vehicles and drivers; record trips.", ""),
         ("Trip List", "vehicles:trips", "chart-column", "veh_trips", "Trips by month; After hours trips for HR review.", ""),
+        ("Vehicle Report", "vehicles:report", "chart-column", "veh_trips", "Month, quarter or year: trips, km, use, response, incidents.", ""),
         ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
