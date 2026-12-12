@@ -70,6 +70,7 @@ MENU = [
          "Travel Orders, errands and OT to act on.", ""),
         ("Out-on-Pass", "outonpass:queue", "door-open", "oop_approver", "Pass slips to act on.", ""),
         ("Job Orders", "joborders:approvals", "wrench", "jo_approver", "Job orders to note or approve.", ""),
+        ("Vehicle Requests", "vehicles:approvals", "car", "veh_approver", "Trips with no traveller to note or approve.", ""),
         ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
          "Performance results to review and contests to decide.", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
@@ -94,6 +95,13 @@ MENU = [
         ("Preventive Maintenance Schedule", "joborders:pm", "calendar-clock", "jo_pm",
          "Recurring maintenance that creates job orders by itself.", ""),
         ("Job Order Report", "joborders:report", "chart-column", "jo_report", "Month, quarter or year: targets, ARTA and PM compliance.", ""),
+    ]),
+    ("vehicles", "Vehicles", "car", "Service vehicle requests, dispatch and trips.", [
+        ("My Vehicle Requests", "vehicles:mine", "car", "veh_mine", "Requests you filed, and trips you drive.", ""),
+        ("New Vehicle Request", "vehicles:new", "file-plus", "veh_mine", "Ask for a vehicle for an errand or Travel Order.", ""),
+        ("Dispatcher Board", "vehicles:board", "list", "veh_board", "Assign vehicles and drivers; record trips.", ""),
+        ("Trip List", "vehicles:trips", "chart-column", "veh_trips", "Trips by month; After hours trips for HR review.", ""),
+        ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
@@ -143,6 +151,7 @@ MENU = [
         ("Manage HR Documents", "hrdocs:manage", "file-text", "is_hr",
          "Policies, manuals, forms and templates: drafts, revisions, publishing.", "Settings"),
         ("Job Order Settings", "joborders:settings", "wrench", "is_hr_admin", "Services and time targets.", "Settings"),
+        ("Vehicles and Drivers", "vehicles:settings", "car", "veh_setup", "Vehicles, out-of-service dates, Driver list.", "Settings"),
         ("Out-on-Pass Setup", "outonpass:setup", "door-open", "is_hr_admin", "Contract periods and opening hours.", "Settings"),
         ("Shift Codes", "schedules:shift_codes", "list", "can_manage_announcements", "Codes used on duty schedules.", "Settings"),
         ("Schedule Cut-off Dates", "schedules:cutoff_dates", "calendar-clock", "is_hr",
@@ -166,7 +175,8 @@ ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduct
 # Queue url name -> label used by homepage.kpis.waiting_for_me (for the counts).
 QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_queue",
                     "attendance:correction_queue", "official_requests:request_queue",
-                    "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue"}
+                    "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
+                    "vehicles:approvals", "vehicles:board"}
 
 
 def _flags(request, acting):
@@ -224,6 +234,17 @@ def _flags(request, acting):
     f["jo_approver"] = jo and (f["approver"] or (acting is not None and jo_access.may_approve_pm(acting)))
     f["jo_pm"] = jo_access.may_view_pm(acting)
     f["jo_report"] = jo and jo_access.report_scope(acting) is not None
+    # Vehicles wait for their start date (vehicles/availability.py); "Vehicles and Drivers" does not.
+    from vehicles import access as veh_access
+    from vehicles.availability import in_use as veh_in_use
+    veh = veh_in_use()
+    f["veh_mine"] = veh and f["has_employee"]
+    f["veh_approver"] = veh and f["approver"]
+    f["veh_board"] = veh and (veh_access.may_dispatch(acting) or veh_access.is_dispatcher(acting, viewing=True)
+                              or veh_access.is_ao_or_coh(acting))
+    f["veh_trips"] = veh and veh_access.may_see_trip_list(acting)
+    f["veh_keep"] = veh and veh_access.may_keep_vehicles(acting)
+    f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
     f["all"] = True
     return f
 
@@ -253,7 +274,7 @@ def sidebar_menu(request):
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]
-                                                      or flags["jo_receiver"]) else {}
+                                                      or flags["jo_receiver"] or flags["veh_board"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 

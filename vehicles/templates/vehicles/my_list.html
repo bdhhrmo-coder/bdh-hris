@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My Vehicle Requests{% endblock %}
+{% block content %}
+<h1>My Vehicle Requests</h1>
+<p><a href="{% url 'vehicles:new' %}" class="btn">+ New Vehicle Request</a></p>
+{% if driving %}
+<h2>Trips I drive</h2>
+<p class="muted">Record the time out when you leave, and the time back, odometer and fuel when you return.</p>
+{% include "vehicles/_rows.html" with rows=driving %}
+{% endif %}
+<h2>Filed by me</h2>
+{% include "vehicles/_rows.html" with rows=rows empty="You have not filed a vehicle request yet." %}
+{% endblock %}

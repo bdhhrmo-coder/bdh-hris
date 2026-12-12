@@ -32,6 +32,10 @@ class RoleAssignment(models.Model):
     # Failed Attempt, Wrong Button/Invalid Entry), as on the Missed Log
     # Justification Form, BDH-ADM-AO-01F10. No other approval authority.
     ICTU_STAFF = "ICTU_STAFF"
+    # Dispatcher (Vehicles, owner plan 2026-11-29 B2/G1; built 2026-12-12): assigns a vehicle and a driver
+    # to approved vehicle requests and records trips. The main dispatcher plus one named backup. No other
+    # approval authority; no scope.
+    DISPATCHER = "DISPATCHER"
 
     ROLE_CHOICES = [
         (EMPLOYEE, "Employee"),
@@ -42,6 +46,7 @@ class RoleAssignment(models.Model):
         (CHIEF_OF_HOSPITAL, "Chief of Hospital (COH)"),
         (SYSTEM_ADMINISTRATOR, "System Administrator"),
         (ICTU_STAFF, "ICTU Staff"),
+        (DISPATCHER, "Dispatcher (Vehicles)"),
     ]
 
     # Roles that can hold ad-hoc OIC delegation, per CLAUDE.md / confirmed

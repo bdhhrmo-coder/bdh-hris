@@ -83,6 +83,7 @@ INSTALLED_APPS = [
     "performance",
     "activities",
     "joborders",
+    "vehicles",  # Vehicles and ambulance, Phase 2 (owner plan 2026-12-12)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -309,6 +310,16 @@ JOB_ORDER_RULES = {
     "WORKDAY_END_HOUR": 17,                     # a day-target falls due at 5:00 PM of that working day
     "CONFIRM_REMINDER_DAYS": (2, 5),            # working days after "done" (plan, Nov 29 C8)
     "REOPEN_DAYS": 7,                           # a closed job may be reopened within 7 days
+}
+
+# Vehicles and ambulance, Phase 2 (owner plan and decisions 2026-12-12; CLAUDE.md section 24).
+# Until VEHICLES_START_DATE its menu items and counts are hidden and its pages say "not yet in use";
+# "Vehicles and Drivers" stays open so HR and the Dispatcher can set up first.
+# YYYY-MM-DD; blank = in use now. The owner sets the real date (env BDH_HRIS_VEHICLES_START).
+_veh_start = os.environ.get("BDH_HRIS_VEHICLES_START", "2027-04-05").strip()
+VEHICLES_START_DATE = date.fromisoformat(_veh_start) if _veh_start else None
+VEHICLE_RULES = {
+    "OFFICE_HOURS_END": 17,  # D8: with no duty shift on the schedule, a trip back after 5:00 PM is "After hours"
 }
 
 # Performance Management start date (owner decision 2026-12-02, Option A): the

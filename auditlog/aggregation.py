@@ -155,6 +155,25 @@ def _rows_from_job_orders():
     return rows
 
 
+def _rows_from_vehicles():
+    """Vehicles (Phase 2, 2026-12-12): every step of a vehicle request, and changes to vehicles, out-of-service
+    dates and the driver list."""
+    from vehicles.models import SettingChange, VehicleRequestAction
+
+    rows = []
+    for a in VehicleRequestAction.objects.select_related("request__employee", "acted_by"):
+        vr = a.request
+        rows.append({"timestamp": a.acted_at, "module": "Vehicles", "action": a.label + _oic_flag(a.notes),
+                     "detail": f"{vr.reference} ({vr.destination})" + (f" — {a.notes}" if a.notes else ""),
+                     "actor": a.acted_by, "employee_ids": {vr.employee_id},
+                     "employee_display": _employee_display([vr.employee])})
+    for c in SettingChange.objects.select_related("changed_by"):
+        rows.append({"timestamp": c.changed_at, "module": "Vehicles", "action": "Setting changed",
+                     "detail": f"{c.what}: {c.detail}", "actor": c.changed_by, "employee_ids": set(),
+                     "employee_display": "—"})
+    return rows
+
+
 def _rows_from_document_events(qs):
     rows = []
     for row in qs.select_related("document", "document__content_type", "acted_by"):
@@ -463,6 +482,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
                                        "Out-on-Pass", "missed_tap")
     rows += _rows_from_out_on_pass_setup()
     rows += _rows_from_job_orders()
+    rows += _rows_from_vehicles()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -498,4 +518,5 @@ MODULE_CHOICES = [
     "Assignment History",
     "Performance",
     "Job Order",
+    "Vehicles",
 ]

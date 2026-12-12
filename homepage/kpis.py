@@ -319,6 +319,12 @@ def waiting_for_me(acting_employee, user):
 
         items.append(("Job orders to note or approve", approvals_count(acting_employee), "joborders:approvals"))
         items.append(("Job orders to do", work_count(acting_employee), "joborders:queue"))
+    from vehicles.availability import in_use as veh_in_use
+    if veh_in_use():  # Vehicles (Phase 2, 2026-12-12): trips to note / approve, and to assign (Dispatcher)
+        from vehicles.views import approvals_count as veh_approvals, dispatch_count
+
+        items.append(("Vehicle requests to note or approve", veh_approvals(acting_employee), "vehicles:approvals"))
+        items.append(("Vehicle requests to assign", dispatch_count(acting_employee), "vehicles:board"))
     return [i for i in items if i[1]]
 
 
@@ -374,6 +380,13 @@ def returned_to_me(acting_employee, user):
 
         rows.append(("Job Order", JobOrder.objects.filter(employee=me, status=JobOrder.RETURNED).count(),
                      "joborders:mine"))
+    from vehicles.availability import in_use as veh_in_use
+    if veh_in_use():
+        from vehicles.models import VehicleRequest
+
+        rows.append(("Vehicle Request", VehicleRequest.objects.filter(employee=me,
+                                                                       status=VehicleRequest.RETURNED).count(),
+                     "vehicles:mine"))
     return [r for r in rows if r[1]]
 
 

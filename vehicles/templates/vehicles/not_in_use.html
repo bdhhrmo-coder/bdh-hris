@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Vehicles{% endblock %}
+{% block content %}
+<h1>Vehicles</h1>
+<div class="card">
+  <p><strong>Vehicle requests are not yet in use in {{ system.short }}.</strong></p>
+  <p>They start on {{ start|date:"F j, Y" }}. Until then, request a vehicle the current way.</p>
+</div>
+{% endblock %}

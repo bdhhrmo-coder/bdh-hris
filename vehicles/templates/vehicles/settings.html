@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Vehicles and Drivers{% endblock %}
+{% block content %}
+<h1>Vehicles and Drivers</h1>
+<p class="muted">Kept by the HR Administrator and the Dispatcher. Every change is in the Audit Log (module "Vehicles"). Nothing is deleted: a vehicle is switched off.</p>
+
+<h2>Vehicles</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Name</th><th>Plate no.</th><th>Type</th><th>Seats</th><th>In use</th><th></th></tr>
+  {% for v in vehicles %}
+  <tr><td>{{ v.name }}</td><td>{{ v.plate_no }}</td><td>{{ v.get_kind_display }}</td><td>{{ v.seats|default_if_none:"—" }}</td><td>{% if v.active %}Yes{% else %}<span class="muted">Switched off</span>{% endif %}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="what" value="toggle_vehicle"><input type="hidden" name="pk" value="{{ v.pk }}"><button class="btn btn-secondary" type="submit">{% if v.active %}Switch off{% else %}Switch on{% endif %}</button></form></td></tr>
+  {% empty %}<tr><td colspan="6" class="empty-note">No vehicles yet. Add the service vehicles and the ambulance below.</td></tr>{% endfor %}
+</table></div></div>
+<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="vehicle">
+  <label class="jo-lbl">Add a vehicle</label>
+  <div class="jo-grid">{% for fld in vform %}{% if fld.name != "active" %}<div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}{% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+  <input type="hidden" name="v-active" value="on">
+  <div class="row-actions"><button class="btn" type="submit">Add</button></div>
+</form>
+
+<h2>Out of service</h2>
+<p class="muted">A vehicle cannot be assigned on these dates.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Vehicle</th><th>From</th><th>To</th><th>Reason</th><th>Job Order no.</th><th></th></tr>
+  {% for d in downtimes %}
+  <tr><td>{{ d.vehicle.name }}</td><td>{{ d.start_date|date:"M d, Y" }}</td><td>{% if d.end_date %}{{ d.end_date|date:"M d, Y" }}{% else %}Until further notice{% endif %}</td><td>{{ d.reason }}</td><td>{{ d.job_order_ref|default:"—" }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="what" value="end_downtime"><input type="hidden" name="pk" value="{{ d.pk }}"><button class="btn btn-secondary" type="submit">Back in service</button></form></td></tr>
+  {% empty %}<tr><td colspan="6" class="empty-note">Every vehicle is in service.</td></tr>{% endfor %}
+</table></div></div>
+<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="downtime">
+  <label class="jo-lbl">Add an out-of-service period</label>
+  <div class="jo-grid">{% for fld in dform %}<div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}{% if fld.help_text %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
+  <div class="row-actions"><button class="btn" type="submit">Save</button></div>
+</form>
+
+<h2>Driver list</h2>
+<p class="muted">The Dispatcher picks the driver from this list. The system warns when the duty schedule shows the driver off duty.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Driver</th><th>Position</th><th></th></tr>
+  {% for d in drivers %}
+  <tr><td>{{ d.employee.full_name }}</td><td>{{ d.employee.position|default:"—" }}</td>
+    <td><form method="post">{% csrf_token %}<input type="hidden" name="what" value="remove_driver"><input type="hidden" name="pk" value="{{ d.pk }}"><button class="btn btn-secondary" type="submit">Remove</button></form></td></tr>
+  {% empty %}<tr><td colspan="3" class="empty-note">No drivers yet.</td></tr>{% endfor %}
+</table></div></div>
+<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="driver">
+  <div class="row-actions" style="margin:0">{{ drform.employee }}<button class="btn" type="submit">Add driver</button></div>
+  {% for e in drform.employee.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+</form>
+
+{% if changes %}
+<h2>Recent changes</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>When</th><th>What</th><th>Change</th><th>By</th></tr>
+  {% for c in changes %}<tr><td>{{ c.changed_at|date:"M d, Y g:i A" }}</td><td>{{ c.what }}</td><td>{{ c.detail }}</td><td>{{ c.changed_by|short_name }}</td></tr>{% endfor %}
+</table></div></div>
+{% endif %}
+{% endblock %}

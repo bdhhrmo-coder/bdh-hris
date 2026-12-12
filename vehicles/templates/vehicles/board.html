@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Dispatcher Board{% endblock %}
+{% block content %}
+<h1>Dispatcher Board</h1>
+{% if down %}<div class="jo-note"><strong>Out of service today:</strong> {% for d in down %}{{ d.vehicle.name }} ({{ d.reason }}){% if not forloop.last %}; {% endif %}{% endfor %}</div>{% endif %}
+<h2>To assign</h2>
+{% include "vehicles/_rows.html" with rows=assign empty="Nothing waiting for a vehicle." %}
+<h2>Assigned, not yet out</h2>
+{% include "vehicles/_rows.html" with rows=assigned empty="None." %}
+<h2>Out now</h2>
+{% include "vehicles/_rows.html" with rows=out empty="No vehicle is out." %}
+<h2>Back in the last 7 days</h2>
+{% include "vehicles/_rows.html" with rows=recent empty="None." %}
+{% endblock %}

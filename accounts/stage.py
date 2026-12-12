@@ -235,6 +235,22 @@ def _job_order(j):
     return None
 
 
+def _vehicle_request(v):
+    """Vehicles (Phase 2): office head notes and the AO approves a trip with no traveller; the Dispatcher
+    assigns; the trip is then recorded."""
+    if v.status == v.FILED:
+        return waiting("Office Head")
+    if v.status == v.NOTED:
+        return waiting(Offices([v.employee]).ao)
+    if v.status == v.APPROVED:
+        return waiting("Dispatcher")
+    if v.status == v.ASSIGNED:
+        return "Assigned, waiting to leave"
+    if v.status == v.OUT:
+        return "On the trip"
+    return None
+
+
 def _handler(obj):
     from attendance.models import AttendanceCorrectionRequest
     from cto.models import CTOClaim, CTOUsageApplication
@@ -243,9 +259,10 @@ def _handler(obj):
     from leave.models import LeaveApplication
     from official_requests.models import OfficialRequest, OfficialRequestBatch
     from joborders.models import JobOrder
+    from vehicles.models import VehicleRequest
     from outonpass.models import OutOnPass
 
-    return {JobOrder: _job_order, LeaveApplication: _leave, CTOUsageApplication: _cto_use, CTOClaim: _cto_claim,
+    return {VehicleRequest: _vehicle_request, JobOrder: _job_order, LeaveApplication: _leave, CTOUsageApplication: _cto_use, CTOClaim: _cto_claim,
             DutyExchangeRequest: _exchange, AttendanceCorrectionRequest: _correction,
             OfficialRequest: _official, OfficialRequestBatch: _batch, DateChangeRequest: _date_change,
             OutOnPass: _out_on_pass}.get(type(obj))

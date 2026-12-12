@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Vehicle Requests to Act On{% endblock %}
+{% block content %}
+<h1>Vehicle Requests to Act On</h1>
+<p class="muted">Only trips with no traveller come here. A trip for an approved errand or Travel Order goes straight to the Dispatcher.</p>
+<h2>To note (office head)</h2>
+{% include "vehicles/_rows.html" with rows=note empty="Nothing to note." %}
+<h2>To approve</h2>
+{% include "vehicles/_rows.html" with rows=approve empty="Nothing to approve." %}
+{% endblock %}

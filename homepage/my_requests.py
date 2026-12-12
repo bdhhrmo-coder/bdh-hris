@@ -7,6 +7,7 @@ uses (CLAUDE.md §6.2); nothing is stored and no rule changes. A person's name i
 """
 
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.stage import pending_stage, stage_label
 
@@ -106,6 +107,15 @@ def my_recent_requests(me, user, limit=6):
         for j in JO.objects.filter(employee=me).select_related("service_type").order_by("-filed_at")[:PER_TYPE]:
             rows.append(_row("Job Order", j.service_type.name, "", j.filed_at, j,
                              reverse("joborders:detail", args=[j.pk])))
+
+    from vehicles.availability import in_use as veh_in_use
+
+    if veh_in_use():
+        from vehicles.models import VehicleRequest as VR
+
+        for v in VR.objects.filter(employee=me).order_by("-filed_at")[:PER_TYPE]:
+            rows.append(_row("Vehicle Request", v.destination, _dates(timezone.localtime(v.depart_at).date(), None),
+                             v.filed_at, v, reverse("vehicles:detail", args=[v.pk])))
 
     rows.sort(key=lambda r: r["filed"], reverse=True)
     return rows[:limit]
