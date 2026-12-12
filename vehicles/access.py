@@ -69,6 +69,8 @@ def may_record_trip(acting, vr):
     """Time out and the return (D5): the Dispatcher (or the AO) or the assigned driver."""
     if acting is None:
         return False
+    if vr.is_ambulance and acting.pk == vr.employee_id:  # the person who recorded the ambulance trip (veh-2)
+        return True
     return acting.pk == vr.driver_id or may_dispatch(acting, vr)
 
 
@@ -104,6 +106,42 @@ def can_view(acting, vr):
         return False
     if acting.pk in (vr.employee_id, vr.driver_id) or may_see_trip_list(acting):
         return True
+    if vr.is_ambulance and vr.unit_id and ambulance_units(acting).filter(pk=vr.unit_id).exists():
+        return True  # staff of the requesting unit see its ambulance log
     if vr.passengers.filter(pk=acting.pk).exists():
         return True
     return is_supervisor_of(acting, vr.employee, viewing=True)
+
+
+# -- ambulance trip log (step veh-2; Nov 29 D1a) ----------------------------------------------------------------
+
+def is_driver(acting):
+    return acting is not None and Driver.objects.filter(employee=acting, active=True).exists()
+
+
+def ambulance_units(acting):
+    """The requesting units this person may record for: the Dispatcher and the drivers any unit; staff of a
+    unit (Nursing: OPD, ER, ...) their own units only."""
+    from orgstructure.models import Unit
+
+    if acting is None:
+        return Unit.objects.none()
+    qs = Unit.objects.filter(is_active=True, section__is_active=True).select_related("section")
+    if is_dispatcher(acting) or is_driver(acting):
+        return qs.order_by("section__name", "name")
+    return qs.filter(pk__in=acting.units.values("pk")).order_by("section__name", "name")
+
+
+def may_record_ambulance(acting):
+    """Nursing (unit) staff, the Dispatcher or a driver: phone first, record right after (D1a)."""
+    return ambulance_units(acting).exists()
+
+
+def may_note_ambulance(acting, vr=None):
+    """The AO (or the AO's OIC) notes completed ambulance trips; never one they recorded or drove."""
+    if not is_ao(acting):
+        return False
+    if vr is None:
+        return True
+    return (vr.is_ambulance and vr.ao_noted_at is None and vr.status in (V.COMPLETED, V.NOT_SERVED)
+            and acting.pk not in (vr.employee_id, vr.driver_id))

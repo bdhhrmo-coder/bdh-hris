@@ -321,10 +321,11 @@ def waiting_for_me(acting_employee, user):
         items.append(("Job orders to do", work_count(acting_employee), "joborders:queue"))
     from vehicles.availability import in_use as veh_in_use
     if veh_in_use():  # Vehicles (Phase 2, 2026-12-12): trips to note / approve, and to assign (Dispatcher)
-        from vehicles.views import approvals_count as veh_approvals, dispatch_count
+        from vehicles.views import ambulance_note_count, approvals_count as veh_approvals, dispatch_count
 
         items.append(("Vehicle requests to note or approve", veh_approvals(acting_employee), "vehicles:approvals"))
         items.append(("Vehicle requests to assign", dispatch_count(acting_employee), "vehicles:board"))
+        items.append(("Ambulance trips to note", ambulance_note_count(acting_employee), "vehicles:ambulance"))
     return [i for i in items if i[1]]
 
 

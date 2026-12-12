@@ -13,7 +13,7 @@ from employees.permissions import get_acting_employee
 
 from . import access, services
 from .availability import in_use_required
-from .forms import DowntimeForm, DriverForm, ReturnForm, VehicleForm, VehicleRequestForm
+from .forms import AmbulanceForm, DowntimeForm, DriverForm, ReturnForm, VehicleForm, VehicleRequestForm
 from .models import Driver, SettingChange, Vehicle, VehicleDowntime, VehicleRequest as V
 
 DT_FMT = "%Y-%m-%dT%H:%M"
@@ -77,7 +77,7 @@ def my_list(request):
     if acting is None:
         raise PermissionDenied
     services.sync_with_parents()
-    mine = _rel(V.objects.filter(employee=acting))[:200]
+    mine = _rel(V.objects.filter(employee=acting, kind=Vehicle.SERVICE))[:200]
     driving = _rel(V.objects.filter(driver=acting, status__in=V.BOOKED_STATUSES)).order_by("depart_at")
     return render(request, "vehicles/my_list.html", {"rows": mine, "driving": driving})
 
@@ -131,6 +131,7 @@ def detail(request, pk):
         "depart": access.may_record_trip(acting, vr) and vr.status == V.ASSIGNED,
         "complete": access.may_record_trip(acting, vr) and vr.status == V.OUT,
         "edit": vr.status == V.RETURNED and vr.employee_id == getattr(acting, "pk", None),
+        "ao_note": access.may_note_ambulance(acting, vr),
     }
     f["any"] = any(f.values())
     ctx = {"vr": vr, "f": f, "history": list(vr.actions.select_related("acted_by__employee")),
@@ -357,3 +358,97 @@ def settings_page(request):
         "drivers": Driver.objects.filter(active=True).select_related("employee"),
         "vform": vform, "dform": dform, "drform": drform, "today": today,
         "changes": SettingChange.objects.select_related("changed_by")[:15]})
+
+
+# -- ambulance trip log (step veh-2) --------------------------------------------------------------------------------
+
+def ambulance_note_count(acting):
+    """"Ambulance trips to note" (the AO)."""
+    return len(services.ambulance_to_note(acting))
+
+
+def _month(request):
+    try:
+        return datetime.strptime(request.GET.get("month", ""), "%Y-%m").date()
+    except ValueError:
+        return timezone.localdate().replace(day=1)
+
+
+@login_required
+@in_use_required
+def ambulance(request):
+    acting = _acting(request)
+    all_trips = access.may_see_trip_list(acting)
+    may_record = access.may_record_ambulance(acting)
+    may_note = access.may_note_ambulance(acting)
+    if not (all_trips or may_record or may_note):
+        raise PermissionDenied
+    month = _month(request)
+    nxt = (month + timedelta(days=32)).replace(day=1)
+    tz = timezone.get_current_timezone()
+    start = timezone.make_aware(datetime.combine(month, datetime.min.time()), tz)
+    end = timezone.make_aware(datetime.combine(nxt, datetime.min.time()), tz)
+    qs = _rel(V.objects.filter(kind=Vehicle.AMBULANCE, depart_at__gte=start, depart_at__lt=end))
+    if not all_trips:
+        from django.db.models import Q
+
+        qs = qs.filter(Q(unit__in=access.ambulance_units(acting)) | Q(employee=acting) | Q(driver=acting))
+    rows = list(qs.order_by("-depart_at"))
+    done = [r for r in rows if r.status == V.COMPLETED]
+    resp = [r.response_minutes for r in done if r.response_minutes is not None]
+    return render(request, "vehicles/ambulance.html", {
+        "rows": rows, "month": month, "prev": (month - timedelta(days=1)).replace(day=1), "next": nxt,
+        "may_record": may_record, "may_note": may_note,
+        "to_note": services.ambulance_to_note(acting) if may_note else [],
+        "summary": {"trips": len(done), "not_available": sum(1 for r in rows if r.status == V.NOT_SERVED),
+                    "km": sum(r.km or 0 for r in done), "out": sum(1 for r in rows if r.status == V.OUT),
+                    "median_response": sorted(resp)[len(resp) // 2] if resp else None}})
+
+
+@login_required
+@in_use_required
+def ambulance_new(request):
+    acting = _acting(request)
+    if not access.may_record_ambulance(acting):
+        raise PermissionDenied
+    now = timezone.localtime().strftime(DT_FMT)
+    form = AmbulanceForm(request.POST or None, employee=acting, initial={"received_at": now, "actual_out": now})
+    if request.method == "POST" and form.is_valid():
+        try:
+            vr, warnings = services.record_ambulance(acting, request.user, form.cleaned_data)
+        except ValidationError as e:
+            form.add_error(None, " ".join(e.messages))
+        else:
+            for w in warnings:
+                messages.warning(request, w)
+            if vr.after_hours:
+                messages.warning(request, f"Marked \"After hours\" ({vr.after_hours_note}) for HR's review. No OT "
+                                          "or CTO is created.")
+            messages.success(request, f"{vr.reference} recorded." + (" Record the return when the ambulance is "
+                                                                     "back." if vr.status == V.OUT else ""))
+            return redirect("vehicles:detail", vr.pk)
+    return render(request, "vehicles/ambulance_form.html", {"form": form})
+
+
+@login_required
+@require_POST
+@in_use_required
+def ambulance_note(request):
+    """The AO notes one trip (pk) or every trip shown (all=1)."""
+    acting = _acting(request)
+    if not access.may_note_ambulance(acting):
+        raise PermissionDenied
+    if request.POST.get("all") == "1":
+        ids = {int(x) for x in request.POST.getlist("ids") if x.isdigit()}
+        vrs = [vr for vr in services.ambulance_to_note(acting) if vr.pk in ids]
+    else:
+        vrs = list(V.objects.filter(pk=_int(request.POST.get("pk")) or 0))
+    n = services.note_ambulance(vrs, acting, request.user, request.POST.get("notes", "").strip())
+    if n:
+        messages.success(request, f"{n} ambulance trip{'s' if n != 1 else ''} noted.")
+    else:
+        messages.error(request, "Nothing was noted.")
+    nxt = request.POST.get("next", "")
+    if nxt.startswith("/vehicles/"):
+        return redirect(nxt)
+    return redirect("vehicles:ambulance")

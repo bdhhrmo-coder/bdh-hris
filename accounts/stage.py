@@ -237,7 +237,15 @@ def _job_order(j):
 
 def _vehicle_request(v):
     """Vehicles (Phase 2): office head notes and the AO approves a trip with no traveller; the Dispatcher
-    assigns; the trip is then recorded."""
+    assigns; the trip is then recorded. An ambulance trip (veh-2) is recorded after the fact and the AO notes it."""
+    if v.is_ambulance:
+        if v.status == v.OUT:
+            return "On the trip"
+        if v.ao_noted_at is None and v.status == v.NOT_SERVED:
+            return "Ambulance not available, waiting: AO to note"
+        if v.ao_noted_at is None and v.status == v.COMPLETED:
+            return "Completed, waiting: AO to note"
+        return None
     if v.status == v.FILED:
         return waiting("Office Head")
     if v.status == v.NOTED:

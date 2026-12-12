@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Record Ambulance Trip{% endblock %}
+{% block content %}
+<h1>Record Ambulance Trip</h1>
+<div class="jo-route"><span>Phone the ambulance driver first.</span> <b>Record right after</b> &rarr; <b>AO notes it</b> <span>&middot; no approval step</span></div>
+<div class="jo-warn"><strong>No patient name or details.</strong> Do not write the patient's name, age, condition or address anywhere on this form.</div>
+<form method="post" x-data="{ avail: '{{ form.available.value|default:'yes' }}', inc: '{{ form.incident.value|default:'NONE' }}' }">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <section class="jo-sec">
+    <h2><span class="n">1</span> The request</h2>
+    <div class="jo-grid">
+      {% for fld in form %}{% if fld.name in "unit received_at destination" %}
+      <div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}
+        {% if fld.help_text %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}
+        {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <div class="full"><label class="jo-lbl">{{ form.medical_purpose.label }}</label>
+        {% for k, lbl in form.medical_purpose.field.choices %}<label style="margin-right:14px"><input type="radio" name="medical_purpose" value="{{ k }}"{% if form.medical_purpose.value == k %} checked{% endif %} required> {{ lbl }}</label>{% endfor %}
+        {% for e in form.medical_purpose.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>
+      <div class="full"><label class="jo-lbl" for="{{ form.purpose.id_for_label }}">{{ form.purpose.label }}</label>{{ form.purpose }}
+        <div class="jo-help">{{ form.purpose.help_text }}</div>
+        {% for e in form.purpose.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>
+      <div class="full"><label class="jo-lbl">{{ form.available.label }}</label>
+        {% for k, lbl in form.available.field.choices %}<label style="margin-right:14px"><input type="radio" name="available" value="{{ k }}" x-model="avail"> {{ lbl }}</label>{% endfor %}</div>
+    </div>
+  </section>
+
+  <section class="jo-sec" x-show="avail === 'no'">
+    <h2><span class="n">2</span> Ambulance not available</h2>
+    <div class="jo-grid">
+      <div><label class="jo-lbl" for="{{ form.unavailable_handling.id_for_label }}">{{ form.unavailable_handling.label }}</label>{{ form.unavailable_handling }}
+        {% for e in form.unavailable_handling.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+        <div class="jo-help">"Other": say how in the short note above.</div></div>
+    </div>
+  </section>
+
+  <section class="jo-sec" x-show="avail === 'yes'">
+    <h2><span class="n">2</span> The trip</h2>
+    <div class="jo-grid">
+      {% for fld in form %}{% if fld.name in "vehicle driver actual_out odometer_out actual_back odometer_in fuel_litres fuel_ref" %}
+      <div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}
+        {% if fld.help_text %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}
+        {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>
+      {% endif %}{% endfor %}
+      <div class="full"><label class="jo-lbl">Incident <span class="muted" style="font-weight:400">(only if the ambulance is back)</span></label>
+        {% for k, lbl in form.incident.field.choices %}<label style="margin-right:14px"><input type="radio" name="incident" value="{{ k }}" x-model="inc"> {{ lbl }}</label>{% endfor %}</div>
+      <div class="full" x-show="inc !== 'NONE'"><label class="jo-lbl" for="{{ form.incident_text.id_for_label }}">{{ form.incident_text.label }}</label>{{ form.incident_text }}
+        <div class="jo-help">What happened to the vehicle or the trip. No patient details.</div></div>
+      <div x-show="inc !== 'NONE'"><label class="jo-lbl" for="{{ form.incident_ref.id_for_label }}">{{ form.incident_ref.label }}</label>{{ form.incident_ref }}</div>
+    </div>
+  </section>
+  <div class="jo-foot">
+    <span class="sum muted">A late or overnight trip is marked "After hours" for HR's review. It never creates OT or CTO.</span>
+    <div class="jo-foot-actions">
+      <a href="{% url 'vehicles:ambulance' %}" class="btn btn-secondary">Back</a>
+      <button type="submit" class="btn">Record</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

@@ -14,7 +14,7 @@ Owner decisions of Dec 12, 2026:
      OT/CTO through the existing OT and CTO process. The decision stays a person's.
 
 The system numbers, checks (out of service, double booking), tells people, and counts. People note, approve,
-assign, drive and record. Nothing here records patient details (the ambulance log is step veh-2).
+assign, drive and record. The ambulance log (step veh-2) uses the same record with kind Ambulance; it never holds patient details.
 """
 
 from django.conf import settings
@@ -156,6 +156,22 @@ class VehicleRequest(models.Model):
     incident = models.CharField(max_length=6, choices=INCIDENT_CHOICES, blank=True)
     incident_text = models.CharField("What happened", max_length=500, blank=True)
     incident_ref = models.CharField("Report reference", max_length=80, blank=True)
+    # Ambulance trip log (step veh-2; Nov 29 D1a-D1d). Recorded after the fact, no approval; the AO notes it.
+    # No patient name or details anywhere.
+    TRANSFER, CONDUCTION, OTHER_MEDICAL = "TRANSFER", "CONDUCTION", "OTHER"
+    MEDICAL_PURPOSE_CHOICES = [(TRANSFER, "Patient transfer / referral"), (CONDUCTION, "Patient conduction home"),
+                               (OTHER_MEDICAL, "Other medical transport")]
+    WAITED, OTHER_FACILITY, MDRRMO, OTHER_HANDLING = "WAITED", "OTHER_FACILITY", "MDRRMO", "OTHER"
+    HANDLING_CHOICES = [(WAITED, "Waited for the ambulance"), (OTHER_FACILITY, "Another facility's ambulance"),
+                        (MDRRMO, "MDRRMO"), (OTHER_HANDLING, "Other")]
+    received_at = models.DateTimeField("Request received", null=True, blank=True)
+    medical_purpose = models.CharField("Purpose", max_length=10, choices=MEDICAL_PURPOSE_CHOICES, blank=True)
+    unavailable_handling = models.CharField("Ambulance not available: handled by", max_length=15,
+                                            choices=HANDLING_CHOICES, blank=True)
+    ao_noted_at = models.DateTimeField("Noted by the AO", null=True, blank=True)
+    ao_noted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="+")
+
     # D8 (decision 3): information for HR's review only; never creates OT or CTO.
     after_hours = models.BooleanField(default=False)
     after_hours_note = models.CharField(max_length=200, blank=True)
@@ -179,6 +195,17 @@ class VehicleRequest(models.Model):
     @property
     def is_standalone(self):
         return self.official_request_id is None and self.official_batch_id is None
+
+    @property
+    def is_ambulance(self):
+        return self.kind == Vehicle.AMBULANCE
+
+    @property
+    def response_minutes(self):
+        """Ambulance: minutes from the request to the time out (for the veh-3 report)."""
+        if self.received_at and self.actual_out:
+            return max(0, int((self.actual_out - self.received_at).total_seconds() // 60))
+        return None
 
     @property
     def km(self):
@@ -217,7 +244,9 @@ class VehicleRequestAction(models.Model):
     LABELS = {"file": "Filed", "resubmit": "Resubmitted", "endorse": "Noted (office head)", "approve": "Approved",
               "return": "Returned", "reject": "Disapproved", "cancel": "Cancelled", "assign": "Vehicle and driver assigned",
               "reassign": "Vehicle or driver changed", "not_served": "Not served", "depart": "Left (time out)",
-              "complete": "Back (trip recorded)", "parent_cancelled": "Cancelled with its errand / Travel Order"}
+              "complete": "Back (trip recorded)", "parent_cancelled": "Cancelled with its errand / Travel Order",
+              "record_ambulance": "Ambulance trip recorded", "record_unavailable": "Ambulance not available (recorded)",
+              "ao_note": "Noted by the AO"}
 
     @property
     def label(self):

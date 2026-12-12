@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load ui badges %}
+{% block title %}Ambulance Log{% endblock %}
+{% block content %}
+<div class="split-row spread">
+  <h1>Ambulance Log</h1>
+  {% if may_record %}<a class="btn" href="{% url 'vehicles:ambulance_new' %}">Record ambulance trip</a>{% endif %}
+</div>
+<p class="muted">Phone the ambulance driver first, then record the trip. No approval step: the AO notes each trip afterwards. No patient name or details are kept.</p>
+
+{% if may_note %}
+<h2 id="to-note">To note (AO)</h2>
+{% if to_note %}
+<form method="post" action="{% url 'vehicles:ambulance_note' %}">{% csrf_token %}
+  <input type="hidden" name="all" value="1">
+  <div class="card"><div class="table-scroll"><table>
+    <tr><th>Reference</th><th>Received</th><th>Unit</th><th>Destination</th><th>Purpose</th><th>Ambulance and driver</th><th>Out / back</th><th>Status</th></tr>
+    {% for v in to_note %}
+    <tr>
+      <td><input type="hidden" name="ids" value="{{ v.pk }}"><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
+      <td>{{ v.received_at|date:"M d, g:i A" }}</td>
+      <td>{{ v.unit.name|default:v.section }}</td>
+      <td>{{ v.destination }}</td>
+      <td>{{ v.get_medical_purpose_display }}{% if v.purpose %}<br><small class="muted">{{ v.purpose }}</small>{% endif %}</td>
+      <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not available: {{ v.get_unavailable_handling_display }}</span>{% endif %}</td>
+      <td>{% if v.actual_out %}{{ v.actual_out|date:"g:i A" }} &ndash; {{ v.actual_back|date:"M d g:i A" }}{% else %}&mdash;{% endif %}</td>
+      <td>{% stage_badge v %}{% if v.incident and v.incident != "NONE" %}<br><span class="jo-chip">Incident</span>{% endif %}{% if v.after_hours %}<br><span class="jo-chip">After hours</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table></div></div>
+  <div class="row-actions">
+    <input type="text" name="notes" maxlength="500" placeholder="Remark (optional)" style="min-width:280px">
+    <button type="submit" class="btn">Note all shown ({{ to_note|length }})</button>
+  </div>
+</form>
+{% else %}
+<p class="empty-note">Nothing to note.</p>
+{% endif %}
+{% endif %}
+
+<h2>Trips</h2>
+<form method="get" class="row-actions" style="align-items:center">
+  <a class="btn btn-secondary" href="?month={{ prev|date:'Y-m' }}">&larr;</a>
+  <input type="month" name="month" value="{{ month|date:'Y-m' }}" style="width:auto">
+  <a class="btn btn-secondary" href="?month={{ next|date:'Y-m' }}">&rarr;</a>
+  <button type="submit" class="btn">Show</button>
+</form>
+<p class="muted">{{ month|date:"F Y" }}: {{ summary.trips }} completed trip{{ summary.trips|pluralize }}, {{ summary.km }} km{% if summary.out %}, {{ summary.out }} still out{% endif %}, ambulance not available {{ summary.not_available }} time{{ summary.not_available|pluralize }}{% if summary.median_response is not None %}, median time from request to departure {{ summary.median_response }} min{% endif %}.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Received</th><th>Unit</th><th>Destination</th><th>Purpose</th><th>Ambulance and driver</th><th>Out</th><th>Back</th><th>km</th><th>Status</th></tr>
+  {% for v in rows %}
+  <tr>
+    <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
+    <td>{{ v.received_at|date:"M d, g:i A" }}</td>
+    <td>{{ v.unit.name|default:v.section }}</td>
+    <td>{{ v.destination }}</td>
+    <td>{{ v.get_medical_purpose_display }}</td>
+    <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not available: {{ v.get_unavailable_handling_display }}</span>{% endif %}</td>
+    <td>{{ v.actual_out|date:"g:i A"|default:"—" }}</td>
+    <td>{{ v.actual_back|date:"M d g:i A"|default:"—" }}</td>
+    <td>{{ v.km|default_if_none:"—" }}</td>
+    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="{{ v.after_hours_note }}">After hours</span>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="10" class="empty-note">No ambulance trips.</td></tr>
+  {% endfor %}
+</table></div></div>
+{% endblock %}

@@ -71,6 +71,7 @@ MENU = [
         ("Out-on-Pass", "outonpass:queue", "door-open", "oop_approver", "Pass slips to act on.", ""),
         ("Job Orders", "joborders:approvals", "wrench", "jo_approver", "Job orders to note or approve.", ""),
         ("Vehicle Requests", "vehicles:approvals", "car", "veh_approver", "Trips with no traveller to note or approve.", ""),
+        ("Ambulance Trips to Note", "vehicles:ambulance", "ambulance", "veh_amb_note", "Ambulance trips recorded, for the AO to note.", ""),
         ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
          "Performance results to review and contests to decide.", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
@@ -96,9 +97,10 @@ MENU = [
          "Recurring maintenance that creates job orders by itself.", ""),
         ("Job Order Report", "joborders:report", "chart-column", "jo_report", "Month, quarter or year: targets, ARTA and PM compliance.", ""),
     ]),
-    ("vehicles", "Vehicles", "car", "Service vehicle requests, dispatch and trips.", [
+    ("vehicles", "Vehicles", "car", "Vehicle requests, dispatch, trips and the ambulance log.", [
         ("My Vehicle Requests", "vehicles:mine", "car", "veh_mine", "Requests you filed, and trips you drive.", ""),
         ("New Vehicle Request", "vehicles:new", "file-plus", "veh_mine", "Ask for a vehicle for an errand or Travel Order.", ""),
+        ("Ambulance Log", "vehicles:ambulance", "ambulance", "veh_amb", "Record ambulance trips; see the log.", ""),
         ("Dispatcher Board", "vehicles:board", "list", "veh_board", "Assign vehicles and drivers; record trips.", ""),
         ("Trip List", "vehicles:trips", "chart-column", "veh_trips", "Trips by month; After hours trips for HR review.", ""),
         ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
@@ -176,7 +178,7 @@ ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduct
 QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_queue",
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
-                    "vehicles:approvals", "vehicles:board"}
+                    "vehicles:approvals", "vehicles:board", "vehicles:ambulance"}
 
 
 def _flags(request, acting):
@@ -244,6 +246,8 @@ def _flags(request, acting):
                               or veh_access.is_ao_or_coh(acting))
     f["veh_trips"] = veh and veh_access.may_see_trip_list(acting)
     f["veh_keep"] = veh and veh_access.may_keep_vehicles(acting)
+    f["veh_amb_note"] = veh and veh_access.may_note_ambulance(acting)
+    f["veh_amb"] = veh and (veh_access.may_record_ambulance(acting) or f["veh_trips"])
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
     f["all"] = True
     return f
@@ -274,7 +278,8 @@ def sidebar_menu(request):
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]
-                                                      or flags["jo_receiver"] or flags["veh_board"]) else {}
+                                                      or flags["jo_receiver"] or flags["veh_board"]
+                                                      or flags["veh_amb_note"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 

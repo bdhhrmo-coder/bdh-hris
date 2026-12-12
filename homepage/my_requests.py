@@ -113,7 +113,7 @@ def my_recent_requests(me, user, limit=6):
     if veh_in_use():
         from vehicles.models import VehicleRequest as VR
 
-        for v in VR.objects.filter(employee=me).order_by("-filed_at")[:PER_TYPE]:
+        for v in VR.objects.filter(employee=me, kind="SERVICE").order_by("-filed_at")[:PER_TYPE]:
             rows.append(_row("Vehicle Request", v.destination, _dates(timezone.localtime(v.depart_at).date(), None),
                              v.filed_at, v, reverse("vehicles:detail", args=[v.pk])))
 

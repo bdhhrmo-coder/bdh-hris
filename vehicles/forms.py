@@ -125,3 +125,70 @@ class ReturnForm(forms.Form):
     incident = forms.ChoiceField(choices=V.INCIDENT_CHOICES, initial=V.NONE, widget=forms.RadioSelect)
     incident_text = forms.CharField(label="What happened", max_length=500, required=False)
     incident_ref = forms.CharField(label="Report reference", max_length=80, required=False)
+
+
+class AmbulanceForm(forms.Form):
+    """Ambulance trip log (step veh-2, Nov 29 D1b-D1d). No patient name or details anywhere."""
+    YES_NO = [("yes", "Yes, the ambulance went"), ("no", "No, the ambulance was not available")]
+
+    unit = forms.ModelChoiceField(queryset=None, label="Requesting unit", empty_label="Choose the unit")
+    received_at = forms.DateTimeField(label="Time the request was received", widget=DT,
+                                      input_formats=["%Y-%m-%dT%H:%M"])
+    destination = forms.CharField(label="Destination facility", max_length=255,
+                                  help_text="Hospital or place, e.g. ONP Puerto Princesa. No patient address.")
+    medical_purpose = forms.ChoiceField(label="Purpose", choices=V.MEDICAL_PURPOSE_CHOICES, widget=forms.RadioSelect)
+    purpose = forms.CharField(label="Short note", max_length=200, required=False,
+                              help_text="Required for \"Other\". Do not write the patient's name or condition.")
+    available = forms.ChoiceField(label="Was the ambulance available?", choices=YES_NO, widget=forms.RadioSelect,
+                                  initial="yes")
+    unavailable_handling = forms.ChoiceField(label="How it was handled", choices=[("", "Choose")] +
+                                             V.HANDLING_CHOICES, required=False)
+    vehicle = forms.ModelChoiceField(queryset=Vehicle.objects.none(), label="Ambulance", required=False,
+                                     empty_label="Choose the ambulance")
+    driver = forms.ModelChoiceField(queryset=None, label="Driver", required=False, empty_label="Choose the driver")
+    actual_out = forms.DateTimeField(label="Time out", widget=DT, input_formats=["%Y-%m-%dT%H:%M"], required=False)
+    odometer_out = forms.IntegerField(label="Odometer out", min_value=0, required=False)
+    actual_back = forms.DateTimeField(label="Time back", widget=DT, input_formats=["%Y-%m-%dT%H:%M"], required=False,
+                                      help_text="Blank if the ambulance is still out; record the return later.")
+    odometer_in = forms.IntegerField(label="Odometer in", min_value=0, required=False)
+    fuel_litres = forms.DecimalField(label="Fuel (litres)", required=False, min_value=0, max_digits=6,
+                                     decimal_places=2)
+    fuel_ref = forms.CharField(label="Fuel slip no.", max_length=40, required=False)
+    incident = forms.ChoiceField(choices=V.INCIDENT_CHOICES, initial=V.NONE, widget=forms.RadioSelect, required=False)
+    incident_text = forms.CharField(label="What happened", max_length=500, required=False)
+    incident_ref = forms.CharField(label="Report reference", max_length=80, required=False)
+
+    def __init__(self, *args, employee=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from employees.models import Employee
+
+        from . import access
+
+        self.fields["unit"].queryset = access.ambulance_units(employee)
+        self.fields["unit"].label_from_instance = lambda u: f"{u.name} ({u.section.display_name})"
+        self.fields["vehicle"].queryset = Vehicle.objects.filter(kind=Vehicle.AMBULANCE, active=True)
+        self.fields["driver"].queryset = Employee.objects.filter(
+            pk__in=[d.pk for d in access.drivers()]).order_by("surname", "first_name")
+        self.fields["driver"].label_from_instance = lambda e: e.full_name
+        units = list(self.fields["unit"].queryset[:2])
+        if len(units) == 1:
+            self.fields["unit"].initial = units[0].pk
+        if employee is not None and "driver" not in self.initial and \
+                self.fields["driver"].queryset.filter(pk=employee.pk).exists():
+            self.fields["driver"].initial = employee.pk
+
+    def clean(self):
+        data = super().clean()
+        data["available"] = data.get("available") == "yes"
+        if data["available"]:
+            for k in ("vehicle", "driver", "actual_out", "odometer_out"):
+                if data.get(k) in (None, ""):
+                    self.add_error(k, "Required when the ambulance went.")
+            back, odo_in = data.get("actual_back"), data.get("odometer_in")
+            if (back is None) != (odo_in is None):
+                self.add_error("odometer_in" if back else "actual_back",
+                               "Enter both the time back and the odometer in, or neither.")
+        elif not data.get("unavailable_handling"):
+            self.add_error("unavailable_handling", "Say how the request was handled.")
+        data["incident"] = data.get("incident") or V.NONE
+        return data

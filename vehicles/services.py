@@ -16,7 +16,7 @@ from notifications.services import notify
 from official_requests.models import OfficialRequest as OR, OfficialRequestBatch as OB
 
 from . import access
-from .models import VehicleRequest as V, VehicleRequestAction
+from .models import Vehicle, VehicleRequest as V, VehicleRequestAction
 
 NEEDS_REMARK = "Please type a remark explaining why. Nothing was changed."
 
@@ -54,6 +54,8 @@ def next_reference(year):
 
 
 def label(vr):
+    if vr.is_ambulance:
+        return ambulance_label(vr)
     return f"Vehicle request {vr.reference} ({vr.destination}, {timezone.localtime(vr.depart_at):%b %d, %I:%M %p})"
 
 
@@ -470,3 +472,98 @@ def after_hours_reason(vr):
     if back_l.time() > time(end_hour, 0):
         return f"back after {end_hour - 12 if end_hour > 12 else end_hour}:00 PM (no duty schedule)"
     return ""
+
+
+# -- ambulance trip log (step veh-2; Nov 29 D1a-D1d) --------------------------------------------------------------
+
+def ambulance_label(vr):
+    when = timezone.localtime(vr.received_at or vr.depart_at)
+    return f"Ambulance trip {vr.reference} ({vr.unit or vr.section}, {when:%b %d, %I:%M %p})"
+
+
+@transaction.atomic
+def record_ambulance(acting, user, data):
+    """Phone first, record right after (D1a). No approval: the trip is a record; the AO notes it afterwards.
+    data: unit, received_at, available (bool), destination, medical_purpose, purpose (note), and either
+    vehicle, driver, actual_out, odometer_out (+ optional return fields) or unavailable_handling.
+    Returns (vr, [warnings])."""
+    if not access.may_record_ambulance(acting):
+        raise PermissionDenied
+    unit = data["unit"]
+    if not access.ambulance_units(acting).filter(pk=unit.pk).exists():
+        raise PermissionDenied
+    now = timezone.now()
+    received = data["received_at"]
+    if received > now + timedelta(minutes=5):
+        raise ValidationError("The time the request was received cannot be in the future.")
+    purpose = data["medical_purpose"]
+    note = (data.get("purpose") or "").strip()
+    if purpose == V.OTHER_MEDICAL and not note:
+        raise ValidationError("Other medical transport: add a short note (no patient name or details).")
+    vr = V(kind=Vehicle.AMBULANCE, employee=acting, filed_by=user, section=unit.section,
+           unit=unit, received_at=received, medical_purpose=purpose, purpose=note,
+           destination=data["destination"].strip())
+    warnings = []
+    if not data["available"]:
+        handling = data.get("unavailable_handling") or ""
+        if not handling:
+            raise ValidationError("Say how the request was handled when the ambulance was not available.")
+        if handling == V.OTHER_HANDLING and not note:
+            raise ValidationError("Handled another way: say how in the note.")
+        vr.unavailable_handling = handling
+        vr.depart_at = vr.return_by = received
+        vr.status = V.NOT_SERVED
+        vr.reference = next_reference(timezone.localdate().year)
+        vr.save()
+        _log(vr, "record_unavailable", user, vr.get_unavailable_handling_display())
+        return vr, warnings
+    vehicle, driver = data.get("vehicle"), data.get("driver")
+    out, odo_out = data.get("actual_out"), data.get("odometer_out")
+    if vehicle is None or driver is None or out is None or odo_out is None:
+        raise ValidationError("Enter the ambulance, the driver, the time out and the odometer out.")
+    if vehicle.kind != Vehicle.AMBULANCE:
+        raise ValidationError(f"{vehicle} is not an ambulance.")
+    if driver.pk not in {d.pk for d in access.drivers()}:
+        raise ValidationError("Choose a driver from the Driver list.")
+    if out < received:
+        raise ValidationError("The time out cannot be before the request was received.")
+    if out > now + timedelta(minutes=5):
+        raise ValidationError("The time out cannot be in the future.")
+    vr.vehicle, vr.driver = vehicle, driver
+    vr.depart_at = vr.return_by = out
+    vr.actual_out, vr.odometer_out = out, odo_out
+    vr.status = V.OUT
+    vr.reference = next_reference(timezone.localdate().year)
+    down = downtime_for(vehicle, vr)
+    if down is not None:  # a record of what happened: told, not refused
+        warnings.append(f"{vehicle.name} is marked out of service ({down.reason}). Check the out-of-service dates.")
+    if not vehicle.active:
+        warnings.append(f"{vehicle.name} is switched off on Vehicles and Drivers.")
+    vr.save()
+    _log(vr, "record_ambulance", user, f"{vehicle}, driver {driver.full_name}; odometer {odo_out}")
+    if data.get("actual_back") is not None:
+        complete(vr, acting, user, data)
+    return vr, warnings
+
+
+def ambulance_to_note(acting):
+    if not access.may_note_ambulance(acting):
+        return []
+    qs = (V.objects.filter(kind=Vehicle.AMBULANCE, status__in=(V.COMPLETED, V.NOT_SERVED), ao_noted_at__isnull=True)
+          .select_related("employee", "section", "unit", "vehicle", "driver").order_by("received_at", "pk"))
+    return [vr for vr in qs if access.may_note_ambulance(acting, vr)]
+
+
+@transaction.atomic
+def note_ambulance(vrs, acting, user, notes=""):
+    """The AO notes ambulance trips (one, or "Note all shown"). Returns how many were noted."""
+    n = 0
+    now = timezone.now()
+    for vr in vrs:
+        if not access.may_note_ambulance(acting, vr):
+            continue
+        vr.ao_noted_at, vr.ao_noted_by = now, user
+        vr.save(update_fields=["ao_noted_at", "ao_noted_by"])
+        _log(vr, "ao_note", user, notes)
+        n += 1
+    return n
