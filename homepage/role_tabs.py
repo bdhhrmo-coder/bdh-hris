@@ -72,10 +72,10 @@ def pending_by_type(ids=None, only=None, today=None):
 
 def headcount_by_section():
     """Active, not archived employees per section (a person in two sections counts in both), plus "No section"."""
-    from employees.models import Employee
+    from employees.headcount import current_staff
 
     counts = Counter()
-    for e in Employee.objects.filter(is_active=True, archived_at__isnull=True).prefetch_related("sections"):
+    for e in current_staff().prefetch_related("sections"):
         names = [s.display_name for s in e.sections.all()] or ["No section"]
         counts.update(names)
     return [{"label": n, "count": c} for n, c in sorted(counts.items(), key=lambda x: (-x[1], x[0]))]
@@ -84,10 +84,11 @@ def headcount_by_section():
 def headcount_by_status():
     from django.db.models import Count
 
+    from employees.headcount import current_staff
     from employees.models import Employee
 
     labels = dict(Employee.EMPLOYMENT_STATUS_CHOICES)
-    qs = (Employee.objects.filter(is_active=True, archived_at__isnull=True)
+    qs = (current_staff()
           .values("employment_status").annotate(n=Count("pk")).order_by("employment_status"))
     return [{"label": labels.get(r["employment_status"], r["employment_status"] or "Not set"), "count": r["n"]}
             for r in qs]

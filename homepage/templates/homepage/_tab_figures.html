@@ -5,9 +5,9 @@
     <span class="role-sub"><a href="{% url 'homepage:pending_leave_list' %}">{{ pending_lc_count }} pending leave/CTO</a> (not counted as absent)</span>
   </div>
   <div class="role-figure">
-    <span class="role-label">Pending applications</span>
+    <span class="role-label">{% if pending_involved_only %}Pending requests I handle{% else %}Pending applications{% endif %}</span>
     <span class="role-value"><a href="{% url 'homepage:pending_applications_list' %}">{{ pending_apps_total }}</a></span>
-    <span class="role-sub">Waiting at an approval step</span>
+    <span class="role-sub">Waiting at an approval step{% if pending_involved_only %}, for me or acted on by me{% endif %}</span>
   </div>
   <div class="role-figure">
     <span class="role-label">Headcount</span>

@@ -7,6 +7,8 @@ from accounts.models import RoleAssignment as R
 from orgstructure.models import Section
 from schedules.models import DutySchedule, ScheduleCell, ScheduleRow, ShiftCode
 
+from employees.headcount import current_staff
+
 from . import role_tabs
 from .tests import TODAY, cto, emp, leave
 
@@ -98,6 +100,24 @@ class RoleTabsTests(TestCase):
         self.assertEqual(r.context["waiting_total"], 1)
         self.assertEqual([row["employee"] for row in r.context["oldest"]], [self.a])
         self.assertNotContains(r, "Vacation")
+
+    def test_hr_processor_tab_keeps_absent_headcount_and_month_lists(self):
+        # Owner 2026-12-12: added back next to the review queue.
+        from django.utils import timezone
+
+        hrp = emp("t3hrp2", role=R.HR_PROCESSOR)
+        leave(self.a, "SL", "RECORDED")
+        leave(self.b, "VL", "SUBMITTED")   # waits for the Supervisor, not for HR
+        self.out.archived_at = timezone.now()
+        self.out.save()
+        r = self.tab(hrp, "hr_proc")
+        self.assertEqual(r.context["absent_count"], 1)
+        self.assertEqual(r.context["headcount"], role_tabs.kpis.headcount())
+        self.assertNotIn(self.out, list(current_staff()))
+        self.assertEqual(r.context["pending_apps_total"], 0)   # only the requests they handle
+        self.assertContains(r, "Pending requests I handle")
+        self.assertContains(r, "On leave this month")
+        self.assertContains(r, "Sick Leave")   # HR sees the leave type (8B)
 
     def test_system_administrator_sees_accounts_only(self):
         leave(self.a, "SL", "RECORDED")

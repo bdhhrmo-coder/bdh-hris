@@ -1,6 +1,6 @@
 {% load ui %}
-{% comment %}Stage 3b, HR Processor tab (decision H3 = A): only the HR reviews waiting for this person, in the queues
-they act on today. Each line opens that queue.{% endcomment %}
+{% comment %}Stage 3b, HR Processor tab: the HR reviews waiting for this person (decision H3 = A), plus Absent today,
+Headcount and the month lists (owner 2026-12-12, as before Stage 3b; HR sees the leave type).{% endcomment %}
 <div class="role-chart-row">
   <div>
     <h3 class="role-subtitle">Waiting for my review <small class="muted">({{ waiting_total }})</small></h3>
@@ -18,3 +18,5 @@ they act on today. Each line opens that queue.{% endcomment %}
   {% for r in oldest %}<li><a href="{% url r.url_name %}"><span class="row-main">{{ r.employee.full_name|default:"—" }}<small>{{ r.type }} &middot; filed {{ r.filed|date:"M j, Y" }}</small></span><span class="row-date">{{ r.age }} day{{ r.age|pluralize }}</span>{% icon "chevron-right" %}</a></li>{% endfor %}
 </ul>
 {% else %}<p class="home-empty">No single requests waiting. Group requests and date changes are counted above.</p>{% endif %}
+{% include "homepage/_tab_figures.html" %}
+<div class="home-month">{% include "homepage/_month_lists.html" %}</div>

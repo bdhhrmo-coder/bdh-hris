@@ -120,7 +120,15 @@ def role_tab(request, key):
             "oldest": role_tabs.hr_review_rows(acting, today),
             "chart": role_tabs.bar_chart([{"label": label, "count": n} for label, n, _ in waiting],
                                          "Waiting for my review, by type", "Nothing is waiting for you"),
+            # Owner 2026-12-12: Absent today, Headcount and the month lists back on the HR Processor tab (whole
+            # hospital, with the leave type, as before Stage 3b). Pending = only the requests they handle (8B).
+            "absent_count": len(kpis.absent_today()), "headcount": kpis.headcount(),
+            "show_month": True, "scope": "all",
         })
+        only = kpis.involved_requests(acting, request.user)
+        counts = dict(kpis.pending_applications(only=only))
+        ctx.update({"pending_lc_count": counts["Leave"] + counts["CTO"],
+                    "pending_apps_total": sum(counts.values()), "pending_involved_only": True})
     elif key in ("hr_admin", "ao_coh"):
         # By type, counted in the database. "By stage" was planned for the AO and COH, but working out each
         # request's stage costs about 35 queries a request; the Pending applications page (one click) shows it.
