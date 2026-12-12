@@ -296,7 +296,7 @@ OUT_ON_PASS_START_DATE = date.fromisoformat(_oop_start) if _oop_start else None
 # Until JOB_ORDER_START_DATE its menu items and counts are hidden and its pages say "not yet in use";
 # the service list, priority targets and PM schedule stay open so they can be set up first.
 # YYYY-MM-DD; blank = in use now. The pilot date is the owner's to set (env BDH_HRIS_JOB_ORDER_START).
-_jo_start = os.environ.get("BDH_HRIS_JOB_ORDER_START", "2027-02-01").strip()
+_jo_start = os.environ.get("BDH_HRIS_JOB_ORDER_START", "2027-01-11").strip()
 JOB_ORDER_START_DATE = date.fromisoformat(_jo_start) if _jo_start else None
 # Pilot (plan section 11): only staff of these sections may FILE while it is set (comma-separated stored
 # section names; blank = every section). GSU and ICTU receive from everyone who may file.
