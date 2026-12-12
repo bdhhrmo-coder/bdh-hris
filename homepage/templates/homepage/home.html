@@ -150,15 +150,26 @@
   {% if request.user.employee %}
   {% include "homepage/_duty.html" %}
   {% endif %}
-  {# Decision H4: the role figures stay until the role tabs (Stage 3b); loaded after the page shows. #}
-  <section class="card home-role" aria-labelledby="h-role" hx-get="{% url 'homepage:role_block' %}" hx-trigger="load" hx-swap="innerHTML">
-    <h2 id="h-role" class="home-card-title">For my role</h2>
-    <p class="home-empty">Loading...</p>
-  </section>
   {% endif %}
 
-  {% if show_accounts %}
-  <a class="card home-admin-link" href="{% url 'admin:index' %}">{% icon "user-cog" %}<span><strong>User accounts and roles</strong><br><small>Create and deactivate accounts, assign roles (System Administration).</small></span></a>
+  {% comment %}Stage 3b (owner approved 2026-12-12): role tabs, one per role the person holds (no tab bar with one
+     role). Each tab loads only when opened (homepage:role_tab). Replaces the Stage 2 "For my role" block.{% endcomment %}
+  {% if role_tabs %}
+  <section class="card home-role" aria-labelledby="h-role" x-data="{ tab: '{{ role_tabs.0.0 }}' }">
+    <h2 id="h-role" class="home-card-title">{% icon "users" %}For my role</h2>
+    {% if role_tabs|length > 1 %}
+    <div class="role-tabs" role="tablist" aria-label="My roles">
+      {% for key, label in role_tabs %}
+      <button type="button" role="tab" id="role-tab-{{ key }}" aria-controls="role-panel"
+              aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" :aria-selected="(tab === '{{ key }}').toString()"
+              @click="tab = '{{ key }}'" hx-get="{% url 'homepage:role_tab' key %}" hx-target="#role-panel" hx-swap="innerHTML">{{ label }}</button>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div id="role-panel" {% if role_tabs|length > 1 %}role="tabpanel"{% endif %} hx-get="{% url 'homepage:role_tab' role_tabs.0.0 %}" hx-trigger="load" hx-swap="innerHTML">
+      <p class="home-empty">Loading...</p>
+    </div>
+  </section>
   {% endif %}
 </div>
 

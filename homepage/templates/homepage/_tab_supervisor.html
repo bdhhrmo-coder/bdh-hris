@@ -1,0 +1,29 @@
+{% load ui %}
+{% comment %}Stage 3b, Supervisor / Unit Head / Chief Nurse tab: own sections and units only (Part C). Category only
+(Leave / CTO / Off duty / Not scheduled), never a leave type. Coverage shows counts only: no minimum staffing is
+stored on this line.{% endcomment %}
+<p class="role-scope muted">Your sections and units &middot; {{ area_size }} active employee{{ area_size|pluralize }}</p>
+<div class="role-figures">
+  <div class="role-figure">
+    <span class="role-label">On duty today</span>
+    <span class="role-value">{{ on_duty_total }}</span>
+    <span class="role-sub">From recorded duty schedules</span>
+  </div>
+  <div class="role-figure">
+    <span class="role-label">Absent today</span>
+    <span class="role-value"><a href="{% url 'homepage:absent_list' %}" aria-label="{{ absent_count }} absent today, see list">{{ absent_count }}</a></span>
+    <span class="role-sub"><a href="{% url 'homepage:pending_leave_list' %}">{{ pending_lc_count }} pending leave/CTO</a> (not counted as absent)</span>
+  </div>
+  <div class="role-figure">
+    <span class="role-label">Pending requests I handle</span>
+    <span class="role-value"><a href="{% url 'homepage:pending_applications_list' %}">{{ pending_apps_total }}</a></span>
+    <span class="role-sub">Waiting at an approval step, in your area or for you</span>
+  </div>
+</div>
+<div class="role-chart-row">
+  <div class="role-chart svg-chart-wrap">{{ chart }}</div>
+  <ul class="role-legend" aria-label="Not on duty today">
+    {% for label, n in other.items %}<li><span>{{ label }}</span><strong>{{ n }}</strong></li>{% endfor %}
+  </ul>
+</div>
+{% if show_month %}<div class="home-month">{% include "homepage/_month_lists.html" %}</div>{% endif %}

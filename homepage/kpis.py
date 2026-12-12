@@ -128,9 +128,10 @@ def absent_today(today=None, ids=None, with_type=False):
     today = today or timezone.localdate()
     rows = OrderedDict()
     leave = _limit(LeaveApplication.objects.filter(LeaveApplication.counted_q(), start_date__lte=today, end_date__gte=today),
-                   ids).select_related("employee", "leave_type")
+                   ids).select_related("employee", "leave_type").prefetch_related("employee__sections")
     cto = _limit(CTOUsageApplication.standalone().filter(status=CTOUsageApplication.APPROVED, start_date__lte=today,
-                                                    end_date__gte=today), ids).select_related("employee")
+                                                    end_date__gte=today), ids).select_related("employee").prefetch_related(
+        "employee__sections")
     for app in leave:
         label = app.leave_type.name if with_type else "Leave"
         rows.setdefault(app.employee_id, {"employee": app.employee, "what": [], "dates": []})
@@ -175,7 +176,7 @@ def on_leave_this_month(today=None, ids=None, with_type=False):
     """Approved or recorded leave with any day in the current month."""
     first, last = _month_bounds(today)
     qs = _limit(LeaveApplication.objects.filter(LeaveApplication.counted_q(), start_date__lte=last, end_date__gte=first),
-                ids).select_related("employee", "leave_type").order_by("start_date")
+                ids).select_related("employee", "leave_type").prefetch_related("employee__sections").order_by("start_date")
     return _month_rows(qs, lambda a: a.leave_type.name if with_type else "Leave")
 
 
@@ -183,8 +184,8 @@ def on_cto_this_month(today=None, ids=None):
     """Approved CTO with any day in the current month."""
     first, last = _month_bounds(today)
     qs = _limit(CTOUsageApplication.standalone().filter(status=CTOUsageApplication.APPROVED, start_date__lte=last,
-                                                   end_date__gte=first), ids).select_related("employee").order_by(
-        "start_date")
+                                                   end_date__gte=first), ids).select_related("employee").prefetch_related(
+        "employee__sections").order_by("start_date")
     return _month_rows(qs, lambda a: "CTO")
 
 

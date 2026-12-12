@@ -1,0 +1,24 @@
+{% load ui %}
+{% comment %}Stage 3b, System Administrator tab: accounts only. No leave, request or personal data. Locked accounts are
+not listed (the lockout is kept in the server's memory only).{% endcomment %}
+<div class="role-figures">
+  <div class="role-figure"><span class="role-label">Active accounts</span><span class="role-value">{{ users_active }}</span>
+    <span class="role-sub">{{ never_signed_in }} never signed in</span></div>
+  <div class="role-figure"><span class="role-label">Inactive accounts</span><span class="role-value">{{ users_inactive }}</span>
+    <span class="role-sub">Cannot sign in</span></div>
+</div>
+<div class="role-chart-row">
+  <div>
+    <h3 class="role-subtitle">Active accounts per role</h3>
+    <ul class="home-rows compact">
+      {% for r in per_role %}<li><span class="row-main">{{ r.label }}</span><strong>{{ r.count }}</strong></li>{% empty %}<li><span class="row-main">No roles assigned.</span></li>{% endfor %}
+    </ul>
+  </div>
+  <div>
+    <h3 class="role-subtitle">Latest sign-ins</h3>
+    <ul class="home-rows compact">
+      {% for u in recent_logins %}<li><span class="row-main">{{ u.username }}</span><span class="row-date">{{ u.last_login|date:"M j, g:i A" }}</span></li>{% empty %}<li><span class="row-main">No sign-ins yet.</span></li>{% endfor %}
+    </ul>
+  </div>
+</div>
+<p class="role-links"><a href="{% url 'admin:index' %}">{% icon "user-cog" %}User accounts and roles</a> <a href="{% url 'auditlog:audit_log' %}">{% icon "chevron-right" %}Audit Log</a></p>

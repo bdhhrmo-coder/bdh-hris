@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from employees.permissions import can_list_employees, get_acting_employee
 
-from . import calendar, kpis
+from . import calendar, kpis, role_tabs
 
 
 def watermark_url():
@@ -77,6 +77,7 @@ def home(request):
     ctx["scheduled"] = calendar.scheduled_activities(acting)
     ctx["duty_week"] = calendar.my_duty_week(acting)
     ctx["announcements"] = _latest_announcements(acting)
+    ctx["role_tabs"] = role_tabs.tabs_for(acting)  # Stage 3b
     if scope == "self":
         ctx["my_upcoming"] = kpis.my_upcoming_leave_cto(acting)  # decision H6
     # Welcome overlay (owner 2026-12-10): set at the first login of the day, shown once, first name only.
@@ -88,26 +89,62 @@ def home(request):
 
 
 @login_required
-def role_block(request):
-    """Decision H4: today's role figures (Absent today, pending, headcount, this month), within the person's
-    scope, until the role tabs arrive in Stage 3b. Loaded by HTMX after the page shows."""
+def role_tab(request, key):
+    """Homepage Stage 3b (owner approved 2026-12-12): one role tab, loaded by HTMX only when it is opened. Replaces
+    the Stage 2 "For my role" block (decision H4). A tab the person does not hold answers 403. Same scope rules as
+    before (CLAUDE.md 8B); only HR sees other people's leave type."""
     acting, scope, ids, with_type = _context(request)
-    if scope == "self":
-        raise PermissionDenied("Only HR, the AO, the COH and Supervisors see these figures.")
-    absent = kpis.absent_today(ids=ids)
-    req_ids, only = _request_filter(request, acting, scope, ids)
-    pending_lc = kpis.pending_leave_cto(ids=req_ids, only=only)
-    pending_apps = kpis.pending_applications(ids=req_ids, only=only)
-    # A fragment: rendered without the page-wide context processors (sidebar menu, counts), which the page that
-    # loads it has already worked out; that saved about 150 queries per load.
-    return _fragment("homepage/_role_block.html", {
-        "can_list_employees": can_list_employees(acting),
-        "scope": scope, "absent_count": len(absent), "pending_lc_count": len(pending_lc),
-        "pending_apps_total": sum(n for _, n in pending_apps),
-        "pending_involved_only": not kpis.sees_all_requests(acting),
-        "headcount": kpis.headcount() if scope == "all" else None,
-        **_month_context(timezone.localdate(), timezone.localdate(), ids, with_type),
-    })
+    if key not in dict(role_tabs.tabs_for(acting)):
+        raise PermissionDenied("This tab is not part of your role.")
+    today = timezone.localdate()
+    ctx = {"key": key, "as_of": timezone.localtime(), "can_list_employees": can_list_employees(acting)}
+    if key == "supervisor":
+        area = kpis.scoped_employee_ids(acting, "sections")
+        only = kpis.add_area_requests(kpis.involved_requests(acting, request.user), area)
+        on_duty, other = role_tabs.coverage_today(area, today)
+        pending = dict(kpis.pending_applications(only=only))
+        ctx.update({
+            "area_size": len(area), "absent_count": len(kpis.absent_today(ids=area)),
+            "pending_lc_count": pending["Leave"] + pending["CTO"],  # same requests as kpis.pending_leave_cto
+            "pending_apps_total": sum(pending.values()),
+            "on_duty_total": sum(r["count"] for r in on_duty), "other": other,
+            "chart": role_tabs.bar_chart(on_duty, "On duty today by shift",
+                                         "No one is on duty today on a recorded schedule"),
+            # The month lists follow the person's Home scope; a Supervisor who is also HR/AO/COH has them there.
+            "show_month": scope == "sections", "scope": "sections",
+        })
+    elif key == "hr_proc":
+        waiting = kpis.waiting_for_me_once(request, acting, request.user)
+        ctx.update({
+            "waiting": waiting, "waiting_total": sum(n for _, n, _ in waiting),
+            "oldest": role_tabs.hr_review_rows(acting, today),
+            "chart": role_tabs.bar_chart([{"label": label, "count": n} for label, n, _ in waiting],
+                                         "Waiting for my review, by type", "Nothing is waiting for you"),
+        })
+    elif key in ("hr_admin", "ao_coh"):
+        # By type, counted in the database. "By stage" was planned for the AO and COH, but working out each
+        # request's stage costs about 35 queries a request; the Pending applications page (one click) shows it.
+        by = role_tabs.pending_by_type(today=today)
+        counts = dict(kpis.pending_applications())
+        ctx.update({
+            "absent_count": len(kpis.absent_today()), "pending_lc_count": counts["Leave"] + counts["CTO"],
+            "pending_apps_total": sum(counts.values()), "headcount": kpis.headcount(), "pending_by": by,
+            "chart": role_tabs.bar_chart(by, "Pending requests by type", "No pending requests"),
+            "show_month": True, "scope": "all",
+        })
+        if key == "hr_admin":
+            ctx["by_status"] = role_tabs.headcount_by_status()
+            ctx["chart2"] = role_tabs.bar_chart(role_tabs.headcount_by_section(), "Headcount by section",
+                                                "No active employees")
+        else:
+            waiting = kpis.waiting_for_me_once(request, acting, request.user)
+            ctx.update({"waiting": waiting, "waiting_total": sum(n for _, n, _ in waiting)})
+    else:  # sysadmin
+        ctx.update(role_tabs.accounts_summary())
+    if ctx.get("show_month"):
+        # HR sees the leave type in the month lists (8B); the AO and COH see "Leave" only.
+        ctx.update(_month_context(today, today, None if ctx["scope"] == "all" else ids, with_type))
+    return _fragment(f"homepage/_tab_{key}.html", ctx)
 
 
 def _month_context(month, today, ids, with_type):
@@ -225,8 +262,8 @@ def _role_cards(acting, scope):
     is_ictu = acting is not None and acting.has_role(RoleAssignment.ICTU_STAFF)
     can_act = acting is not None and (is_ictu or any(acting.has_role(r) for r in _APPROVAL_ROLES))
     personal = scope == "self"
-    ctx = {"show_waiting": can_act, "show_headcount": scope == "all", "show_personal": personal,
-           "show_accounts": acting is not None and acting.has_role(RoleAssignment.SYSTEM_ADMINISTRATOR)}
+    # Stage 3b: the System Administrator's "User accounts and roles" link moved into its role tab.
+    ctx = {"show_waiting": can_act, "show_headcount": scope == "all", "show_personal": personal}
     from performance.availability import in_use as pm_in_use
     from performance.home import todo
 

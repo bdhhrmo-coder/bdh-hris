@@ -1,0 +1,16 @@
+{% load ui %}
+{% comment %}Stage 3b, HR Administrator tab: whole hospital. HR sees the leave type in the lists (CLAUDE.md 8B).{% endcomment %}
+{% include "homepage/_tab_figures.html" %}
+<div class="role-chart-row">
+  <div class="role-chart svg-chart-wrap">{{ chart2 }}</div>
+  <div>
+    <h3 class="role-subtitle">Headcount by status</h3>
+    <ul class="home-rows compact">
+      {% for r in by_status %}<li><span class="row-main">{{ r.label }}</span><strong>{{ r.count }}</strong></li>{% endfor %}
+    </ul>
+    <p class="mini-legend">A person in two sections is counted in each section on the chart.</p>
+  </div>
+</div>
+{% include "homepage/_tab_pending.html" with group_label="Type" %}
+<p class="role-links"><a href="{% url 'dashboard:leave_balance_report' %}">{% icon "chevron-right" %}Leave balance report</a></p>
+<div class="home-month">{% include "homepage/_month_lists.html" %}</div>

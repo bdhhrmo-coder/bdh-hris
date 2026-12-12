@@ -1,0 +1,13 @@
+<div class="role-chart-row">
+  <div class="role-chart svg-chart-wrap">{{ chart }}</div>
+  <div>
+    {% if pending_by %}
+    <table class="role-table">
+      <caption class="sr-only">Pending requests by {{ group_label|lower }}</caption>
+      <thead><tr><th scope="col">{{ group_label }}</th><th scope="col">Pending</th><th scope="col">Oldest</th></tr></thead>
+      <tbody>{% for g in pending_by %}<tr><td>{{ g.label }}</td><td>{{ g.count }}</td><td>{% if g.oldest_days is not None %}{{ g.oldest_days }} day{{ g.oldest_days|pluralize }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+    </table>
+    <p class="mini-legend">Oldest = calendar days since filing.</p>
+    {% else %}<p class="home-empty">No pending requests.</p>{% endif %}
+  </div>
+</div>

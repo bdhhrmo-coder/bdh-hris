@@ -133,19 +133,22 @@ class AnnouncementsAndPendingActionsTests(TestCase):
 
 
 class RoleBlockTests(TestCase):
-    def test_role_block_for_hr_and_supervisor_not_employees(self):
+    """Stage 3b: the Stage 2 role block became role tabs (one per role held)."""
+
+    def test_role_tabs_for_hr_and_supervisor_not_employees(self):
         lab = Section.objects.get(name="Laboratory Section")
-        for who in (emp("s2rbhr", role=R.HR_PROCESSOR), emp("s2rbsup", lab, R.SUPERVISOR)):
+        for who, key, text in ((emp("s2rbhr", role=R.HR_PROCESSOR), "hr_proc", "Waiting for my review"),
+                               (emp("s2rbsup", lab, R.SUPERVISOR), "supervisor", "Absent today")):
             self.client.force_login(who.user)
-            self.assertContains(self.client.get(reverse("homepage:home")), reverse("homepage:role_block"))
-            self.assertContains(self.client.get(reverse("homepage:role_block")), "Absent today")
+            self.assertContains(self.client.get(reverse("homepage:home")), reverse("homepage:role_tab", args=[key]))
+            self.assertContains(self.client.get(reverse("homepage:role_tab", args=[key])), text)
         self.client.force_login(emp("s2rbstaff", lab).user)
-        self.assertNotContains(self.client.get(reverse("homepage:home")), reverse("homepage:role_block"))
-        self.assertEqual(self.client.get(reverse("homepage:role_block")).status_code, 403)
+        self.assertNotContains(self.client.get(reverse("homepage:home")), 'id="role-panel"')
+        self.assertEqual(self.client.get(reverse("homepage:role_tab", args=["supervisor"])).status_code, 403)
 
     def test_headcount_only_for_hospital_wide_scope(self):
         lab = Section.objects.get(name="Laboratory Section")
         self.client.force_login(emp("s2hcao", role=R.ADMINISTRATIVE_OFFICER).user)
-        self.assertIsNotNone(self.client.get(reverse("homepage:role_block")).context["headcount"])
+        self.assertIsNotNone(self.client.get(reverse("homepage:role_tab", args=["ao_coh"])).context["headcount"])
         self.client.force_login(emp("s2hcsup", lab, R.SUPERVISOR).user)
-        self.assertIsNone(self.client.get(reverse("homepage:role_block")).context["headcount"])
+        self.assertNotIn("headcount", self.client.get(reverse("homepage:role_tab", args=["supervisor"])).context)

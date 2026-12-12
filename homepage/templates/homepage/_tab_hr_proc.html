@@ -1,0 +1,20 @@
+{% load ui %}
+{% comment %}Stage 3b, HR Processor tab (decision H3 = A): only the HR reviews waiting for this person, in the queues
+they act on today. Each line opens that queue.{% endcomment %}
+<div class="role-chart-row">
+  <div>
+    <h3 class="role-subtitle">Waiting for my review <small class="muted">({{ waiting_total }})</small></h3>
+    {% if waiting %}
+    <ul class="home-rows compact">
+      {% for label, n, url_name in waiting %}<li><a href="{% url url_name %}"><span class="row-main">{{ label }}</span><strong>{{ n }}</strong>{% icon "chevron-right" %}</a></li>{% endfor %}
+    </ul>
+    {% else %}<p class="home-empty">Nothing is waiting for your review.</p>{% endif %}
+  </div>
+  <div class="role-chart svg-chart-wrap">{{ chart }}</div>
+</div>
+<h3 class="role-subtitle">Oldest waiting</h3>
+{% if oldest %}
+<ul class="home-rows compact">
+  {% for r in oldest %}<li><a href="{% url r.url_name %}"><span class="row-main">{{ r.employee.full_name|default:"—" }}<small>{{ r.type }} &middot; filed {{ r.filed|date:"M j, Y" }}</small></span><span class="row-date">{{ r.age }} day{{ r.age|pluralize }}</span>{% icon "chevron-right" %}</a></li>{% endfor %}
+</ul>
+{% else %}<p class="home-empty">No single requests waiting. Group requests and date changes are counted above.</p>{% endif %}

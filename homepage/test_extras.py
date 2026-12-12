@@ -162,6 +162,6 @@ class MonthListsTests(TestCase):
 
     def test_role_block_holds_the_navigation(self):
         self.client.force_login(self.sup.user)
-        r = self.client.get(reverse("homepage:role_block"))
+        r = self.client.get(reverse("homepage:role_tab", args=["supervisor"]))
         self.assertContains(r, reverse("homepage:month_lists"))
         self.assertContains(r, 'class="home-month"')

@@ -63,10 +63,13 @@ class HomeCardsTests(TestCase):
 
     def test_ictu_and_system_admin(self):
         self.client.force_login(person("hcsys", R.SYSTEM_ADMINISTRATOR).user)
+        # Stage 3b: the link sits in the System Administrator's role tab.
         html = self.client.get(reverse("homepage:home")).content.decode()
-        self.assertIn("User accounts and roles", html)
+        self.assertIn(reverse("homepage:role_tab", args=["sysadmin"]), html)
+        self.assertContains(self.client.get(reverse("homepage:role_tab", args=["sysadmin"])), "User accounts and roles")
         self.client.force_login(person("hcictu", R.ICTU_STAFF).user)
-        self.assertNotIn("User accounts and roles", self.client.get(reverse("homepage:home")).content.decode())
+        self.assertNotIn(reverse("homepage:role_tab", args=["sysadmin"]),
+                         self.client.get(reverse("homepage:home")).content.decode())
 
 
 class DashboardLayoutTests(TestCase):

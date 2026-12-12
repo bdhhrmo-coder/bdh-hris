@@ -1709,3 +1709,25 @@ html[data-theme="dark"] .dot-mine { background: #f2b27a; }
 @media (max-width: 1199px) { .app-topbar .brand-text small { display: none; } }
 /* Phones: the short name fits beside the seal, so it shows there too (was hidden below 480 px). */
 @media (max-width: 480px) { .app-topbar .brand-text { display: block; font-size: 1rem; } }
+
+/* --- Homepage Stage 3b: role tabs (owner approved 2026-12-12) ---------------------------------------------- */
+.role-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem; margin: 0.2rem 0 var(--space-2); border-bottom: 1px solid var(--gray-200); }
+.role-tabs [role="tab"] { padding: 0.5rem 0.9rem; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--gray-600);
+  font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; margin-bottom: -1px; }
+.role-tabs [role="tab"][aria-selected="true"] { color: var(--text-173d72); border-bottom-color: var(--gold-500); }
+.role-tabs [role="tab"]:hover { color: var(--text-173d72); }
+.role-tabs [role="tab"]:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 2px; }
+.role-scope { margin: 0 0 0.6rem; font-size: 0.85rem; }
+.role-chart-row { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-3); align-items: start; margin-bottom: var(--space-3); }
+.role-chart { min-width: 0; }
+.role-legend { list-style: none; margin: 0; padding: 0; }
+.role-legend li { display: flex; justify-content: space-between; padding: 0.35rem 0.15rem; border-top: 1px solid var(--gray-200); font-size: 0.9rem; }
+.role-legend li:first-child { border-top: 0; }
+.role-table { width: 100%; font-size: 0.88rem; }
+.role-table th, .role-table td { padding: 0.35rem 0.5rem; text-align: left; }
+.role-table td:nth-child(n+2), .role-table th:nth-child(n+2) { text-align: right; white-space: nowrap; }
+.role-links { display: flex; flex-wrap: wrap; gap: 1rem; margin: 0 0 var(--space-2); font-size: 0.9rem; font-weight: 600; }
+.role-links a { display: inline-flex; align-items: center; gap: 0.25rem; }
+.role-links .icon { width: 15px; height: 15px; }
+@media (max-width: 900px) { .role-chart-row { grid-template-columns: 1fr; } }
+@media print { .role-tabs { display: none; } }

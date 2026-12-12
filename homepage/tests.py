@@ -56,6 +56,14 @@ class HomepageTests(TestCase):
         self.client.force_login(who.user)
         return self.client.get(reverse(name))
 
+    def tab(self, who, key):
+        """Stage 3b: the role figures load in the person's role tab."""
+        self.client.force_login(who.user)
+        return self.client.get(reverse("homepage:role_tab", args=[key]))
+
+    def pending_total(self, who):
+        return len(self.page(who, "homepage:pending_applications_list").context["rows"])
+
     # -- absent today ----------------------------------------------------------
 
     def test_absent_counts_recorded_regular_approved_cosp_and_cto_once_per_person(self):
@@ -74,12 +82,11 @@ class HomepageTests(TestCase):
 
     def test_pending_becomes_absent_on_next_load(self):
         app = leave(self.staff, "VL", "SUBMITTED")
-        block = "homepage:role_block"
-        self.assertEqual(self.page(self.hr, block).context["absent_count"], 0)
+        self.assertEqual(self.tab(self.ao, "ao_coh").context["absent_count"], 0)
         app.status = "RECORDED"
         app.save()
-        self.assertEqual(self.page(self.hr, block).context["absent_count"], 1)
-        self.assertEqual(self.page(self.hr, block).context["pending_lc_count"], 0)
+        self.assertEqual(self.tab(self.ao, "ao_coh").context["absent_count"], 1)
+        self.assertEqual(self.tab(self.ao, "ao_coh").context["pending_lc_count"], 0)
 
     def test_employee_sees_number_only(self):
         leave(self.other, "SL", "RECORDED")
@@ -87,8 +94,9 @@ class HomepageTests(TestCase):
         page = self.page(self.staff)
         self.assertNotIn("absent_count", page.context)
         self.assertNotContains(page, reverse("homepage:absent_list"))
-        self.assertEqual(self.page(self.staff, "homepage:role_block").status_code, 403)
-        self.assertEqual(self.page(self.hr, "homepage:role_block").context["absent_count"], 1)
+        for key in ("ao_coh", "hr_admin", "hr_proc", "supervisor", "sysadmin"):
+            self.assertEqual(self.tab(self.staff, key).status_code, 403)
+        self.assertEqual(self.tab(self.ao, "ao_coh").context["absent_count"], 1)
         self.assertEqual(self.page(self.staff, "homepage:absent_list").status_code, 403)
         self.assertEqual(self.page(self.staff, "homepage:pending_leave_list").status_code, 403)
 
@@ -99,7 +107,10 @@ class HomepageTests(TestCase):
         self.assertIn("Labstaff", page)
         self.assertNotIn("Pharmstaff", page)
         self.assertNotIn("Sick Leave", page)
-        self.assertEqual(self.page(self.sup, "homepage:role_block").context["absent_count"], 1)
+        tab = self.tab(self.sup, "supervisor")
+        self.assertEqual(tab.context["absent_count"], 1)
+        self.assertEqual(tab.context["other"]["Leave"], 1)  # category only
+        self.assertNotIn("Sick Leave", tab.content.decode())
 
     def test_only_hr_sees_the_specific_leave_type(self):
         leave(self.staff, "SL", "RECORDED")
@@ -121,11 +132,10 @@ class HomepageTests(TestCase):
         leave(self.other, "VL", "SUBMITTED")
         OfficialRequest.objects.create(employee=self.other, request_type=OfficialRequest.OFFICIAL_TIME, purpose="x",
                                        start_date=TODAY, end_date=TODAY)
-        block = "homepage:role_block"  # Stage 2: role figures load in the "For my role" block (decision H4)
-        self.assertEqual(self.page(self.ao, block).context["pending_apps_total"], 3)    # AO sees all
+        self.assertEqual(self.tab(self.ao, "ao_coh").context["pending_apps_total"], 3)    # AO sees all
         # HR Processor and Supervisor: only requests they handle (owner 2026-11-03, dry-run item 4).
-        self.assertEqual(self.page(self.hr, block).context["pending_apps_total"], 1)   # only the request waiting for HR
-        self.assertEqual(self.page(self.sup, block).context["pending_apps_total"], 1)  # the one waiting for them
+        self.assertEqual(self.pending_total(self.hr), 1)   # only the request waiting for HR
+        self.assertEqual(self.tab(self.sup, "supervisor").context["pending_apps_total"], 1)  # the one waiting for them
         self.assertEqual(self.page(self.staff).context["my_pending"], 1)  # own request only (My HR Summary)
         self.assertEqual(self.page(self.cosp).context["my_pending"], 0)
         mine = self.page(self.staff, "homepage:pending_applications_list").content.decode()
@@ -215,18 +225,18 @@ class ThisMonthListsTests(TestCase):
                 RoleAssignment.objects.create(employee=e, role=role)
             return e
 
-        hr, staff = emp("hrmonth", RoleAssignment.HR_PROCESSOR), emp("staffmonth")
+        hr, staff = emp("hrmonth", RoleAssignment.HR_ADMINISTRATOR), emp("staffmonth")
         today = date.today()
         CTOUsageApplication.objects.create(employee=staff, start_date=today, end_date=today, number_of_days=1,
                                            status=CTOUsageApplication.APPROVED)
         self.client.force_login(hr.user)
-        self.assertContains(self.client.get("/hris/home/"), reverse("homepage:role_block"))
-        r = self.client.get(reverse("homepage:role_block"))
+        self.assertContains(self.client.get("/hris/home/"), reverse("homepage:role_tab", args=["hr_admin"]))
+        r = self.client.get(reverse("homepage:role_tab", args=["hr_admin"]))
         self.assertContains(r, "On CTO this month")
         self.assertContains(r, staff.full_name)
         self.client.force_login(staff.user)
         self.assertNotContains(self.client.get("/hris/home/"), "On CTO this month")
-        self.assertEqual(self.client.get(reverse("homepage:role_block")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("homepage:role_tab", args=["hr_admin"])).status_code, 403)
 
 
 class PendingInvolvementTests(TestCase):
@@ -243,7 +253,7 @@ class PendingInvolvementTests(TestCase):
 
     def total(self, who):
         self.client.force_login(who.user)
-        return self.client.get(reverse("homepage:role_block")).context["pending_apps_total"]
+        return len(self.client.get(reverse("homepage:pending_applications_list")).context["rows"])
 
     def test_hr_processor_sees_only_what_waits_for_them(self):
         leave(self.staff, "VL", "SUBMITTED")

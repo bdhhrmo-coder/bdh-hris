@@ -1,7 +1,3 @@
-{% load ui %}
-{% comment %}Decision H4 (homepage plan Stage 2): HR, the AO, the COH and Supervisors keep today's figures here,
-within their own scope (CLAUDE.md 8B, unchanged), until the role tabs replace this block in Stage 3b.{% endcomment %}
-<h2 id="h-role" class="home-card-title">{% icon "users" %}For my role{% if scope == "sections" %} <small class="muted">&mdash; your sections</small>{% endif %}</h2>
 <div class="role-figures">
   <div class="role-figure">
     <span class="role-label">Absent today</span>
@@ -9,16 +5,13 @@ within their own scope (CLAUDE.md 8B, unchanged), until the role tabs replace th
     <span class="role-sub"><a href="{% url 'homepage:pending_leave_list' %}">{{ pending_lc_count }} pending leave/CTO</a> (not counted as absent)</span>
   </div>
   <div class="role-figure">
-    <span class="role-label">{% if pending_involved_only %}Pending requests I handle{% else %}Pending applications{% endif %}</span>
+    <span class="role-label">Pending applications</span>
     <span class="role-value"><a href="{% url 'homepage:pending_applications_list' %}">{{ pending_apps_total }}</a></span>
-    <span class="role-sub">Waiting at an approval step{% if pending_involved_only %}, for me or acted on by me{% endif %}</span>
+    <span class="role-sub">Waiting at an approval step</span>
   </div>
-  {% if headcount is not None %}
   <div class="role-figure">
     <span class="role-label">Headcount</span>
     <span class="role-value">{% if can_list_employees %}<a href="{% url 'employees:employee_list' %}">{{ headcount }}</a>{% else %}{{ headcount }}{% endif %}</span>
     <span class="role-sub">Active employees (archived not counted)</span>
   </div>
-  {% endif %}
 </div>
-<div class="home-month">{% include "homepage/_month_lists.html" %}</div>
