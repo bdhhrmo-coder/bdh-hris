@@ -1792,3 +1792,6 @@ html[data-theme="dark"] .page-watermark.is-faint { opacity: 0.015; }
 fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .btn-danger { background: var(--red-700); border-color: var(--red-700); color: #fff; }
 .btn-danger:hover { filter: brightness(1.08); }
+.veh .veh-now { display: flex; gap: 6px; align-items: center; }
+.veh .veh-now input { flex: 1; min-width: 0; width: auto; }
+.veh .veh-now .btn { flex: none; }
