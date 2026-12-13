@@ -51,3 +51,23 @@ class JobOrderFormkitTests(TestCase):
         r = self.client.post(reverse("joborders:new"), file_post(self.c, self.c.labstaff, self.repair, details=""))
         self.assertContains(r, "correction. Nothing was submitted.")
         self.assertEqual(J.objects.count(), 1)
+
+
+class PMLineFormkitTests(TestCase):
+    """Preventive maintenance line (one column; key "pm_line")."""
+
+    def test_new_page_saves_what_the_old_page_saved(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from .models import PMLineAction, PMScheduleLine as L
+        c = Cast()
+        svc = service("Preventive", "MAINTENANCE")
+        self.client.force_login(c.gsuhead.user)
+        data = {"what": "Aircon, laboratory", "location": "Laboratory", "office": f"s{c.lab.pk}",
+                "service_type": svc.pk, "frequency": L.QUARTERLY,
+                "next_date": (timezone.localdate() + timedelta(days=30)).isoformat()}
+        same_save(self, self.client, reverse("joborders:pm_new"), data,
+                  lambda: {"line": L.objects.all(), "log": PMLineAction.objects.all()}, "pm_line",
+                  skip=("line", "created_by", "acted_by", "*_at"))

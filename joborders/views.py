@@ -367,8 +367,19 @@ def pm_edit(request, pk=None):
             messages.success(request, "Saved. It waits for the AO's approval." if line.status == L.PENDING
                              else "Saved.")
             return redirect("joborders:pm")
-    return render(request, "joborders/pm_form.html", {"form": form, "line": line if pk else None,
-                                                      "history": line.actions.all() if pk else []})
+    from django.urls import reverse
+
+    from formkit.spec import form_spec, render_page
+    back = reverse("joborders:pm")
+    title = "Edit PM line" if pk else "Add a PM line"
+    spec = form_spec("pm_line", title, form, description=(
+        "A new line, or a change to what, where, the service or how often, waits for the AO's approval. Job orders "
+        "are created only from approved lines."))
+    return render_page(request, "pm_line", "joborders/pm_form.html",
+                       {"form": form, "line": line if pk else None, "history": line.actions.all() if pk else []},
+                       spec, form, template="joborders/pm_form_fk.html", cancel_url=back, submit="Save",
+                       breadcrumb=(("Preventive Maintenance Schedule", back), (title, None)),
+                       route=("GSU head or ICTU saves", "AO approves"))
 
 
 @login_required

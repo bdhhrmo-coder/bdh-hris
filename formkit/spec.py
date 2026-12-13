@@ -156,3 +156,10 @@ def render_page(request, key, old_template, context, spec, form, *, template="fo
     ctx.update(formkit_context(spec, form, status_html=status_html, cancel_url=cancel_url, **kwargs))
     ctx["fk_submit"] = submit
     return render(request, template, ctx)
+
+
+def form_spec(key, title, form, *, description="", exclude=(), labels=None):
+    """A one-section FormSpec listing every visible field of `form` in its own order (short forms whose old page
+    drew `form.as_p` or looped over the form)."""
+    names = tuple(n for n in form.fields if n not in exclude and not form.fields[n].widget.is_hidden)
+    return fields_spec(key, title, names, description=description, labels=labels)
