@@ -1,0 +1,16 @@
+{% extends "formkit/single.html" %}
+{# Out-on-Pass on the form framework (outonpass/formspec.py). Same fields, same POST as form.html. #}
+{% block title %}Out-on-Pass{% endblock %}
+{% block fk_title %}{% if p %}Correct and resubmit pass {{ p.pass_number }}{% else %}File a personal pass{% endif %}{% endblock %}
+{% block fk_scope_attrs %}x-data="{ kind: '{{ form.kind.value|default_if_none:''|escapejs }}' }"{% endblock %}
+{% block fk_before %}
+{% if violations %}
+<div class="fk-errors" role="alert">
+  <h2><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> This pass was not filed. Please fix the following:</h2>
+  <ul>{% for v in violations %}<li>{{ v.message }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+{% include "outonpass/_summary.html" %}
+{% endblock %}
+{% block fk_form_attrs %}enctype="multipart/form-data"{% endblock %}
+{% block fk_submit_label %}{% if p %}Resubmit{% else %}File pass{% endif %}{% endblock %}

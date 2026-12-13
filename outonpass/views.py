@@ -66,11 +66,30 @@ def _form_page(request, acting, form, violations, p=None):
         on_date = date.fromisoformat(str(on)) if on else timezone.localdate()
     except ValueError:
         on_date = timezone.localdate()
-    return render(request, "outonpass/form.html", {
+    ctx = {
         "form": form, "violations": violations, "p": p,
         "bal": rules.balance_panel(rules.summary(acting, on_date)),
         "is_coh": acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL),
-    })
+    }
+    from formkit.spec import enabled
+    if not enabled("outonpass"):
+        return render(request, "outonpass/form.html", ctx)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import formkit_context
+
+    from .formspec import PASS_ROUTE, PASS_ROUTE_COH, PASS_SPEC
+    back = reverse("outonpass:mine")
+    crumbs = (("My passes", back), ("Correct and resubmit" if p else "File a personal pass", None))
+    status = stage_badge(p) if p else format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    ctx.update(formkit_context(replace(PASS_SPEC, breadcrumb=crumbs), form, status_html=status, cancel_url=back,
+                               route=PASS_ROUTE_COH if ctx["is_coh"] else PASS_ROUTE))
+    return render(request, "outonpass/form_fk.html", ctx)
 
 
 @login_required
