@@ -1,6 +1,6 @@
 {% load formkit %}
-{% fk_field form.employee_b required=True wide=True %}
-{% fk_field form.date_a required=True %}
+{% fk_field form.employee_b required=True wide=True label="Exchange with" help="The colleague who works your date while you work theirs." %}
+{% fk_field form.date_a required=True help="Your original duty date." %}
 {% fk_field form.shift_a %}
-{% fk_field form.date_b required=True %}
+{% fk_field form.date_b required=True help="Their original duty date." %}
 {% fk_field form.shift_b %}

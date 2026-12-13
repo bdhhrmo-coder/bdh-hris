@@ -7,6 +7,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
 {% block content %}
 <div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
+{% block fk_top %}{% endblock %}
 <div class="fk fk-single" x-data="formkitSingle()">
 
   <header class="fk-header">
@@ -37,8 +38,8 @@
     {% if fk.guidance %}<ul class="fk-guidance fk-guidance-inline">{% for g in fk.guidance %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
     <div class="fk-actions">
       {% block fk_cancel %}{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}{% endblock %}
-      <span class="fk-actions-gap"></span>
-      <button type="submit" class="fk-submit">{% block fk_submit_label %}Submit{% endblock %}</button>
+      <span class="fk-actions-gap">{% block fk_actions_extra %}{% endblock %}</span>
+      <button type="submit" class="fk-submit" {% block fk_submit_attrs %}{% endblock %}>{% block fk_submit_label %}Submit{% endblock %}</button>
     </div>
   </form>
 </div>

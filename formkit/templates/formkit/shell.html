@@ -59,6 +59,7 @@
     {# Centre pane: the form itself. Every section stays in the page, so values are kept when moving between sections. #}
     <form method="post" class="fk-main card" novalidate>
       {% csrf_token %}
+      {% block fk_form_top %}{% endblock %}
       {% for s in fk_sections %}
       <section class="fk-section" data-fk-section="{{ s.key }}"{% if s.spec.review %} data-fk-review{% endif %}
                x-show="cur === '{{ s.key }}'" aria-labelledby="fk-h-{{ s.key }}">
@@ -71,6 +72,7 @@
 
       <div class="fk-actions">
         <button type="button" class="btn-secondary" @click="prev()" x-show="index(cur) > 0" x-cloak>Previous</button>
+        {% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}
         <span class="fk-actions-gap"></span>
         <button type="button" @click="next()" x-show="!isLast()" x-cloak
                 x-text="index(cur) === order.length - 2 ? 'Review' : 'Continue'">Continue</button>
@@ -106,6 +108,7 @@
     </aside>
   </div>
 </div>
+{% block fk_after %}{% endblock %}
 </div>
 {% endblock %}
 {% block extra_scripts %}<script src="{% static 'js/formkit.js' %}"></script>{% endblock %}

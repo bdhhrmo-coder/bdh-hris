@@ -32,6 +32,7 @@ document.addEventListener("alpine:init", () => {
       const recount = () => this.$nextTick(() => this.compute());
       root.addEventListener("input", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("change", (e) => { this.clearError(e.target); recount(); });
+      root.addEventListener("click", recount);   // buttons that change a module's own state (select all, add line)
       recount();
     },
 
@@ -65,6 +66,8 @@ document.addEventListener("alpine:init", () => {
       return true;
     },
     filled(wrap) {
+      // A module may give a composite field (a picker, repeating lines) its own value: data-fk-value.
+      if (wrap.dataset.fkValue !== undefined) return wrap.dataset.fkValue.trim() !== "";
       const inputs = [...wrap.querySelectorAll("input, select, textarea")].filter((i) => i.type !== "hidden");
       if (!inputs.length) return true;
       if (inputs.some((i) => i.type === "radio" || i.type === "checkbox")) return inputs.some((i) => i.checked);
@@ -150,6 +153,7 @@ document.addEventListener("alpine:init", () => {
       }).filter(Boolean);
     },
     display(wrap) {
+      if (wrap.dataset.fkValue !== undefined) return wrap.dataset.fkValue.trim();
       const inputs = [...wrap.querySelectorAll("input, select, textarea")].filter((i) => i.type !== "hidden");
       const picked = inputs.filter((i) => (i.type === "radio" || i.type === "checkbox") && i.checked);
       if (inputs.length === 1 && inputs[0].type === "checkbox") return inputs[0].checked ? "Yes" : "No";

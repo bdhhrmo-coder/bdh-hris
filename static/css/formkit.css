@@ -165,3 +165,7 @@
 .fk-facts-strip dt { color: var(--gray-600); font-size: 0.8rem; }
 .fk-facts-strip dd { margin: 0; font-weight: 700; font-size: 1.05rem; color: var(--navy-900); }
 .fk-facts-strip dd small { font-weight: 400; font-size: 0.82rem; color: var(--gray-600); }
+.fk-field .field-help { margin: 4px 0 0; font-size: 0.82rem; color: var(--gray-600); }
+.fk-actions-gap .jo-due-inline { display: block; font-size: 0.88rem; }
+.fk-embedded { max-width: none; margin-bottom: var(--space-3); }
+.fk-embedded .fk-section h3 { margin: var(--space-2) 0 var(--space-1); font-size: 1rem; }

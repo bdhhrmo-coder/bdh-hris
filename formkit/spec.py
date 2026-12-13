@@ -39,6 +39,7 @@ class FormSpec:
     sections: tuple = ()
     guidance: tuple = ()           # short help lines for the summary pane
     certification: str = ""        # text of a required "I certify..." tick on the review step; blank = none
+    labels: dict = field(default_factory=dict)   # screen wording for a field, when fk_field(label=...) changes it
 
     def section_of(self, field_name):
         for s in self.sections:
@@ -75,7 +76,7 @@ def error_summary(spec, form):
             target = by_key[sec.key] if sec else (sections[0] if sections else None)
             for msg in errs:
                 if target is not None:
-                    target.errors.append((bf.id_for_label, str(bf.label), str(msg)))
+                    target.errors.append((bf.id_for_label, str(spec.labels.get(name, bf.label)), str(msg)))
                 else:
                     general.append(msg)
     return sections, general

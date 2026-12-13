@@ -24,6 +24,8 @@ def snapshot(qs, skip=()):
         d = model_to_dict(obj)
         for k in SKIP | set(skip):
             d.pop(k, None)
+        if "*_at" in skip:        # clock times worked out from "now" (due times, ARTA start) differ by a few ms
+            d = {k: v for k, v in d.items() if not k.endswith("_at")}
         out.append({k: (sorted(v, key=str) if isinstance(v, list) else v) for k, v in d.items()})
     return sorted(out, key=repr)
 

@@ -11,6 +11,7 @@ EXCHANGE_SPEC = FormSpec(
     description=("One-for-one only: you take the other employee's date, they take yours. The other employee "
                  "must consent before this goes for endorsement."),
     request_type="Exchange of Duty",
+    labels={"employee_b": "Exchange with", "is_emergency": "Documented emergency"},
     sections=(
         Section("swap", "Partner and dates", fields=("employee_b", "date_a", "shift_a", "date_b", "shift_b"),
                 template="exchange/fk/_swap.html"),
