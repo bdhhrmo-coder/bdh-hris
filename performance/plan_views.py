@@ -75,11 +75,17 @@ def plan(request, pk):
     problems = dp.send_problems(period, pre, [{"commitment": g.commitment, "intervention_type": g.intervention_type,
                                                "responsible": g.responsible, "target_date": g.target_date}
                                               for g in goals], dates) if the_plan else []
-    return render(request, "performance/plan.html", {
+    ctx = {
         "period": period, "plan": the_plan, "editing": editing, "pre": pre, "form_goals": form_goals, "goals": goals,
         "date_slots": date_slots, "low": low, "high": high, "problems": problems, "today": timezone.localdate(),
         "is_employee": acting.pk == period.employee_id, "is_supervisor": dp.is_supervisor(acting, period),
         "interventions": DevGoal.INTERVENTIONS, "responsibles": DevGoal.RESPONSIBLE, "not_a_pip": dp.NOT_A_PIP,
         "checkins": dp.checkin_dates(the_plan) if the_plan else [],
         "can_close": the_plan is not None and the_plan.status == DevPlan.AGREED and dp.is_supervisor(acting, period)
-        and not any(c["planned"] for c in dp.checkin_dates(the_plan))})
+        and not any(c["planned"] for c in dp.checkin_dates(the_plan))}
+    from .formspec import plan_context      # Part B: three-pane look while the supervisor drafts (look only)
+    fk = plan_context(period, the_plan) if editing else None
+    if fk:
+        ctx.update(fk)
+        return render(request, "performance/plan_fk.html", ctx)
+    return render(request, "performance/plan.html", ctx)

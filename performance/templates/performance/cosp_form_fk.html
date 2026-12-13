@@ -1,0 +1,10 @@
+{% extends "formkit/shell.html" %}
+{# COSP Performance Form while the supervisor fills it in (Part B, owner decision 2026-12-13 "Change the look
+   only"): the same inputs, names and POST as cosp_form.html; results.save_cosp_form still decides everything. #}
+{% block title %}COSP Performance Form{% endblock %}
+{% block fk_title %}COSP Performance Form: {{ period.employee.full_name }}{% endblock %}
+{% block fk_header_extra %}<p class="field-help">BDH Performance Evaluation, not an SPMS rating. 5 Outstanding · 4 Very Satisfactory · 3 Satisfactory · 2 Unsatisfactory · 1 Poor.</p>{% endblock %}
+{% block fk_submit_buttons %}<span class="fk-btn-row">
+  <button name="what" value="save" class="btn-secondary">Save</button>
+  <button name="what" value="submit" class="fk-submit" x-show="isLast()" x-cloak data-confirm="Submit the form? It goes to the next level up for review after the result is computed.">Submit</button>
+</span>{% endblock %}

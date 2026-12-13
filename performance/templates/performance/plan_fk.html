@@ -1,0 +1,15 @@
+{% extends "formkit/shell.html" %}
+{# Development plan while the supervisor drafts it (Part B, owner decision 2026-12-13 "Change the look only"):
+   the same inputs, names and POST as plan.html; dp.save_draft and dp.send_problems still decide everything. #}
+{% block title %}Development plan{% endblock %}
+{% block fk_title %}Development plan: {{ period.employee.full_name }}{% endblock %}
+{% block fk_header_extra %}
+<p class="field-help">{{ not_a_pip }}</p>
+{% if plan.change_note and plan.status == "DRAFT" and not plan.sent_at %}<div class="card"><strong>The employee asked for changes:</strong> {{ plan.change_note|linebreaksbr }}</div>{% endif %}
+{% if not period.conference_on %}<p class="text-danger">Record the feedback conference on the result page before sending the plan. You can save a draft now.</p>{% endif %}
+{% if problems %}<p class="field-help">Still needed before sending: {{ problems|join:" " }}</p>{% endif %}
+{% endblock %}
+{% block fk_submit_buttons %}<span class="fk-btn-row">
+  <button name="what" value="draft" class="btn-secondary">Save draft</button>
+  <button name="what" value="send" class="fk-submit" x-show="isLast()" x-cloak data-confirm="Send this plan to the employee for agreement?">Save and send to the employee</button>
+</span>{% endblock %}

@@ -104,10 +104,16 @@ def cosp_form(request, pk):
         return redirect("performance:cosp_form", pk=pk)
     outputs = list(form.outputs.all()) if form else results.previous_outputs(period)
     slots = [(i, outputs[i - 1] if i <= len(outputs) else None) for i in range(1, 6)]
-    return render(request, "performance/cosp_form.html", {
+    ctx = {
         "period": period, "form": form, "slots": slots, "editable": results.is_cosp_supervisor(acting, period)
         and (form is None or form.submitted_at is None) and period.status == P.OPEN,
-        "pip": form is not None and form.score is not None and form.score < 3, "show": scoring.show})
+        "pip": form is not None and form.score is not None and form.score < 3, "show": scoring.show}
+    from .formspec import cosp_context      # Part B: three-pane look while it can be edited (look only)
+    fk = cosp_context(period) if ctx["editable"] else None
+    if fk:
+        ctx.update(fk)
+        return render(request, "performance/cosp_form_fk.html", ctx)
+    return render(request, "performance/cosp_form.html", ctx)
 
 
 @login_required

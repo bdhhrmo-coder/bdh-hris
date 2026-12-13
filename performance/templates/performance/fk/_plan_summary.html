@@ -1,0 +1,10 @@
+{# Development plan, formkit page (look only; same names and POST as plan.html). #}
+<div class="fk-field fk-wide" data-fk-field="strengths" data-fk-label="Strengths to leverage" data-fk-id="fk_strengths" data-fk-required>
+  <label class="fk-label" for="fk_strengths">Strengths to leverage <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+  <textarea id="fk_strengths" name="strengths" rows="3">{{ pre.strengths }}</textarea>
+</div>
+<div class="fk-field fk-wide" data-fk-field="growth_areas" data-fk-label="Priority growth areas" data-fk-id="fk_growth_areas" data-fk-required>
+  <label class="fk-label" for="fk_growth_areas">Priority growth areas <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+  <textarea id="fk_growth_areas" name="growth_areas" rows="3">{{ pre.growth_areas }}</textarea>
+</div>
+{% if pre.support %}<p class="fk-wide card fk-sub"><strong>Support the employee asked for</strong> (self-assessment): {{ pre.support }}</p>{% endif %}

@@ -1,0 +1,32 @@
+<div class="fk-wide">
+{% for row in form_goals %}
+<fieldset class="fk-line"><legend>Commitment {{ row.i }} <span class="muted">(specific action, how it is measured, by when)</span></legend>
+  <div class="fk-fields">
+  <div class="fk-field fk-wide" data-fk-field="commitment_{{ row.i }}" data-fk-label="Commitment {{ row.i }}" data-fk-id="fk_commitment_{{ row.i }}" data-fk-required>
+    <label class="fk-label" for="fk_commitment_{{ row.i }}">Commitment <span class="fk-req" aria-hidden="true">*</span></label>
+    <textarea id="fk_commitment_{{ row.i }}" name="commitment_{{ row.i }}" rows="2">{{ row.g.commitment }}</textarea>
+  </div>
+  <div class="fk-field" data-fk-field="intervention_type_{{ row.i }}" data-fk-label="Commitment {{ row.i }}: intervention" data-fk-id="fk_it_{{ row.i }}" data-fk-required>
+    <label class="fk-label" for="fk_it_{{ row.i }}">Intervention <span class="fk-req" aria-hidden="true">*</span></label>
+    <select id="fk_it_{{ row.i }}" name="intervention_type_{{ row.i }}"><option value="">—</option>{% for v, l in interventions %}<option value="{{ v }}" {% if row.g.intervention_type == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </div>
+  <div class="fk-field" data-fk-field="responsible_{{ row.i }}" data-fk-label="Commitment {{ row.i }}: responsible" data-fk-id="fk_resp_{{ row.i }}" data-fk-required>
+    <label class="fk-label" for="fk_resp_{{ row.i }}">Responsible <span class="fk-req" aria-hidden="true">*</span></label>
+    <select id="fk_resp_{{ row.i }}" name="responsible_{{ row.i }}"><option value="">—</option>{% for v, l in responsibles %}<option value="{{ v }}" {% if row.g.responsible == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+  </div>
+  <div class="fk-field fk-wide" data-fk-field="intervention_{{ row.i }}" data-fk-label="Commitment {{ row.i }}: intervention details" data-fk-id="fk_iv_{{ row.i }}">
+    <label class="fk-label" for="fk_iv_{{ row.i }}">Intervention details <span class="fk-opt">(optional)</span></label>
+    <input type="text" id="fk_iv_{{ row.i }}" name="intervention_{{ row.i }}" maxlength="200" value="{% if row.g %}{{ row.g.intervention }}{% elif row.i == 1 %}{{ pre.support|truncatechars:200 }}{% endif %}">
+  </div>
+  <div class="fk-field" data-fk-field="target_date_{{ row.i }}" data-fk-label="Commitment {{ row.i }}: target date" data-fk-id="fk_td_{{ row.i }}" data-fk-required>
+    <label class="fk-label" for="fk_td_{{ row.i }}">Target date <span class="fk-req" aria-hidden="true">*</span></label>
+    <input type="date" id="fk_td_{{ row.i }}" name="target_date_{{ row.i }}" min="{{ today|date:'Y-m-d' }}" value="{{ row.g.target_date|date:'Y-m-d' }}">
+  </div>
+  <div class="fk-field" data-fk-field="training_request_ref_{{ row.i }}" data-fk-label="Commitment {{ row.i }}: Training Request ref. no." data-fk-id="fk_tr_{{ row.i }}">
+    <label class="fk-label" for="fk_tr_{{ row.i }}">Training Request (BDH-ADM-AO-01F54) ref. no. <span class="fk-opt">(optional)</span></label>
+    <input type="text" id="fk_tr_{{ row.i }}" name="training_request_ref_{{ row.i }}" maxlength="80" value="{{ row.g.training_request_ref }}">
+  </div>
+  </div>
+</fieldset>
+{% endfor %}
+</div>
