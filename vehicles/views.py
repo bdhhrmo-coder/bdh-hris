@@ -83,7 +83,25 @@ def my_list(request):
 
 
 def _form_page(request, form, vr=None):
-    return render(request, "vehicles/form.html", {"form": form, "vr": vr, "has_parents": bool(form.parents)})
+    ctx = {"form": form, "vr": vr, "has_parents": bool(form.parents)}
+    from formkit.spec import enabled
+    if not enabled("vehicle"):
+        return render(request, "vehicles/form.html", ctx)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import formkit_context
+
+    from .formspec import VEHICLE_SPEC
+    back = reverse("vehicles:mine")
+    crumbs = (("My Vehicle Requests", back), ((f"Correct {vr.reference}" if vr else "New Vehicle Request"), None))
+    status = stage_badge(vr) if vr else format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    ctx.update(formkit_context(replace(VEHICLE_SPEC, breadcrumb=crumbs), form, status_html=status, cancel_url=back))
+    return render(request, "vehicles/form_fk.html", ctx)
 
 
 @login_required

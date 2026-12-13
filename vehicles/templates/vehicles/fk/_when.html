@@ -1,0 +1,17 @@
+{# Vehicle request form section, shared by vehicles/form.html and the formkit page (form_fk.html). #}
+<div class="fk-wide">
+    <div class="jo-grid">
+      {% for fld in form %}{% if fld.name in "pickup depart_at return_by" %}
+      <div>
+        <label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}
+        {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      {% endif %}{% endfor %}
+      <div class="full">
+        <label class="jo-lbl" for="{{ form.other_passengers.id_for_label }}"><span x-show="parent">Other passengers <span class="muted" style="font-weight:400">(not on the errand / Travel Order; optional)</span></span><span x-show="!parent" x-cloak>Cargo or what is carried</span></label>{{ form.other_passengers }}
+        <div class="jo-help" x-show="parent">The travellers on the errand / Travel Order ride as passengers; no need to list them.</div>
+        <div class="jo-help" x-show="!parent" x-cloak>e.g. medical supplies, documents for the Capitol. No patient names.</div>
+        {% for e in form.other_passengers.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+</div>

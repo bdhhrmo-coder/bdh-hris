@@ -16,47 +16,11 @@
   {% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
   <section class="jo-sec">
     <h2><span class="n">1</span> What the trip is for</h2>
-    <div class="jo-grid">
-      <div class="full">
-        <label class="jo-lbl" for="{{ form.parent.id_for_label }}">{{ form.parent.label }}</label>
-        <select name="parent" id="{{ form.parent.id_for_label }}" x-model="parent">
-          {% for k, lbl in form.parent.field.choices %}<option value="{{ k }}"{% if form.parent.value == k %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
-        </select>
-        {% for e in form.parent.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-        <div class="jo-help" x-show="parent">The errand or Travel Order is the approval: this goes straight to the Dispatcher. Its travellers ride as passengers.</div>
-      </div>
-      <div>
-        <label class="jo-lbl" for="{{ form.office.id_for_label }}">{{ form.office.label }}</label>{{ form.office }}
-        {% for e in form.office.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-      </div>
-      <div>
-        <label class="jo-lbl" for="{{ form.destination.id_for_label }}">Destination</label>{{ form.destination }}
-        <div class="jo-help" x-show="parent">{{ form.destination.help_text }}</div>
-        {% for e in form.destination.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-      </div>
-      <div class="full">
-        <label class="jo-lbl" for="{{ form.purpose.id_for_label }}">Purpose</label>{{ form.purpose }}
-        <div class="jo-help" x-show="parent">{{ form.purpose.help_text }}</div>
-        {% for e in form.purpose.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-      </div>
-    </div>
+    {% include "vehicles/fk/_trip_for.html" %}
   </section>
   <section class="jo-sec">
     <h2><span class="n">2</span> When and where</h2>
-    <div class="jo-grid">
-      {% for fld in form %}{% if fld.name in "pickup depart_at return_by" %}
-      <div>
-        <label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}
-        {% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-      </div>
-      {% endif %}{% endfor %}
-      <div class="full">
-        <label class="jo-lbl" for="{{ form.other_passengers.id_for_label }}"><span x-show="parent">Other passengers <span class="muted" style="font-weight:400">(not on the errand / Travel Order; optional)</span></span><span x-show="!parent" x-cloak>Cargo or what is carried</span></label>{{ form.other_passengers }}
-        <div class="jo-help" x-show="parent">The travellers on the errand / Travel Order ride as passengers; no need to list them.</div>
-        <div class="jo-help" x-show="!parent" x-cloak>e.g. medical supplies, documents for the Capitol. No patient names.</div>
-        {% for e in form.other_passengers.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
-      </div>
-    </div>
+    {% include "vehicles/fk/_when.html" %}
   </section>
   <div class="jo-foot">
     <span class="sum muted">One vehicle per request. Need two vehicles? File two requests for the same errand.</span>
