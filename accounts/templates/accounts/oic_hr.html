@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% load formkit %}
 {% block title %}OIC for an Approver{% endblock %}
 {% block content %}
 <h1>OIC for an Approver</h1>
 <p class="muted">Use this only when a Supervisor, the AO or the COH cannot designate an OIC themself. You must give the reference number of the signed designation, the reason, and attach the written instruction. The approver and the OIC are notified, and the Audit Log shows that you did it. While the OIC is in force the approver cannot act on that area.</p>
 
-<div class="card form-card">
+{% if fk_form %}{% fk_embedded fk_form form heading="Designate on the approver's behalf" submit="Designate OIC" multipart=True %}{% else %}<div class="card form-card">
   <h2 class="mt-0">Designate on the approver's behalf</h2>
   <form method="post" enctype="multipart/form-data" novalidate class="form-2col">
     {% include "schedules/_form_fields.html" %}
     <div class="field-block"><button type="submit">Designate OIC</button></div>
   </form>
-</div>
+</div>{% endif %}
 
 <h2>Designations made by HR</h2>
 <div class="card"><div class="table-scroll">

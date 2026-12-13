@@ -135,7 +135,9 @@ def oic_hr_home(request):
             .select_related("employee", "delegated_by", "designated_by_hr", "section", "unit")
             .order_by("-start_date", "-pk")[:30])
     rows = [{"ra": ra, "status": _status(ra, today)} for ra in made]
-    return render(request, "accounts/oic_hr.html", {"form": form, "rows": rows})
+    from .oic import oic_fk
+    return render(request, "accounts/oic_hr.html", {"form": form, "rows": rows,
+                                                    **oic_fk("Designate on the approver's behalf", form)})
 
 
 @login_required

@@ -227,7 +227,8 @@ def oic_home(request):
         .select_related("delegated_by", "section", "unit").order_by("start_date")
     )
     rows = [{"ra": ra, "status": _status(ra, today)} for ra in made]
-    return render(request, "accounts/oic.html", {"form": form, "rows": rows, "received": received})
+    return render(request, "accounts/oic.html", {"form": form, "rows": rows, "received": received,
+                                                 **oic_fk("Designate an OIC", form)})
 
 
 @login_required
@@ -261,3 +262,10 @@ def oic_end(request, pk):
         return redirect("oic_hr_home")
     messages.success(request, "OIC ended. You can act on this area again.")
     return redirect("oic_home")
+
+
+def oic_fk(title, form):
+    """Kaagapay form framework (key "oic"): the OIC forms in the shared look; same fields and POST."""
+    from formkit.spec import embedded, form_spec
+    ctx = embedded("oic", form_spec("oic", title, form), form)
+    return {"fk_form": ctx} if ctx else {}
