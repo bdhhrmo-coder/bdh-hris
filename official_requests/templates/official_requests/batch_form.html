@@ -12,48 +12,7 @@
 </div>
 {% endif %}
 
-{{ editor|json_script:"batch-editor" }}
-<script>
-  document.addEventListener("alpine:init", function () {
-    Alpine.data("batchEditor", function () {
-      var cfg = JSON.parse(document.getElementById("batch-editor").textContent);
-      var key = 0;
-      cfg.rows.forEach(function (r) { r.key = ++key; });
-      return {
-        employees: cfg.employees, sections: cfg.sections, selected: cfg.selected, rows: cfg.rows,
-        applySame: cfg.applySame, kind: cfg.kind, maxLines: cfg.maxLines, search: "", section: "",
-        get workKind() { return {{ work_kinds|safe }}.includes(this.kind); },
-        get filtered() {
-          var q = this.search.trim().toLowerCase();
-          return this.employees.filter(function (e) { return !q || e.name.toLowerCase().indexOf(q) !== -1; });
-        },
-        get chosen() {
-          var sel = this.selected;
-          return this.employees.filter(function (e) { return sel.indexOf(String(e.id)) !== -1; });
-        },
-        selectSection: function () {
-          var sid = parseInt(this.section, 10), sel = this.selected;
-          this.employees.forEach(function (e) {
-            if (e.sections.indexOf(sid) !== -1 && sel.indexOf(String(e.id)) === -1) sel.push(String(e.id));
-          });
-        },
-        selectShown: function () {
-          var sel = this.selected;
-          this.filtered.forEach(function (e) { if (sel.indexOf(String(e.id)) === -1) sel.push(String(e.id)); });
-        },
-        clearAll: function () { this.selected.splice(0); },
-        add: function () {
-          if (this.rows.length >= this.maxLines && this.applySame) return;
-          var last = this.rows[this.rows.length - 1] || {};
-          this.rows.push({ key: ++key, date: "", time_from: last.time_from || "", time_to: last.time_to || "",
-                           employee: "", note: "" });
-        },
-        remove: function (i) { if (this.rows.length > 1) this.rows.splice(i, 1); },
-        get pairCount() { return this.applySame ? this.rows.length * this.selected.length : this.rows.length; },
-      };
-    });
-  });
-</script>
+{% include "official_requests/_batch_editor_js.html" %}
 
 <form method="post" novalidate x-data="batchEditor()">
   {% csrf_token %}

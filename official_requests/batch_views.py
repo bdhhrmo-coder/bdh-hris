@@ -79,6 +79,36 @@ def _drop_skipped(entries, data):
     return [e for e in entries if f'{e["employee"].pk}|{e["date"].isoformat()}' not in skip]
 
 
+def _render_batch(request, ctx, acting_employee):
+    """File for a Group page: old layout, or the form framework (three panes) when "batch" is on.
+    Same form, editor and POST either way."""
+    from formkit.spec import enabled
+    if not enabled("batch"):
+        return render(request, "official_requests/batch_form.html", ctx)
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import formkit_context
+
+    from .formspec import BATCH_SPEC, batch_kind_routes, batch_line_errors
+    form, batch = ctx["form"], ctx.get("batch")
+    if batch is not None:
+        crumbs = (("Group request", reverse("official_requests:batch_detail", args=[batch.pk])), ("Edit", None))
+        status, ref, cancel = stage_badge(batch), f"Group request #{batch.pk}", reverse(
+            "official_requests:batch_detail", args=[batch.pk])
+    else:
+        crumbs = (("My Requests", reverse("official_requests:my_requests")), ("File for a group", None))
+        status, ref, cancel = format_html('<span class="badge fk-badge-new">New, not yet filed</span>'), "", ""
+    ctx["kind_routes"] = batch_kind_routes(acting_employee, [v for v, _ in form.fields["kind"].choices if v])
+    ctx.update(formkit_context(replace(BATCH_SPEC, breadcrumb=crumbs), form, status_html=status, reference=ref,
+                               requestor=acting_employee.full_name, cancel_url=cancel,
+                               extra_errors=batch_line_errors(form)))
+    return render(request, "official_requests/batch_form_fk.html", ctx)
+
+
 @login_required
 def batch_file(request):
     acting_employee = get_acting_employee(request.user)
@@ -103,12 +133,13 @@ def batch_file(request):
                 return redirect("official_requests:batch_detail", pk=batch.pk)
             ctx = _form_context(request, form, acting_employee, _rows_from_post(request.POST),
                                 request.POST.getlist("employees"), _conflict_rows(entries, found))
-            return render(request, "official_requests/batch_form.html", ctx)
-        return render(request, "official_requests/batch_form.html", _form_context(
-            request, form, acting_employee, _rows_from_post(request.POST), request.POST.getlist("employees")))
+            return _render_batch(request, ctx, acting_employee)
+        return _render_batch(request, _form_context(
+            request, form, acting_employee, _rows_from_post(request.POST), request.POST.getlist("employees")),
+            acting_employee)
 
     form = BatchForm(acting_employee=acting_employee)
-    return render(request, "official_requests/batch_form.html", _form_context(request, form, acting_employee, None, []))
+    return _render_batch(request, _form_context(request, form, acting_employee, None, []), acting_employee)
 
 
 @login_required
@@ -161,7 +192,7 @@ def batch_edit(request, pk):
         selected = sorted({line.employee_id for line in batch.active_lines()})
         ctx = _form_context(request, form, acting_employee, _rows_from_batch(batch), selected, batch=batch)
     ctx["latest_return"] = latest_return
-    return render(request, "official_requests/batch_form.html", ctx)
+    return _render_batch(request, ctx, acting_employee)
 
 
 def can_view_batch(acting_employee, user, batch):
