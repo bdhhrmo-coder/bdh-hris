@@ -568,8 +568,13 @@ def setup(request):
                 line.save()
                 messages.success(request, "Voided. Enter the correct line if needed.")
             return redirect("outonpass:setup")
+    from formkit.spec import embedded
+
+    from .formspec_setup import CONTRACT_SPEC, OPENING_SPEC
     return render(request, "outonpass/setup.html", {
         "contract_form": contract_form, "opening_form": opening_form,
+        "fk_contract": embedded("oop_setup", CONTRACT_SPEC, contract_form),
+        "fk_opening": embedded("oop_setup", OPENING_SPEC, opening_form),
         "contracts": CospContractPeriod.objects.select_related("employee", "entered_by__employee", "voided_by__employee")
                                                 .order_by("employee__surname", "start_date"),
         "openings": PassOpeningUsage.objects.select_related("employee", "entered_by__employee", "voided_by__employee")
