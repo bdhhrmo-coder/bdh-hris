@@ -110,7 +110,7 @@ def claim_new(request):
     if request.method == "POST" and form.is_valid():
         claim = CTOClaim.objects.create(employee=employee, duty_type=form.cleaned_data["duty_type"], filed_by=request.user)
         return redirect(claim.get_absolute_url())
-    return render(request, "cto/claim_new.html", {"form": form, "title": "New CTO claim"})
+    return _claim_new_page(request, form, "New CTO claim", exception=False)
 
 
 @login_required
@@ -132,7 +132,29 @@ def exception_claim_new(request):
             form.add_error(None, exc)
         else:
             return redirect(claim.get_absolute_url())
-    return render(request, "cto/claim_new.html", {"form": form, "title": "Exception CTO claim (no OT request)"})
+    return _claim_new_page(request, form, "Exception CTO claim (no OT request)", exception=True)
+
+
+def _claim_new_page(request, form, title, *, exception):
+    """The claim start page: old layout, or the form framework (one column) when "cto_claim" is on."""
+    from formkit.spec import enabled
+    if not enabled("cto_claim"):
+        return render(request, "cto/claim_new.html", {"form": form, "title": title})
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import CLAIM_ROUTE, CLAIM_SPEC, EXCEPTION_ROUTE, EXCEPTION_SPEC
+    spec, route = (EXCEPTION_SPEC, EXCEPTION_ROUTE) if exception else (CLAIM_SPEC, CLAIM_ROUTE)
+    back = reverse("menu_group", args=["admin"]) if exception else reverse("cto:my_cto")
+    spec = replace(spec, breadcrumb=(("HR Admin" if exception else "My CTO", back), (title, None)))
+    context = {"form": form, "title": title}
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet created</span>'),
+                                   route=route, cancel_url=back))
+    return render(request, "cto/claim_new_fk.html", context)
 
 
 def _can_edit_claim(employee, claim):

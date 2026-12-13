@@ -58,3 +58,34 @@ class CTOApplyFormkitTests(TestCase):
             page = self.client.get(reverse("cto:cto_apply")).content.decode()
         self.assertNotIn("formkitSingle", page)
         self.assertIn("Apply for CTO", page)
+
+
+class CTOClaimStartFormkitTests(TestCase):
+    """The claim start pages (key "cto_claim") create the same DRAFT claim as before."""
+
+    def setUp(self):
+        from .models import CTOClaim
+        self.CTOClaim = CTOClaim
+        self.org = Org()
+        self.client = Client()
+
+    def test_new_claim_saves_what_the_old_page_saved(self):
+        self.client.force_login(self.org.lab_staff.user)
+        same_save(self, self.client, reverse("cto:claim_new"), {"duty_type": self.CTOClaim.DUTY_REGULAR},
+                  lambda: {"claim": self.CTOClaim.objects.filter(is_opening=False)}, "cto_claim", skip=("filed_at",))
+
+    def test_exception_claim_saves_what_the_old_page_saved(self):
+        self.client.force_login(self.org.hr_admin.user)
+        data = {"employee": self.org.lab_staff.pk, "duty_type": self.CTOClaim.DUTY_REGULAR,
+                "exception_reason": "Paper OT form approved before go-live"}
+        same_save(self, self.client, reverse("cto:exception_claim_new"), data,
+                  lambda: {"claim": self.CTOClaim.objects.filter(is_opening=False)}, "cto_claim", skip=("filed_at",))
+
+    @override_settings(FORMKIT_FORMS=("cto_claim",))
+    def test_exception_layout_and_errors(self):
+        self.client.force_login(self.org.hr_admin.user)
+        r = self.client.post(reverse("cto:exception_claim_new"), {"duty_type": self.CTOClaim.DUTY_REGULAR})
+        self.assertContains(r, "formkitSingle")
+        self.assertContains(r, "Correction of a rejected carry-over (optional)")
+        self.assertContains(r, 'href="#id_employee"')
+        self.assertFalse(self.CTOClaim.objects.filter(is_opening=False).exists())

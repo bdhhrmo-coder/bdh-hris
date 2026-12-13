@@ -23,3 +23,31 @@ CTO_APPLY_SPEC = FormSpec(
 
 # Display only (CLAUDE.md 6.2). Who acts at each step still comes from leave/permissions.py.
 CTO_ROUTE = ("You submit", "Supervisor endorses (Nursing: Unit Head, then Chief Nurse)", "HR processes", "AO recommends", "COH approves")
+
+
+# CTO claim start pages (key "cto_claim"): the employee's new claim (one field) and HR's exception claim.
+# Both only create a DRAFT claim; lines, documents and Submit stay on the claim page, unchanged.
+CLAIM_SPEC = FormSpec(
+    key="cto_claim",
+    title="New CTO claim",
+    description=("OT claims and Medical Transport claims are always separate. After creating the claim you add "
+                 "its lines, upload the documents, then submit."),
+    request_type="CTO claim",
+    sections=(Section("type", "Type of duty", fields=("duty_type",), template="cto/fk/_claim_fields.html"),),
+)
+EXCEPTION_SPEC = FormSpec(
+    key="cto_claim",
+    title="Exception CTO claim (no OT request)",
+    description=("For work with no OT request. The typed reason is the justification; it goes to the AO, then the "
+                 "COH. After creating the claim you add its lines, upload the documents, then submit."),
+    request_type="Exception CTO claim",
+    sections=(
+        Section("claim", "Employee and reason", fields=("employee", "duty_type", "exception_reason"),
+                template="cto/fk/_exception_fields.html"),
+        Section("correction", "Correction of a rejected carry-over (optional)",
+                fields=("corrects_reason", "error_kind", "error_reference"),
+                template="cto/fk/_exception_correction.html"),
+    ),
+)
+CLAIM_ROUTE = ("You create the claim, add lines and documents, then submit", "Supervisor", "HR", "AO", "COH approves")
+EXCEPTION_ROUTE = ("HR Administrator files", "AO", "COH approves")
