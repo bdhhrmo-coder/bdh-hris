@@ -4,6 +4,7 @@
    Same header, error summary and fields as the three-pane page, but every section shows at once, with no
    section list, no summary pane and no completion figure. Modules extend this page, pass
    formkit_context(...) and give each Section a `template` with its fields. #}
+{% block title %}{{ fk.title }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
 {% block content %}
 <div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
@@ -39,7 +40,7 @@
     <div class="fk-actions">
       {% block fk_cancel %}{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}{% endblock %}
       <span class="fk-actions-gap">{% block fk_actions_extra %}{% endblock %}</span>
-      <button type="submit" class="fk-submit" {% block fk_submit_attrs %}{% endblock %}>{% block fk_submit_label %}Submit{% endblock %}</button>
+      <button type="submit" class="fk-submit" {% block fk_submit_attrs %}{% endblock %}>{% block fk_submit_label %}{{ fk_submit|default:"Submit" }}{% endblock %}</button>
     </div>
   </form>
 </div>

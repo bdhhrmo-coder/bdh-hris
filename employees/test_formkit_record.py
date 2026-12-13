@@ -44,3 +44,16 @@ class EmployeeRecordFormkitTests(TestCase):
         self.assertContains(r, "correction. Nothing was submitted.")
         self.target.refresh_from_db()
         self.assertNotEqual(self.target.surname, "Samplename")
+
+
+class NewEmployeeFormkitTests(TestCase):
+    def test_new_page_saves_what_the_old_page_saved(self):
+        sa = make_employee("sysadmin_z", "EMP-903", role=RoleAssignment.SYSTEM_ADMINISTRATOR)
+        self.client.force_login(sa.user)
+        same_save(self, self.client, reverse("employees:employee_create"),
+                  {"employee_id": "EMP-999", "surname": "Newhire", "first_name": "Made", "is_active": "on"},
+                  lambda: {"emp": Employee.objects.filter(employee_id="EMP-999")}, "employee_new",
+                  skip=("user", "position_ref"))
+        with override_settings(FORMKIT_FORMS=("employee_new",)):
+            r = self.client.post(reverse("employees:employee_create"), {"employee_id": "", "surname": ""})
+        self.assertContains(r, "correction. Nothing was submitted.")

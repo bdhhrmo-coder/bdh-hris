@@ -49,3 +49,12 @@ EMPLOYEE_SPEC = FormSpec(
         "The monthly salary is seen only by the HR Administrator and the employee.",
     ),
 )
+
+# New employee record (System Administrator; Part B #16): one column, same EmployeeCreateForm and POST.
+NEW_EMPLOYEE_SPEC = FormSpec(
+    key="employee_new", title="New employee record",
+    description=("System Administrator only. This creates the account shell (ID, name, active status). An HR "
+                 "Administrator fills in the rest of the master data afterward."),
+    sections=(Section("main", "New employee record", fields=("employee_id", "surname", "first_name", "middle_name",
+                                                              "name_extension", "is_active")),),
+)

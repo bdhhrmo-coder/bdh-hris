@@ -114,7 +114,15 @@ def employee_create(request):
     else:
         form = EmployeeCreateForm()
 
-    return render(request, "employees/employee_create_form.html", {"form": form})
+    from django.urls import reverse
+
+    from formkit.spec import render_page
+
+    from .formspec import NEW_EMPLOYEE_SPEC
+    back = reverse("employees:employee_list")
+    return render_page(request, "employee_new", "employees/employee_create_form.html", {"form": form},
+                       NEW_EMPLOYEE_SPEC, form, breadcrumb=(("Employees", back), ("New employee", None)),
+                       cancel_url=back, submit="Create", status="New, not yet saved")
 
 
 HIDDEN_AMOUNT_FIELDS = {"monthly_salary"}

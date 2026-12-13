@@ -132,3 +132,23 @@ def fields_spec(key, title, fields, *, description="", labels=None, section_titl
     """A one-section FormSpec for a short form whose fields are drawn by the default loop."""
     return FormSpec(key=key, title=title, description=description, labels=labels or {},
                     sections=(Section("main", section_title or title, fields=tuple(fields)),))
+
+
+def render_page(request, key, old_template, context, spec, form, *, template="formkit/single.html", breadcrumb=(),
+                cancel_url="", submit="", status="", **kwargs):
+    """Render the module's old page when `key` is off, else the formkit page (one column by default) with the
+    same context plus the formkit data. `status` = plain text for the status badge (blank = none)."""
+    from dataclasses import replace
+
+    from django.shortcuts import render
+    from django.utils.html import format_html
+
+    if not enabled(key):
+        return render(request, old_template, context)
+    if breadcrumb:
+        spec = replace(spec, breadcrumb=tuple(breadcrumb))
+    status_html = format_html('<span class="badge fk-badge-new">{}</span>', status) if status else ""
+    ctx = dict(context)
+    ctx.update(formkit_context(spec, form, status_html=status_html, cancel_url=cancel_url, **kwargs))
+    ctx["fk_submit"] = submit
+    return render(request, template, ctx)
