@@ -257,10 +257,18 @@ def my_profile_edit_request(request):
 
     pending = acting_employee.profile_edit_requests.filter(status=EmployeeProfileEditRequest.PENDING)
     recent = acting_employee.profile_edit_requests.exclude(status=EmployeeProfileEditRequest.PENDING)[:20]
+    from formkit.spec import enabled
+    fk = {}
+    if enabled("profile"):   # Kaagapay form framework: formkit fields and error summary; same form and POST
+        from formkit.spec import formkit_context
+
+        from .formspec import PROFILE_SPEC
+        fk = formkit_context(PROFILE_SPEC, form)
     return render(
         request,
         "employees/my_profile_edit_request.html",
         {
+            **fk,
             "form": form,
             "pending": pending,
             "recent": recent,

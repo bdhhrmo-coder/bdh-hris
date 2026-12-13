@@ -1,6 +1,7 @@
 {% extends "base.html" %}
-{% load badges ui %}
+{% load badges ui static %}
 {% block title %}Update my profile{% endblock %}
+{% block extra_head %}{% if fk %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endif %}{% endblock %}
 {% block content %}
 <h1>Update my profile</h1>
 {% include "components/display_and_photo.html" %}
@@ -24,6 +25,7 @@
   <p class="muted mb-0">Kept by the HR Administrator and printed on your CSC Form No. 6. Only you and the HR Administrator see it. If it is wrong, tell HR.</p>
 </div>
 
+{% if fk %}{% include "employees/fk/_profile_form.html" %}{% else %}
 <div class="card form-card">
   <form method="post" class="form-2col">
     {% csrf_token %}
@@ -31,6 +33,7 @@
     <button type="submit">Submit for approval</button>
   </form>
 </div>
+{% endif %}
 
 <div class="card">
   <h2 class="mt-0">Recent requests</h2>
@@ -53,3 +56,4 @@
   {% endif %}
 </div>
 {% endblock %}
+{% block extra_scripts %}{% if fk %}<script src="{% static 'js/formkit.js' %}"></script>{% endif %}{% endblock %}

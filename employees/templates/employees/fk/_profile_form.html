@@ -1,0 +1,17 @@
+{% load static %}
+{# My Profile change request with formkit fields (key "profile"). Same fields and POST as form.as_p. #}
+<div class="fk fk-single fk-embedded" x-data="formkitSingle()">
+  {% include "formkit/_errors.html" with single=True %}
+  <form method="post" class="fk-main card" novalidate>
+    {% csrf_token %}
+    <h2 class="mt-0">Request a change</h2>
+    <p class="fk-legend muted">Leave a field as it is if it has not changed. Only the fields you change are sent to HR.</p>
+    {% for s in fk_sections %}
+    <section class="fk-section" data-fk-section="{{ s.key }}" aria-labelledby="fk-h-{{ s.key }}">
+      <h3 id="fk-h-{{ s.key }}">{{ s.spec.title }}</h3>
+      <div class="fk-fields">{% include s.spec.template %}</div>
+    </section>
+    {% endfor %}
+    <div class="fk-actions"><span class="fk-actions-gap"></span><button type="submit" class="fk-submit">Submit for approval</button></div>
+  </form>
+</div>
