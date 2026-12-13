@@ -131,8 +131,24 @@ def document_add(request):
         dform = DocumentForm(initial=initial)
         rform = RevisionForm(prefix="rev", initial={k: request.GET[k] for k in ("approved_by", "approval_reference")
                                                     if request.GET.get(k)})
-    return render(request, "hrdocs/document_form.html", {"dform": dform, "rform": rform, "is_admin": is_admin,
-                                                          "adding": True})
+    ctx = {"dform": dform, "rform": rform, "is_admin": is_admin, "adding": True}
+    from formkit.spec import enabled
+    if not enabled("hrdoc"):
+        return render(request, "hrdocs/document_form.html", ctx)
+    # Kaagapay form framework (three panes): same two forms, buttons and POST; new layout only.
+    from dataclasses import replace
+
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import ADD_SPEC
+    back = reverse("hrdocs:manage")
+    ctx["form"] = dform
+    ctx.update(formkit_context(replace(ADD_SPEC, breadcrumb=(("Manage HR Documents", back), ("Add a document", None))),
+                               dform, more_forms=(rform,), cancel_url=back,
+                               status_html=format_html('<span class="badge fk-badge-new">New, not yet saved</span>')))
+    return render(request, "hrdocs/document_add_fk.html", ctx)
 
 
 @login_required
@@ -191,7 +207,14 @@ def document_edit(request, pk):
             return redirect("hrdocs:manage_document", doc.pk)
     else:
         form = DocumentForm(instance=doc, can_change_visibility=is_admin)
-    return render(request, "hrdocs/document_form.html", {"dform": form, "doc": doc, "editing": True})
+    from formkit.spec import render_page
+
+    from .formspec import EDIT_SPEC
+    back = reverse("hrdocs:manage_document", args=[doc.pk])
+    return render_page(request, "hrdoc", "hrdocs/document_form.html", {"dform": form, "doc": doc, "editing": True},
+                       EDIT_SPEC, form, template="hrdocs/document_edit_fk.html", cancel_url=back, submit="Save details",
+                       breadcrumb=(("Manage HR Documents", reverse("hrdocs:manage")), (doc.title, back),
+                                   ("Edit details", None)))
 
 
 @login_required
@@ -224,8 +247,15 @@ def revision_add(request, pk):
         form = RevisionForm(prefix="rev", document=doc, kind=doc.kind, online=bool(doc.online_page),
                             initial={"approved_by": last.approved_by} if last else {})
     current = rules.current_revision(doc)
-    return render(request, "hrdocs/revision_form.html", {"form": form, "doc": doc, "current": current,
-                                                          "is_admin": is_admin})
+    from formkit.spec import render_page
+
+    from .formspec import REVISION_SPEC
+    back = reverse("hrdocs:manage_document", args=[doc.pk])
+    return render_page(request, "hrdoc", "hrdocs/revision_form.html",
+                       {"form": form, "doc": doc, "current": current, "is_admin": is_admin}, REVISION_SPEC, form,
+                       template="hrdocs/revision_form_fk.html", cancel_url=back,
+                       breadcrumb=(("Manage HR Documents", reverse("hrdocs:manage")), (doc.title, back),
+                                   ("Upload a new revision", None)))
 
 
 @login_required

@@ -34,17 +34,19 @@ def same_save(test, client, url, data, qs_factory, key, skip=(), others=(), stat
     """POST `data` with formkit off, then on, and check both pages save identical records.
     qs_factory() returns {name: queryset} of what one submission creates (application, its lines, its log);
     the first run is rolled back.
-    `others` = extra FORMKIT_FORMS keys to keep on in both runs (e.g. another migrated form)."""
+    `others` = extra FORMKIT_FORMS keys to keep on in both runs (e.g. another migrated form).
+    `data` may be a function returning the data, for posts with a file (a file can be read only once)."""
+    get = data if callable(data) else (lambda: data)
     with override_settings(FORMKIT_FORMS=tuple(others)):
         test.assertEqual(field_names(client.get(url).content.decode()) - {"fk_certify"},
                          _names_on(client, url, key, others), "the new page posts different fields")
         with transaction.atomic():
-            r = client.post(url, data)
+            r = client.post(url, get())
             test.assertEqual(r.status_code, status, getattr(r, "content", b"")[:2000])
             old = {k: snapshot(q, skip) for k, q in qs_factory().items()}
             transaction.set_rollback(True)
     with override_settings(FORMKIT_FORMS=tuple(others) + (key,)):
-        r = client.post(url, data)
+        r = client.post(url, get())
         test.assertEqual(r.status_code, status, getattr(r, "content", b"")[:2000])
         new = {k: snapshot(q, skip) for k, q in qs_factory().items()}
     test.assertTrue(any(old.values()), "nothing was saved")

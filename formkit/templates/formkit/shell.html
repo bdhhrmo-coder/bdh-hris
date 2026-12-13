@@ -57,7 +57,7 @@
     </nav>
 
     {# Centre pane: the form itself. Every section stays in the page, so values are kept when moving between sections. #}
-    <form method="post" class="fk-main card" novalidate>
+    <form method="post" class="fk-main card" novalidate {% block fk_form_attrs %}{% endblock %}>
       {% csrf_token %}
       {% block fk_form_top %}{% endblock %}
       {% for s in fk_sections %}
@@ -76,8 +76,8 @@
         <span class="fk-actions-gap"></span>
         <button type="button" @click="next()" x-show="!isLast()" x-cloak
                 x-text="index(cur) === order.length - 2 ? 'Review' : 'Continue'">Continue</button>
-        <button type="submit" class="fk-submit" x-show="isLast()" {% if fk.certification %}:disabled="!certified"{% endif %}>
-          {% block fk_submit_label %}Submit{% endblock %}</button>
+        {% block fk_submit_buttons %}<button type="submit" class="fk-submit" x-show="isLast()" {% if fk.certification %}:disabled="!certified"{% endif %}>
+          {% block fk_submit_label %}Submit{% endblock %}</button>{% endblock %}
       </div>
     </form>
 
