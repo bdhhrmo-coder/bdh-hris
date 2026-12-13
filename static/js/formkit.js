@@ -1,0 +1,148 @@
+/* Kaagapay form framework (formkit), Phase 2: section navigation, completion and the review step.
+   Plain Alpine.js, no build step. The server stays the final judge of every rule: nothing here
+   blocks a submit except the optional certification tick.
+
+   How completion is counted: a section's required items are its [data-fk-required] fields that are
+   currently shown (a field hidden by a module's own x-show condition does not count). A field is done
+   when it has a value (radios / checkboxes: one ticked). Visiting a section never counts. */
+document.addEventListener("alpine:init", () => {
+  Alpine.data("formkit", (cfg) => {
+  // The page root, kept outside Alpine's reactive data. ($el inside a method is the element the
+  // expression runs on, not the root, so it cannot be used to find sections.)
+  let root = null;
+  return {
+    cur: cfg.start,
+    order: [],
+    titles: {},
+    counts: {},
+    errored: {},
+    navOpen: false,
+    sideOpen: false,
+    certified: false,
+    pct: 0,
+
+    init() {
+      root = this.$el;
+      root.querySelectorAll(".fk-step").forEach((b) => {
+        this.order.push(b.dataset.key);
+        this.titles[b.dataset.key] = b.dataset.title;
+      });
+      (cfg.errored || []).forEach((k) => (this.errored[k] = true));
+      if (!this.cur && this.order.length) this.cur = this.order[0];
+      const recount = () => this.$nextTick(() => this.compute());
+      root.addEventListener("input", (e) => { this.clearError(e.target); recount(); });
+      root.addEventListener("change", (e) => { this.clearError(e.target); recount(); });
+      recount();
+    },
+
+    sectionEl(key) { return root && root.querySelector(`[data-fk-section="${key}"]`); },
+    index(key) { return this.order.indexOf(key); },
+    title(key) { return this.titles[key] || ""; },
+    isLast() { return this.index(this.cur) === this.order.length - 1; },
+
+    go(key) {
+      this.cur = key;
+      this.$nextTick(() => {
+        const h = this.sectionEl(key)?.querySelector("h2");
+        if (h) { h.focus({ preventScroll: true }); h.scrollIntoView({ block: "nearest" }); }
+      });
+    },
+    next() { const i = this.index(this.cur); if (i < this.order.length - 1) this.go(this.order[i + 1]); },
+    prev() { const i = this.index(this.cur); if (i > 0) this.go(this.order[i - 1]); },
+    jump(key, fieldId) {
+      this.cur = key;
+      this.$nextTick(() => {
+        const f = document.getElementById(fieldId);
+        if (f) { f.scrollIntoView({ block: "center" }); f.focus(); }
+      });
+    },
+
+    /* A field counts only while it is shown: no ancestor up to its section hidden by x-show. */
+    applies(el, sec) {
+      for (let n = el; n && n !== sec; n = n.parentElement) {
+        if (n.style && n.style.display === "none") return false;
+      }
+      return true;
+    },
+    filled(wrap) {
+      const inputs = [...wrap.querySelectorAll("input, select, textarea")].filter((i) => i.type !== "hidden");
+      if (!inputs.length) return true;
+      if (inputs.some((i) => i.type === "radio" || i.type === "checkbox")) return inputs.some((i) => i.checked);
+      if (inputs.some((i) => i.type === "file")) return inputs.some((i) => i.files && i.files.length);
+      return inputs.some((i) => (i.value || "").trim() !== "");
+    },
+    compute() {
+      let done = 0, total = 0;
+      this.order.forEach((key) => {
+        const sec = this.sectionEl(key);
+        if (!sec || sec.hasAttribute("data-fk-review")) return;
+        const req = [...sec.querySelectorAll("[data-fk-required]")].filter((w) => this.applies(w, sec));
+        const d = req.filter((w) => this.filled(w)).length;
+        this.counts[key] = { done: d, total: req.length };
+        done += d; total += req.length;
+      });
+      this.pct = total ? Math.round((done / total) * 100) : 100;
+    },
+    clearError(target) {
+      const sec = target.closest("[data-fk-section]");
+      const wrap = target.closest(".fk-field");
+      if (wrap) wrap.classList.remove("has-error");
+      if (sec && !sec.querySelector(".fk-field.has-error")) delete this.errored[sec.dataset.fkSection];
+    },
+
+    state(key) {
+      const sec = this.sectionEl(key);
+      if (sec && sec.hasAttribute("data-fk-review")) return this.missing() ? "pending" : "ready";
+      if (this.errored[key]) return "error";
+      const c = this.counts[key];
+      if (!c) return "pending";
+      if (c.total === 0) return "optional";
+      return c.done === c.total ? "done" : "pending";
+    },
+    stateText(key) {
+      const s = this.state(key), c = this.counts[key];
+      if (s === "error") return "Has errors";
+      if (s === "ready") return "Ready to submit";
+      if (s === "optional") return "No required items";
+      if (s === "done") return `Complete (${c.done} / ${c.total})`;
+      if (c) return `${c.done} / ${c.total} required`;
+      return "";
+    },
+    missing() {
+      return Object.values(this.counts).reduce((n, c) => n + (c.total - c.done), 0);
+    },
+
+    /* Review step: label and value of every field still shown, section by section. */
+    review() {
+      void this.pct; // recompute when values change
+      return this.order.map((key) => {
+        const sec = this.sectionEl(key);
+        if (!sec || sec.hasAttribute("data-fk-review")) return null;
+        const rows = [...sec.querySelectorAll("[data-fk-field]")].filter((w) => this.applies(w, sec)).map((w) => {
+          const label = w.dataset.fkLabel || "";
+          const value = this.display(w);
+          const missing = w.hasAttribute("data-fk-required") && !this.filled(w);
+          return { label, value: value || (missing ? "Missing (required)" : "—"), missing };
+        });
+        return { key, title: this.title(key), rows };
+      }).filter(Boolean);
+    },
+    display(wrap) {
+      const inputs = [...wrap.querySelectorAll("input, select, textarea")].filter((i) => i.type !== "hidden");
+      const picked = inputs.filter((i) => (i.type === "radio" || i.type === "checkbox") && i.checked);
+      if (inputs.length === 1 && inputs[0].type === "checkbox") return inputs[0].checked ? "Yes" : "No";
+      if (picked.length) return picked.map((i) => (i.closest("label")?.textContent || i.value).trim()).join(", ");
+      if (inputs.some((i) => i.type === "radio" || i.type === "checkbox")) return "";
+      const i = inputs[0];
+      if (!i) return "";
+      if (i.tagName === "SELECT") return i.value ? i.selectedOptions[0].textContent.trim() : "";
+      if (i.type === "date" && i.value) {
+        const d = new Date(i.value + "T00:00:00");
+        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      }
+      if (i.type === "file") return [...(i.files || [])].map((f) => f.name).join(", ");
+      return (i.value || "").trim();
+    },
+  };
+  });
+});

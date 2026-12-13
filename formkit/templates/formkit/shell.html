@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load static formkit %}
+{# Kaagapay form framework, Phase 2: three panes (sections | form | summary). Modules extend this
+   page, pass formkit_context(...) and give each Section a `template` with its fields. A module's own
+   Alpine state (e.g. the chosen leave type) goes in block fk_scope_attrs, which wraps the whole page. #}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
+{% block content %}
+<div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
+<div class="fk" x-data="formkit({ start: '{{ fk_start }}', errored: [{% for s in fk_sections %}{% if s.errors %}'{{ s.key }}',{% endif %}{% endfor %}] })">
+
+  <header class="fk-header">
+    {% if fk.breadcrumb %}<nav class="fk-crumbs" aria-label="Breadcrumb"><ol>{% for label, url in fk.breadcrumb %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
+    <div class="fk-title-row">
+      <h1>{% block fk_title %}{{ fk.title }}{% endblock %}</h1>
+      <span class="fk-status">{{ fk_status_html }}</span>
+    </div>
+    {% if fk.description %}<p class="fk-desc">{{ fk.description }}</p>{% endif %}
+    {% block fk_header_extra %}{% endblock %}
+  </header>
+
+  {% block fk_before %}{% endblock %}
+
+  {% if fk_error_count %}
+  <div class="fk-errors" role="alert" tabindex="-1" x-init="$nextTick(() => $el.focus())">
+    <h2><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>
+      {{ fk_error_count }} item{{ fk_error_count|pluralize }} need{{ fk_error_count|pluralize:"s," }} correction. Nothing was submitted.</h2>
+    {% for e in fk_general_errors %}<p>{{ e }}</p>{% endfor %}
+    {% for s in fk_sections %}{% if s.errors %}
+    <p class="fk-errors-sec">{{ s.number }}. {{ s.spec.title }}</p>
+    <ul>{% for fid, label, msg in s.errors %}
+      <li><a href="#{{ fid }}" @click.prevent="jump('{{ s.key }}', '{{ fid }}')">{{ label }}: {{ msg }}</a></li>{% endfor %}
+    </ul>{% endif %}{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="fk-grid">
+    {# Left pane: section navigator (a drop-down list below 1024 px) #}
+    <nav class="fk-nav" aria-label="Form sections">
+      <button type="button" class="fk-nav-toggle" @click="navOpen = !navOpen" :aria-expanded="navOpen">
+        <span x-text="'Section ' + (index(cur) + 1) + ' of {{ fk_sections|length }}: ' + title(cur)">Sections</span>
+        <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+      </button>
+      <div class="fk-nav-list" :class="{ open: navOpen }">
+        <p class="fk-progress"><span x-text="pct + '%'">0%</span> complete
+          <span class="fk-bar" aria-hidden="true"><span :style="'width:' + pct + '%'"></span></span></p>
+        <ol>
+          {% for s in fk_sections %}
+          <li>
+            <button type="button" class="fk-step" data-title="{{ s.spec.title }}" data-key="{{ s.key }}"
+                    @click="go('{{ s.key }}'); navOpen = false"
+                    :class="'is-' + state('{{ s.key }}') + (cur === '{{ s.key }}' ? ' is-active' : '')"
+                    :aria-current="cur === '{{ s.key }}' ? 'step' : null">
+              <span class="fk-step-no" aria-hidden="true">{{ s.number|stringformat:"02d" }}</span>
+              <span class="fk-step-text">
+                <span class="fk-step-title">{{ s.spec.title }}</span>
+                <span class="fk-step-state" x-text="stateText('{{ s.key }}')">{% if s.errors %}Has errors{% endif %}</span>
+              </span>
+              <span class="fk-step-icon" aria-hidden="true">
+                <template x-if="state('{{ s.key }}') === 'done'"><svg class="icon"><use href="#i-check"></use></svg></template>
+                <template x-if="state('{{ s.key }}') === 'error'"><svg class="icon"><use href="#i-circle-alert"></use></svg></template>
+              </span>
+            </button>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </nav>
+
+    {# Centre pane: the form itself. Every section stays in the page, so values are kept when moving between sections. #}
+    <form method="post" class="fk-main card" novalidate>
+      {% csrf_token %}
+      {% for s in fk_sections %}
+      <section class="fk-section" data-fk-section="{{ s.key }}"{% if s.spec.review %} data-fk-review{% endif %}
+               x-show="cur === '{{ s.key }}'" aria-labelledby="fk-h-{{ s.key }}">
+        <h2 id="fk-h-{{ s.key }}" tabindex="-1"><span class="fk-sec-no">{{ s.number|stringformat:"02d" }}</span> {{ s.spec.title }}</h2>
+        {% if s.spec.description %}<p class="fk-sec-desc">{{ s.spec.description }}</p>{% endif %}
+        <p class="fk-legend muted">Fields marked <span class="fk-req">*</span> are required.</p>
+        {% if s.spec.review %}{% include "formkit/_review.html" %}{% else %}<div class="fk-fields">{% include s.spec.template %}</div>{% endif %}
+      </section>
+      {% endfor %}
+
+      <div class="fk-actions">
+        <button type="button" class="btn-secondary" @click="prev()" x-show="index(cur) > 0" x-cloak>Previous</button>
+        <span class="fk-actions-gap"></span>
+        <button type="button" @click="next()" x-show="!isLast()" x-cloak
+                x-text="index(cur) === order.length - 2 ? 'Review' : 'Continue'">Continue</button>
+        <button type="submit" class="fk-submit" x-show="isLast()" {% if fk.certification %}:disabled="!certified"{% endif %}>
+          {% block fk_submit_label %}Submit{% endblock %}</button>
+      </div>
+    </form>
+
+    {# Right pane: summary and workflow (folds below 1024 px) #}
+    <aside class="fk-side" aria-label="Summary">
+      <button type="button" class="fk-side-toggle" @click="sideOpen = !sideOpen" :aria-expanded="sideOpen">
+        Summary and route <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+      </button>
+      <div class="fk-side-body" :class="{ open: sideOpen }">
+        <dl class="fk-facts">
+          <div><dt>Reference</dt><dd>{{ fk_reference|default:"Given when submitted" }}</dd></div>
+          {% if fk_requestor %}<div><dt>Requestor</dt><dd>{{ fk_requestor }}</dd></div>{% endif %}
+          <div><dt>Date filed</dt><dd>{{ fk_filed_html|default:"Not yet filed" }}</dd></div>
+          {% if fk.request_type %}<div><dt>Request type</dt><dd>{{ fk.request_type }}</dd></div>{% endif %}
+          <div><dt>Status</dt><dd>{{ fk_status_html }}</dd></div>
+          <div><dt>Completion</dt><dd><span x-text="pct + '% of required items'">—</span></dd></div>
+        </dl>
+        {% if fk_route %}
+        <h3>Route</h3>
+        <ol class="fk-route">{% for step in fk_route %}<li>{{ step }}</li>{% endfor %}</ol>
+        {% endif %}
+        {% block fk_side_extra %}{% endblock %}
+        {% if fk.guidance %}
+        <h3>Guidance</h3>
+        <ul class="fk-guidance">{% for g in fk.guidance %}<li>{{ g }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/formkit.js' %}"></script>{% endblock %}

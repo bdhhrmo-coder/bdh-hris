@@ -41,12 +41,40 @@ from .permissions import (
 def _render_form(request, form, acting_employee, application=None):
     import json
 
+    from django.conf import settings
+
     selected = form["leave_type"].value() or ""
-    return render(request, "leave/leave_apply.html", {
+    is_cosp = acting_employee.employment_status == "COSP"
+    context = {
         "form": form, "panels": leave_panels(acting_employee), "selected_type": str(selected),
         "type_codes": json.dumps(form.type_codes()), "application": application,
-        "is_cosp": acting_employee.employment_status == "COSP",
-    })
+        "is_cosp": is_cosp,
+    }
+    if "leave" not in getattr(settings, "FORMKIT_FORMS", ()):
+        return render(request, "leave/leave_apply.html", context)
+    # Kaagapay form framework (formkit, Phase 2): same form and POST, three-pane layout.
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from accounts.templatetags.ui import filed
+    from formkit.spec import formkit_context
+
+    from .formspec import LEAVE_SPEC, ROUTE_COSP, ROUTE_REGULAR
+
+    spec = LEAVE_SPEC
+    crumbs = (("My Requests", reverse("leave:my_applications")),
+              ("Edit leave application" if application else "Apply for leave", None))
+    from dataclasses import replace
+    spec = replace(spec, breadcrumb=crumbs)
+    if application is not None:
+        status_html, reference, filed_html = stage_badge(application), f"Leave application no. {application.pk}", filed(application)
+    else:
+        status_html, reference, filed_html = format_html('<span class="badge fk-badge-new">New, not yet filed</span>'), "", ""
+    context.update(formkit_context(spec, form, status_html=status_html, reference=reference,
+                                   requestor=acting_employee.full_name, filed_html=filed_html,
+                                   route=ROUTE_COSP if is_cosp else ROUTE_REGULAR))
+    return render(request, "leave/leave_apply_fk.html", context)
 
 
 @login_required

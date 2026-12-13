@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "joborders",
     "vehicles",  # Vehicles and ambulance, Phase 2 (owner plan 2026-12-12)
     "licenses",  # License and Certificate Register (owner decision D7, 2026-12-13)
+    "formkit",  # Kaagapay form framework (owner 2026-12-13; Phase 2 layout, Leave as the reference form)
     "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
@@ -491,3 +492,9 @@ HR_DOCUMENT_OWNERS = [
     "Health Information Management Section", "Medical Social Service Section", "Accounting and Finance Section",
     "General Services Section", "Procurement, Property and Supply Section", "Dietary Section",
 ]
+
+
+# Kaagapay form framework (formkit, owner decision 2026-12-13): the forms that use the three-pane
+# layout. Env BDH_HRIS_FORMKIT_FORMS, comma-separated (default "leave"); blank = every form keeps its
+# old one-page layout (the quick way back if something goes wrong on the test PC).
+FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave").split(",") if x.strip())

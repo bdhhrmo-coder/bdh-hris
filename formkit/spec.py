@@ -1,0 +1,106 @@
+"""Kaagapay form framework (formkit), Phase 2: the shared three-pane form layout.
+
+A form is described ONCE, in Python, with a FormSpec: its sections (which fields each holds),
+the header text, the route shown in the summary pane and the guidance text. Fields stay ordinary
+Django form fields, so validation, saving and every business rule stay in the module's own form
+and view (nothing here decides who may act or what is valid).
+
+What this file does: turn a FormSpec + a bound Django form into the data the shared templates
+draw (sections with their fields and server errors, the error summary). What it does NOT do yet
+(later phases, see the plan doc): drafts and auto-save (Phase 3), attachments (Phase 4),
+review/certify/submit and routing actions (Phase 5).
+
+Usage in a view:
+    spec = LEAVE_SPEC                     # a FormSpec
+    ctx = formkit_context(spec, form)     # add to the template context
+and in the template: {% extends "formkit/shell.html" %}, filling the section blocks.
+"""
+
+from dataclasses import dataclass, field
+
+
+@dataclass(frozen=True)
+class Section:
+    key: str                       # short id used in the page ("details", "dates")
+    title: str
+    description: str = ""
+    fields: tuple = ()             # names of the Django form fields shown in this section
+    template: str = ""             # the module's template holding this section's fields
+    review: bool = False           # the last, read-only "Review and submit" section (drawn by formkit)
+
+
+@dataclass(frozen=True)
+class FormSpec:
+    key: str                       # "leave"
+    title: str                     # page heading
+    description: str = ""
+    breadcrumb: tuple = ()         # (("My Requests", url_name_or_None), ("Leave", None))
+    request_type: str = ""         # shown in the summary pane
+    sections: tuple = ()
+    guidance: tuple = ()           # short help lines for the summary pane
+    certification: str = ""        # text of a required "I certify..." tick on the review step; blank = none
+
+    def section_of(self, field_name):
+        for s in self.sections:
+            if field_name in s.fields:
+                return s
+        return None
+
+
+@dataclass
+class BoundSection:
+    spec: Section
+    number: int
+    errors: list = field(default_factory=list)   # [(field id, label, message)]
+
+    @property
+    def key(self):
+        return self.spec.key
+
+
+def error_summary(spec, form):
+    """Every server error, grouped by section, in page order: [(section, [(field_id, label, message)])].
+    Errors not tied to a field (non-field errors) go first, under no section."""
+    sections = [BoundSection(s, i) for i, s in enumerate(spec.sections, start=1)]
+    by_key = {b.key: b for b in sections}
+    general = list(form.non_field_errors()) if form.is_bound else []
+    if form.is_bound:
+        for name, errs in form.errors.items():
+            if name == "__all__" or name not in form.fields:
+                continue
+            bf = form[name]
+            sec = spec.section_of(name)
+            target = by_key[sec.key] if sec else (sections[0] if sections else None)
+            for msg in errs:
+                if target is not None:
+                    target.errors.append((bf.id_for_label, str(bf.label), str(msg)))
+                else:
+                    general.append(msg)
+    return sections, general
+
+
+def certification_error(spec, data):
+    """Server-side check of the certification tick (the browser check is only a convenience)."""
+    if spec.certification and not data.get("fk_certify"):
+        return "Tick the certification before submitting."
+    return ""
+
+
+def formkit_context(spec, form, *, status_html="", reference="", requestor="", filed_html="", route=()):
+    """The template context for formkit/shell.html. `route` is a list of step names shown in the summary
+    pane (display only, written by the module from its own routing rules)."""
+    sections, general = error_summary(spec, form)
+    first_error = next((s.key for s in sections if s.errors), "")
+    error_count = len(general) + sum(len(s.errors) for s in sections)
+    return {
+        "fk": spec,
+        "fk_sections": sections,
+        "fk_general_errors": general,
+        "fk_error_count": error_count,
+        "fk_start": first_error or (sections[0].key if sections else ""),
+        "fk_status_html": status_html,
+        "fk_reference": reference,
+        "fk_requestor": requestor,
+        "fk_filed_html": filed_html,
+        "fk_route": list(route),
+    }

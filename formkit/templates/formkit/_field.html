@@ -1,0 +1,18 @@
+{# formkit field: data-fk-field / data-fk-required are read by formkit.js for completion counts. #}
+<div class="fk-field{% if wide %} fk-wide{% endif %}{% if f.errors %} has-error{% endif %}"
+     data-fk-field="{{ f.html_name }}" data-fk-label="{{ f.label }}"{% if required %} data-fk-required{% endif %}>
+  {% if group %}
+  <fieldset class="bare" {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
+    <legend class="fk-label">{{ f.label }}{% if required %} <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span>{% elif optional_label %} <span class="fk-opt">(optional)</span>{% endif %}</legend>
+    <div class="choice-columns">{{ f }}</div>
+  </fieldset>
+  {% elif kind == "checkbox" %}
+  <label class="fk-check" for="{{ f.id_for_label }}">{{ f }} {{ f.label }}{% if required %} <span class="fk-req" aria-hidden="true">*</span>{% endif %}</label>
+  {% else %}
+  <label class="fk-label" for="{{ f.id_for_label }}">{{ f.label }}{% if required %} <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span>{% elif optional_label %} <span class="fk-opt">(optional)</span>{% endif %}</label>
+  {{ f }}
+  {% endif %}
+  {% if kind == "textarea" and max_length %}<p class="fk-counter" aria-live="polite" x-data="{ n: 0 }" x-init="const t = $el.parentElement.querySelector('textarea'); n = t.value.length; t.addEventListener('input', () => n = t.value.length)"><span x-text="n">0</span> / {{ max_length }} characters</p>{% endif %}
+  {% if help %}<p class="field-help" id="{{ f.auto_id }}_help">{{ help }}</p>{% endif %}
+  {% for e in f.errors %}<p class="field-error" id="{{ f.auto_id }}_error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>

@@ -1,0 +1,23 @@
+{% extends "formkit/shell.html" %}
+{# Leave application on the form framework (leave/formspec.py). Same fields, same POST as leave_apply.html. #}
+{% block title %}{% if application %}Edit leave application{% else %}Apply for leave{% endif %}{% endblock %}
+{% block fk_title %}{% if application %}Edit leave application{% else %}Apply for leave{% endif %}{% endblock %}
+{% block fk_header_extra %}
+{% if application.status == "RETURNED" %}<div class="msg info">This application was returned. Correct it and resubmit; it starts again from the first step.</div>{% endif %}
+{% endblock %}
+{% block fk_before %}
+<details class="fk-balances" open x-data x-init="if (window.innerWidth < 1024) $el.open = false">
+  <summary><span class="balance-panel-title">My balances</span> <small class="muted">as of {% now "M j, Y" %} · show or hide</small></summary>
+  <section class="bal-types" aria-label="My leave balances">
+    {% for t in panels %}{% include "components/balance_type_card.html" with t=t %}{% endfor %}
+  </section>
+</details>
+{% endblock %}
+{% block fk_scope_attrs %}x-data="{ sel: '{{ selected_type }}', codes: {{ type_codes }}, purpose: '{{ form.other_purpose.value|default_if_none:'' }}',
+              get code() { return this.codes[this.sel] || '' } }"
+     @change="if ($event.target.name === 'leave_type') { sel = $event.target.value; purpose = '';
+                $root.querySelectorAll('input[name=other_purpose]').forEach(i => i.checked = false);
+                const n = $root.querySelector('input[name=commutation][value=NOT_REQUESTED]'); if (n) n.checked = true }
+              if ($event.target.name === 'other_purpose') { purpose = $event.target.value;
+                const r = $root.querySelector('input[name=commutation][value=REQUESTED]'); if (r) r.checked = true }"{% endblock %}
+{% block fk_submit_label %}{% if application.status == "RETURNED" %}Resubmit{% elif application %}Save changes{% else %}Submit{% endif %}{% endblock %}

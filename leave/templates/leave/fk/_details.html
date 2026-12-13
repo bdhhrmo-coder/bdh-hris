@@ -1,0 +1,26 @@
+{% load formkit %}
+{% fk_field form.leave_type required=True wide=True %}
+<div class="fk-group" x-show="['VL','SPL','SL','SPECIAL_WOMEN','STUDY','WELLNESS'].includes(code)" x-cloak>
+  <p class="fk-group-title">6.B Details of leave</p>
+  <p class="field-help m-0">As on CSC Form No. 6. Only the part for the leave type you chose is shown.</p>
+</div>
+<div class="fk-full" x-show="code === 'VL' || code === 'SPL'" x-cloak>
+  {% fk_field form.location required=True %}
+  {% fk_field form.location_detail required=False help="Required if abroad (country or place). Optional within the Philippines." %}
+</div>
+<div class="fk-full" x-show="code === 'SL'" x-cloak>{% fk_field form.sick_leave_type required=True %}</div>
+<div class="fk-full" x-show="code === 'SL' || code === 'SPECIAL_WOMEN'" x-cloak>
+  {% fk_field form.illness required=True wide=True help="This prints on the CSC form. It is treated as a confidential HR record." %}
+</div>
+<div class="fk-full" x-show="code === 'STUDY'" x-cloak>{% fk_field form.study_purpose required=True %}</div>
+<div class="fk-full" x-show="code === 'WELLNESS'" x-cloak>
+  {% fk_field form.wellness_reason required=True help="Required (CSC MC No. 1, s. 2026). The reason is a confidential HR record." %}
+</div>
+<div class="fk-full" x-show="code === 'VL' || code === 'SL'" x-cloak>
+  {% fk_field form.other_purpose required=False optional_label=False help="Only for monetization of leave credits or terminal leave. Leave blank for an ordinary leave." %}
+  <div class="fk-wide" x-show="purpose" x-cloak>
+    <p class="field-help">Monetization and terminal leave have no inclusive dates. Commutation is marked Requested.</p>
+    <button type="button" class="btn-secondary"
+            @click="purpose=''; $root.querySelectorAll('input[name=other_purpose]').forEach(i => i.checked = false)">Clear other purpose</button>
+  </div>
+</div>
