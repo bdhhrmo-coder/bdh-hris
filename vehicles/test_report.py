@@ -61,6 +61,31 @@ class ReportTests(TestCase):
         self.assertEqual(sum(c for _, c in d["amb_purpose"]), d["amb_total"])
         self.assertEqual(sum(c for _, c in d["amb_handling"]), d["amb_na"])
 
+    def test_management_figures(self):
+        d = self._build()
+        self.assertEqual(d["fulfil"], {"completed": 3, "open": 0, "not_served": 1, "stopped": 1})
+        self.assertEqual(d["backup"], 1)  # the not-available call was covered by MDRRMO
+        self.assertEqual(d["avg_km"], round(140 / 3, 1))
+        fl = d["fleet"]
+        self.assertEqual(fl["oos"], 0)
+        self.assertEqual(fl["uptime"], 100)
+        self.assertEqual(fl["in_service"], sum(r["in_service"] for r in d["by_vehicle"]))
+        self.assertEqual(fl["days_out"], sum(r["days_used"] for r in d["by_vehicle"]))
+        van = next(r for r in d["by_vehicle"] if r["name"] == "Van 1")
+        self.assertEqual(van["avg_km"], 40.0)
+        pick = next(r for r in d["by_vehicle"] if r["name"] == "Pick-up 1")
+        self.assertEqual((pick["trips"], pick["avg_km"], pick["use"]), (0, None, 0))
+
+    def test_open_trip_counts_as_open_not_completed(self):
+        c = self.c
+        vr = standalone(c, c.labhead, self.day, h=16)
+        services.approve(vr, c.ao, c.ao.user)
+        services.assign(vr, c.disp, c.disp.user, c.pickup, c.drv2)
+        services.depart(vr, c.drv2, c.drv2.user, at(self.day, 16), 500)
+        d = self._build()
+        self.assertEqual((d["fulfil"]["open"], d["fulfil"]["completed"], d["km"]), (1, 3, 140))
+        self.assertEqual(sum(d["fulfil"].values()), d["total"])
+
     def test_total_matches_the_trip_list(self):
         self.client.force_login(self.c.ao.user)
         r = self.client.get(reverse("vehicles:trips"), {"month": f"{self.day:%Y-%m}"})
@@ -74,6 +99,17 @@ class ReportTests(TestCase):
         pick = next(r for r in d["by_vehicle"] if r["name"] == "Pick-up 1")
         self.assertEqual(pick["in_service"], pick["counted"] - 1)
         self.assertLess(pick["uptime"], 100)
+
+    def test_whole_period_out_of_service(self):
+        c = self.c
+        start = self.day.replace(day=1)
+        VehicleDowntime.objects.create(vehicle=c.pickup, start_date=start - timedelta(days=5), end_date=None,
+                                       reason="Engine", created_by=c.hradmin.user)
+        d = self._build()
+        pick = next(r for r in d["by_vehicle"] if r["name"] == "Pick-up 1")
+        self.assertEqual((pick["in_service"], pick["uptime"], pick["use"]), (0, 0, None))  # no division by zero
+        self.assertEqual(d["fleet"]["oos"], pick["counted"])
+        self.assertLess(d["fleet"]["uptime"], 100)
 
     def test_who_sees_it(self):
         url = reverse("vehicles:report")
@@ -107,6 +143,31 @@ class ReportTests(TestCase):
         y = report.build(report.YEAR, self.day.year, 1)
         self.assertEqual(q["total"], 5)
         self.assertEqual(y["total"], 5)
+
+
+@override_settings(VEHICLES_START_DATE=None)
+class EmptyReportTests(TestCase):
+    def test_no_trips_no_km_no_days(self):
+        c = ACast()
+        future = timezone.localdate().year + 1
+        d = report.build(report.MONTH, future, 1)  # a month not yet reached: no days counted
+        self.assertEqual((d["total"], d["done"], d["km"], d["days_counted"]), (0, 0, 0, 0))
+        self.assertEqual((d["per100"], d["per10k"], d["avg_km"], d["after_share"]), ("-", "-", None, None))
+        self.assertEqual((d["fleet"]["uptime"], d["fleet"]["use"]), (None, None))
+        report.export(d, "xlsx")  # builds without dividing by zero
+        self.client.force_login(c.ao.user)
+        r = self.client.get(reverse("vehicles:report"), {"kind": "month", "year": future, "n": 1})
+        self.assertContains(r, "No trips in this period")
+
+    def test_htmx_refresh_keeps_exports_on_the_chosen_period(self):
+        c = ACast()
+        self.client.force_login(c.ao.user)
+        y = timezone.localdate().year
+        r = self.client.get(reverse("vehicles:report"), {"kind": "quarter", "year": y, "n": 2},
+                            HTTP_HX_REQUEST="true")
+        self.assertContains(r, 'id="veh-report"')
+        self.assertContains(r, f"?kind=quarter&year={y}&n=2&format=xlsx")
+        self.assertNotContains(r, "page-watermark")
 
 
 @override_settings(VEHICLES_START_DATE=None)

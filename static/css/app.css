@@ -1802,3 +1802,35 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .veh .veh-period { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-end; }
 .veh .veh-period label { display: flex; flex-direction: column; gap: 2px; margin: 0; }
 .veh .veh-period select { width: auto; min-width: 9rem; }
+/* Vehicle Report (management view): compact header, KPI rows, vehicle matrix */
+.veh .vr-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 16px; margin-bottom: 6px; }
+.veh .vr-head h1 { margin: 0; }
+.veh .vr-filter { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: flex-end; margin: 0; }
+.veh .vr-filter label { display: flex; flex-direction: column; gap: 2px; margin: 0; font-size: .8rem; }
+.veh .vr-filter select { width: auto; min-width: 7.5rem; padding-top: 4px; padding-bottom: 4px; }
+.veh .vr-meta { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; font-size: .82rem; color: var(--gray-600); background: var(--surface); border: 1px solid var(--gray-200); border-radius: 8px; padding: 6px 10px; margin: 6px 0 10px; }
+.veh .vr-export { display: flex; gap: 6px; }
+.veh .vr-h { font-size: 1.1rem; margin: 18px 0 6px; }
+.veh .vr-row-label { font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--gray-600); margin: 6px 0 4px; }
+.veh .vr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.veh .vr-kpi { background: var(--surface); border: 1px solid var(--gray-200); border-left: 4px solid var(--navy-900); border-radius: 8px; padding: 8px 10px; }
+.veh .vr-kpi.ok { border-left-color: var(--green-700); }
+.veh .vr-kpi.warn { border-left-color: var(--amber-600); }
+.veh .vr-kpi.bad { border-left-color: var(--red-700); }
+.veh .vr-v { font-size: 1.55rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.veh .vr-l { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; }
+.veh .vr-s { font-size: .74rem; color: var(--gray-600); margin-top: 2px; }
+.veh .vr-card { padding: 10px 12px; }
+.veh .vr-card h3 { margin: 0 0 6px; font-size: 1rem; }
+.veh .vr-table { width: 100%; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
+.veh .vr-table td, .veh .vr-table th { padding: 4px 8px; white-space: nowrap; }
+.veh .vr-table tfoot th { border-top: 2px solid var(--gray-200); }
+.veh .vr-bar { display: inline-block; width: 56px; height: 7px; background: var(--gray-200); border-radius: 4px; vertical-align: middle; overflow: hidden; }
+.veh .vr-bar span { display: block; height: 100%; background: var(--navy-900); }
+.veh .vr-bar.is-use span { background: var(--gold-500, #E5B83F); }
+.veh .vr-note { font-size: .78rem; color: var(--gray-600); margin: 2px 0 8px; }
+.veh .vr-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(560px, 100%), 1fr)); gap: 10px; }
+.veh .vr-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 10px; margin: 10px 0; }
+.veh .vr-charts .svg-chart-wrap { margin: 0; width: 100%; max-width: none; background: var(--surface); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 8px; }
+.veh .vr-notes { margin-top: 14px; font-size: .82rem; }
+@media print { .veh .vr-filter, .veh .vr-export { display: none; } }

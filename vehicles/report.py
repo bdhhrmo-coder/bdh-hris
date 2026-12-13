@@ -39,6 +39,11 @@ NOTES = (
     "Days counted = days of the period up to the generated date. Days in service = days counted minus "
     "out-of-service days. Uptime = days in service out of days counted. Use = days the vehicle went out "
     "out of its days in service.",
+    "Fleet uptime = all vehicles' days in service out of their days counted. Fleet use = all days out on a "
+    "day in service, out of all days in service. Average km per trip = km of completed trips / completed "
+    "trips. A dash means there is nothing to divide by (no trips, no km or no days).",
+    "Not served = service requests with no vehicle or driver, plus ambulance calls when no ambulance was "
+    "available. Backup = those ambulance calls covered by MDRRMO or another facility's ambulance.",
     "Ambulance response = minutes from the time the request was received to the time the ambulance left.",
     "Incidents per 100 trips and per 10,000 km use completed trips with an incident recorded "
     "(crash or collision, or other).",
@@ -119,13 +124,23 @@ def build(kind, year, n):
             out = _local_date(t.actual_out or t.depart_at)
             back = _local_date(t.actual_back or t.actual_out or t.depart_at)
             used |= _days(out, back) & counted
+        vkm = sum(t.km or 0 for t in mine)
         by_vehicle.append({
-            "name": v.name, "kind": v.get_kind_display(), "trips": len(mine), "km": sum(t.km or 0 for t in mine),
+            "pk": v.pk, "name": v.name, "kind": v.get_kind_display(), "trips": len(mine), "km": vkm,
+            "avg_km": round(vkm / len(mine), 1) if mine else None, "oos": len(counted) - len(in_service),
+            "used_in_service": len(used & in_service),
             "incidents": sum(1 for t in mine if t.incident and t.incident != V.NONE),
             "days_used": len(used), "in_service": len(in_service), "counted": len(counted),
             "use": _pct(len(used & in_service), len(in_service)), "uptime": _pct(len(in_service), len(counted)),
         })
     by_vehicle.sort(key=lambda r: (-r["trips"], r["name"]))
+
+    # Fleet figures: sums over the vehicles listed, so the totals row equals the table.
+    f_counted = sum(r["counted"] for r in by_vehicle)
+    f_service = sum(r["in_service"] for r in by_vehicle)
+    f_used = sum(r["used_in_service"] for r in by_vehicle)
+    backup = sum(1 for t in amb_na if t.unavailable_handling in (V.MDRRMO, V.OTHER_FACILITY))
+    after = [t for t in done if t.after_hours]
 
     hours = [(t.actual_back - t.actual_out).total_seconds() / 3600 for t in service
              if t.status == V.COMPLETED and t.actual_out and t.actual_back]
@@ -136,7 +151,14 @@ def build(kind, year, n):
         "service_total": len(service), "amb_total": len(amb), "svc": st,
         "amb_done": len(amb_done), "amb_out": len(amb_out), "amb_na": len(amb_na),
         "done": len(done), "km": km, "incidents": len(incidents),
-        "after_hours": [t for t in done if t.after_hours],
+        "after_hours": after, "after_share": _pct(len(after), len(done)),
+        "fleet": {"vehicles": len(by_vehicle), "counted": f_counted, "in_service": f_service,
+                  "oos": f_counted - f_service, "days_out": sum(r["days_used"] for r in by_vehicle),
+                  "uptime": _pct(f_service, f_counted), "use": _pct(f_used, f_service)},
+        "avg_km": round(km / len(done), 1) if done else None,
+        "fulfil": {"completed": len(done), "open": st["open"] + len(amb_out),
+                   "not_served": st["not_served"] + len(amb_na), "stopped": st["stopped"]},
+        "backup": backup,
         "per100": f"{100 * len(incidents) / len(done):.1f}" if done else "-",
         "per10k": f"{10000 * len(incidents) / km:.1f}" if km else "-",
         "by_vehicle": by_vehicle, "days_counted": len(counted),
@@ -164,6 +186,8 @@ def screen_charts(d):
         svg_bars([(r["name"], r["trips"]) for r in d["by_vehicle"] if r["trips"]], "Completed trips by vehicle"),
         svg_bars(d["by_office"], "Service trips by requesting office"),
         svg_bars([(p, c) for p, c in d["amb_purpose"] if c], "Ambulance trips by purpose"),
+        svg_bars([(r["name"], r["uptime"]) for r in d["by_vehicle"] if r["uptime"] is not None],
+                 "Uptime by vehicle (% of days counted in service)", pct=True),
     ]
 
 
@@ -184,16 +208,45 @@ def report_sheet(d):
         f.field(label, value)
     f.gap()
 
-    f.section("1.  SUMMARY")
+    def pct(v):
+        return f"{v}%" if v is not None else "-"
+
+    fl, fu = d["fleet"], d["fulfil"]
+    f.section("1.  EXECUTIVE SUMMARY")
     if not d["total"]:
         f.note("No trips in this period.", size=11, italic=False)
-    _table(f, ["All trips", "Service trips", "Ambulance trips", "Completed", "Kilometres", "After hours"],
-           [[d["total"], d["service_total"], d["amb_total"], d["done"], d["km"], len(d["after_hours"])]], SIX)
-    _table(f, ["Incidents", "Per 100 completed trips", "Per 10,000 km", "Days counted"],
-           [[d["incidents"], d["per100"], d["per10k"], d["days_counted"]]], FOUR)
+    f.note("Volume and fulfillment", italic=False, size=9)
+    _table(f, ["All trips", "Completed", "Still open", "Not served", "Disapproved or cancelled",
+               "After hours"],
+           [[d["total"], fu["completed"], fu["open"], fu["not_served"], fu["stopped"],
+             f"{len(d['after_hours'])} ({pct(d['after_share'])})"]], SIX)
+    f.note("Functionality and use", italic=False, size=9)
+    _table(f, ["Fleet uptime", "Out-of-service days", "Fleet use", "Kilometres", "Avg km per trip",
+               "Incidents (per 100 / per 10,000 km)"],
+           [[pct(fl["uptime"]), fl["oos"], pct(fl["use"]), d["km"],
+             d["avg_km"] if d["avg_km"] is not None else "-", f"{d['incidents']} ({d['per100']} / {d['per10k']})"]],
+           SIX)
+    f.note(f"Ambulance not available: {d['amb_na']}, of which covered by MDRRMO or another facility: "
+           f"{d['backup']}.  Days counted: {d['days_counted']}.", height=14)
     f.gap()
 
-    f.section("2.  SERVICE TRIPS")
+    f.section("2.  VEHICLES: USE AND FUNCTIONALITY")
+    _table(f, ["Vehicle", "Completed trips", "km", "Avg km per trip", "Days out / in service", "Uptime %",
+               "Use %"],
+           [[f"{r['name']} ({r['kind']})", r["trips"], r["km"], r["avg_km"] if r["avg_km"] is not None else "-",
+             f"{r['days_used']} / {r['in_service']}", pct(r["uptime"]), pct(r["use"])]
+            for r in d["by_vehicle"]] or [["None", "", "", "", "", "", ""]], SEVEN,
+           total=["Fleet", d["done"], d["km"], d["avg_km"] if d["avg_km"] is not None else "-",
+                  f"{fl['days_out']} / {fl['in_service']}", pct(fl["uptime"]), pct(fl["use"])])
+    if any(r["trips"] for r in d["by_vehicle"]):
+        first = f.row + 1
+        rows = [r for r in d["by_vehicle"] if r["trips"]]
+        _table(f, ["Vehicle", "Completed trips"], [[r["name"], r["trips"]] for r in rows], [("A", "D"), ("E", "G")])
+        _chart(f, "Completed trips by vehicle", 1, 5, first, first + len(rows) - 1,
+               top=max(r["trips"] for r in rows))
+
+    _page_break(f)
+    f.section("3.  SERVICE TRIPS")
     s = d["svc"]
     _table(f, ["Requested", "Completed", "Not served", "Disapproved or cancelled"],
            [[d["service_total"], s["completed"], s["not_served"], s["stopped"]]], FOUR)
@@ -208,7 +261,7 @@ def report_sheet(d):
                top=max(c for _, c in d["by_office"]))
 
     _page_break(f)
-    f.section("3.  AMBULANCE TRIPS")
+    f.section("4.  AMBULANCE TRIPS")
     _table(f, ["Recorded", "Completed", "Still out", "Ambulance not available"],
            [[d["amb_total"], d["amb_done"], d["amb_out"], d["amb_na"]]], FOUR)
     f.note(f"Response (request received to departure, {d['resp_n']} trips): median {d['resp_median']}, "
@@ -223,14 +276,6 @@ def report_sheet(d):
            total=["Total", d["amb_total"]])
     f.note("Ambulance not available, how it was handled", italic=False, size=9)
     _table(f, ["Handled by", "Times"], [list(x) for x in d["amb_handling"]], spans, total=["Total", d["amb_na"]])
-
-    _page_break(f)
-    f.section("4.  VEHICLES: USE AND UPTIME")
-    _table(f, ["Vehicle", "Completed trips", "km", "Days out", "Days in service", "Use %", "Uptime %"],
-           [[r["name"], r["trips"], r["km"], r["days_used"], r["in_service"],
-             r["use"] if r["use"] is not None else "-", r["uptime"] if r["uptime"] is not None else "-"]
-            for r in d["by_vehicle"]] or [["None", "", "", "", "", "", ""]], SEVEN,
-           total=["Total", d["done"], d["km"], "", "", "", ""])
     f.gap()
 
     f.section("5.  INCIDENTS")
