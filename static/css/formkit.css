@@ -55,6 +55,7 @@
 .fk-step.is-active .fk-step-no { color: var(--navy-900); }
 .fk-step.is-done .fk-step-icon, .fk-step.is-done .fk-step-state { color: var(--green-700); }
 .fk-step.is-error { border-color: var(--red-700); }
+.fk-step.is-pending .fk-step-icon { color: var(--amber-600); }
 .fk-step.is-error .fk-step-icon, .fk-step.is-error .fk-step-state { color: var(--red-700); font-weight: 600; }
 
 /* Centre pane: form */
@@ -67,7 +68,7 @@
 .fk-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
 @media (min-width: 768px) {
   .fk-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .fk-fields > .fk-wide, .fk-fields > .fk-full { grid-column: 1 / -1; }
+  .fk-fields > .fk-wide, .fk-fields > .fk-full > .fk-wide { grid-column: 1 / -1; }
 }
 .fk-full { display: contents; }               /* a module's conditional wrapper: its fields join the grid */
 .fk-group { grid-column: 1 / -1; border-top: 1px solid var(--gray-200); padding-top: var(--space-2); }
@@ -88,10 +89,18 @@
 .fk-review-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .fk-review-head h3 { margin: 0; font-size: 1rem; }
 .fk-review dl { margin: var(--space-1) 0 0; display: grid; gap: 4px; }
-.fk-review dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 8px; }
-.fk-review dt { color: var(--gray-600); }
-.fk-review dd { margin: 0; white-space: pre-wrap; }
-.fk-review .is-missing dd { color: var(--red-700); font-weight: 600; }
+/* Label above its value (full width), so long CSC labels never wrap into a narrow column. */
+.fk-review dl > div { display: block; padding: 6px 0; border-top: 1px solid var(--gray-100); }
+.fk-review dl > div:first-child { border-top: 0; }
+.fk-review dt { color: var(--gray-600); font-size: 0.85rem; }
+.fk-review dd { margin: 2px 0 0; font-weight: 600; }
+.fk-review dd > span { white-space: pre-wrap; }
+.fk-review .is-missing dd { color: var(--red-700); }
+.fk-fix { margin-left: 8px; font-weight: 600; }
+.fk-errors-warn { border-color: var(--amber-600); background: var(--amber-100); }
+.fk-errors-warn h3 { display: flex; gap: 6px; align-items: center; margin: 0 0 4px; font-size: 1rem; color: var(--amber-600); }
+.fk-errors-warn a { color: var(--navy-700); font-weight: 600; }
+.fk-errors-warn ul { margin: 0 0 6px; padding-left: 1.2rem; }
 .fk-missing { display: flex; gap: 6px; align-items: flex-start; color: var(--amber-600); background: var(--amber-100); padding: var(--space-1); border-radius: var(--radius); }
 .fk-certify { margin-top: var(--space-2); }
 .btn-link { background: none; border: 0; color: var(--navy-700); text-decoration: underline; padding: 4px 8px; min-height: 44px; }
@@ -132,3 +141,13 @@
 .fk-balances > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .fk-balances > summary .balance-panel-title { margin: 0; font-weight: 700; }
 .fk-balances[open] > summary { margin-bottom: var(--space-1); }
+
+/* Balance of the chosen leave type: one line under the field, and a short card in the summary pane. */
+.fk-bal-note { margin: -8px 0 0; color: var(--gray-700); font-size: 0.9rem; }
+.fk-side-bal { margin-bottom: var(--space-1); }
+.fk-side-bal-name { margin: 0; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.02em; color: var(--gray-600); }
+.fk-side-bal-value { margin: 2px 0; font-size: 1.35rem; font-weight: 700; color: var(--navy-900); }
+.fk-side-bal-value.bal-type-ok { color: var(--green-700); }
+.fk-side-bal-value.bal-type-out { color: var(--red-700); }
+.fk-side-bal-value small { font-size: 0.8rem; font-weight: 400; color: var(--gray-600); }
+.fk-side-bal-sub { margin: 0 0 4px; font-size: 0.82rem; color: var(--gray-600); }

@@ -4,7 +4,7 @@
   {% fk_field form.end_date required=True %}
 </div>
 <p class="fk-wide field-help m-0" x-show="purpose" x-cloak>Monetization and terminal leave have no inclusive dates.</p>
-{% fk_field form.number_of_days required=True %}
+{% fk_field form.number_of_days required=True missing="Enter the number of working days" help="Filled in from the dates (Monday to Friday, minus holidays). Change it if your duty days differ, for example shift work. HR checks it." %}
 {% if form.offers_cto %}{# Part 3: COSP employees may charge some days to CTO #}
 <div class="fk-group fk-fields" x-data="{ useCto: {{ form.use_cto.value|yesno:'true,false' }} }"
      @change="if ($event.target.name === 'use_cto') useCto = $event.target.checked">

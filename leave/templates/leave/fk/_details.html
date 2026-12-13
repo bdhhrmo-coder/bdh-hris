@@ -1,5 +1,6 @@
 {% load formkit %}
 {% fk_field form.leave_type required=True wide=True %}
+{% for t in panels %}{% if t.type_id %}<p class="fk-wide fk-bal-note" x-show="sel === '{{ t.type_id }}'" x-cloak>Your balance: <strong>{{ t.value }}</strong>{% if t.state != "neutral" %} available{% endif %}. {{ t.sub }}</p>{% endif %}{% endfor %}
 <div class="fk-group" x-show="['VL','SPL','SL','SPECIAL_WOMEN','STUDY','WELLNESS'].includes(code)" x-cloak>
   <p class="fk-group-title">6.B Details of leave</p>
   <p class="field-help m-0">As on CSC Form No. 6. Only the part for the leave type you chose is shown.</p>

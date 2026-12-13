@@ -104,13 +104,34 @@ document.addEventListener("alpine:init", () => {
       if (s === "error") return "Has errors";
       if (s === "ready") return "Ready to submit";
       if (s === "optional") return "No required items";
-      if (s === "done") return `Complete (${c.done} / ${c.total})`;
-      if (c) return `${c.done} / ${c.total} required`;
+      if (s === "done") return "Complete";
+      if (this.sectionEl(key)?.hasAttribute("data-fk-review")) return this.plural(this.missing(), "item") + " missing";
+      if (c) return this.plural(c.total - c.done, "item") + " missing";
       return "";
     },
+    plural(n, word) { return n + " " + word + (n === 1 ? "" : "s"); },
     missing() {
       return Object.values(this.counts).reduce((n, c) => n + (c.total - c.done), 0);
     },
+    /* Every required item still blank, by name, for the review step's list (jump links). */
+    missingList() {
+      void this.pct;
+      const out = [];
+      this.order.forEach((key) => {
+        const sec = this.sectionEl(key);
+        if (!sec || sec.hasAttribute("data-fk-review")) return;
+        sec.querySelectorAll("[data-fk-required]").forEach((w) => {
+          if (this.applies(w, sec) && !this.filled(w)) {
+            out.push({ key, sec: this.title(key), fid: w.dataset.fkId, label: this.cleanLabel(w.dataset.fkLabel),
+                       text: w.dataset.fkMissing || "Not filled in yet", custom: !!w.dataset.fkMissing });
+          }
+        });
+      });
+      return out;
+    },
+    /* "6.C Number of working days applied for" -> "Number of working days applied for" (form item codes
+       stay on the field itself; the lists read better without them). */
+    cleanLabel(label) { return (label || "").replace(/^\d+\.[A-Z]\s+/, ""); },
 
     /* Review step: label and value of every field still shown, section by section. */
     review() {
@@ -122,7 +143,8 @@ document.addEventListener("alpine:init", () => {
           const label = w.dataset.fkLabel || "";
           const value = this.display(w);
           const missing = w.hasAttribute("data-fk-required") && !this.filled(w);
-          return { label, value: value || (missing ? "Missing (required)" : "—"), missing };
+          return { label, fid: w.dataset.fkId, missing,
+                   value: value || (missing ? (w.dataset.fkMissing || "Not filled in yet") : "—") };
         });
         return { key, title: this.title(key), rows };
       }).filter(Boolean);

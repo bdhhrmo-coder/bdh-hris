@@ -33,7 +33,9 @@ class LeaveOnFormkitTests(TestCase):
             self.assertIn(title, html)
         self.assertIn("Given when submitted", html)          # no reference before filing
         self.assertIn("The Capitol approves", html)          # regular route, display only
-        self.assertIn("Forced Leave: 0 of 5 days taken this year", html)  # balances kept (folded)
+        self.assertIn("Forced Leave: 0 of 5 days taken this year", html)  # selected type's balance (note + summary)
+        self.assertNotIn('class="bal-types"', html)  # Part A: the full balance block no longer pushes the form down
+        self.assertIn("My balance", html)
         self.assertNotIn('class="fk-errors"', html)
 
     def test_cosp_route_and_cto_choice(self):
@@ -45,9 +47,19 @@ class LeaveOnFormkitTests(TestCase):
 
     def test_required_markers_for_completion(self):
         _, html = self.page(self.reg)
-        self.assertIn('data-fk-field="leave_type" data-fk-label="6.A Type of leave" data-fk-required', html)
-        self.assertIn('data-fk-field="number_of_days" data-fk-label="6.C Number of working days applied for" data-fk-required', html)
-        self.assertNotIn('data-fk-field="justification" data-fk-label="Justification" data-fk-required', html)
+        self.assertIn('data-fk-field="leave_type" data-fk-label="6.A Type of leave" data-fk-id="id_leave_type" data-fk-required', html)
+        self.assertIn('data-fk-field="number_of_days" data-fk-label="6.C Number of working days applied for" '
+                      'data-fk-id="id_number_of_days" data-fk-missing="Enter the number of working days" data-fk-required', html)
+        self.assertNotIn('data-fk-label="Justification" data-fk-id="id_justification" data-fk-required', html)
+
+    def test_holidays_sent_for_the_working_days_suggestion(self):
+        from employees.models import Holiday
+        Holiday.objects.create(date=date(2027, 2, 25), name="Made-up holiday", kind=Holiday._meta.get_field("kind").choices[0][0],
+                               created_by=self.reg.user)
+        _, html = self.page(self.reg)
+        self.assertIn('<script id="fk-holidays" type="application/json">', html)
+        self.assertIn('"2027-02-25"', html)
+        self.assertIn("leave_formkit.js", html)
 
     def test_server_errors_listed_with_links_and_nothing_saved(self):
         r, html = self.page(self.reg, {"leave_type": "", "number_of_days": ""})

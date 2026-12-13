@@ -1,6 +1,6 @@
 {# formkit field: data-fk-field / data-fk-required are read by formkit.js for completion counts. #}
 <div class="fk-field{% if wide %} fk-wide{% endif %}{% if f.errors %} has-error{% endif %}"
-     data-fk-field="{{ f.html_name }}" data-fk-label="{{ f.label }}"{% if required %} data-fk-required{% endif %}>
+     data-fk-field="{{ f.html_name }}" data-fk-label="{{ f.label }}" data-fk-id="{{ f.id_for_label }}"{% if missing %} data-fk-missing="{{ missing }}"{% endif %}{% if required %} data-fk-required{% endif %}>
   {% if group %}
   <fieldset class="bare" {% if describedby %}aria-describedby="{{ describedby }}"{% endif %}>
     <legend class="fk-label">{{ f.label }}{% if required %} <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span>{% elif optional_label %} <span class="fk-opt">(optional)</span>{% endif %}</legend>

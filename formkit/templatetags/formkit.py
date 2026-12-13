@@ -23,9 +23,10 @@ def _kind(widget):
 
 
 @register.inclusion_tag("formkit/_field.html")
-def fk_field(bf, required=None, help="", optional_label=True, wide=False):
+def fk_field(bf, required=None, help="", optional_label=True, wide=False, missing=""):
     """required=None -> the Django field's own `required`; pass True/False when the module's rules
-    decide it (e.g. a 6.B detail that is required only for one leave type)."""
+    decide it (e.g. a 6.B detail that is required only for one leave type). `missing` = what the review
+    step says when the field is still blank (default "Not filled in yet")."""
     req = bf.field.required if required is None else bool(required)
     kind = _kind(bf.field.widget)
     max_length = getattr(bf.field, "max_length", None)
@@ -36,7 +37,7 @@ def fk_field(bf, required=None, help="", optional_label=True, wide=False):
     ) if x)
     return {
         "f": bf, "required": req, "kind": kind, "help": help_text, "max_length": max_length,
-        "optional_label": optional_label, "describedby": describedby,
+        "optional_label": optional_label, "describedby": describedby, "missing": missing,
         "wide": wide or kind in ("textarea", "radio", "checkboxes", "file"),
         "group": kind in ("radio", "checkboxes"),
     }

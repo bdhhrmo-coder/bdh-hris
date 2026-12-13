@@ -71,6 +71,14 @@ def _render_form(request, form, acting_employee, application=None):
         status_html, reference, filed_html = stage_badge(application), f"Leave application no. {application.pk}", filed(application)
     else:
         status_html, reference, filed_html = format_html('<span class="badge fk-badge-new">New, not yet filed</span>'), "", ""
+    # Holidays for the "working days" suggestion (Mon-Fri minus the Holidays list, employees/holidays.py).
+    # Display help only: the employee may change the number, and HR still checks it at its step.
+    from datetime import timedelta
+
+    from employees.holidays import holiday_dates
+    today = timezone.localdate()
+    context["fk_holidays"] = sorted(d.isoformat() for d in holiday_dates(today - timedelta(days=366),
+                                                                           today + timedelta(days=731)))
     context.update(formkit_context(spec, form, status_html=status_html, reference=reference,
                                    requestor=acting_employee.full_name, filed_html=filed_html,
                                    route=ROUTE_COSP if is_cosp else ROUTE_REGULAR))

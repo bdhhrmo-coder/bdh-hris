@@ -58,6 +58,7 @@
               <span class="fk-step-icon" aria-hidden="true">
                 <template x-if="state('{{ s.key }}') === 'done'"><svg class="icon"><use href="#i-check"></use></svg></template>
                 <template x-if="state('{{ s.key }}') === 'error'"><svg class="icon"><use href="#i-circle-alert"></use></svg></template>
+                <template x-if="state('{{ s.key }}') === 'pending'"><svg class="icon"><use href="#i-circle-dashed"></use></svg></template>
               </span>
             </button>
           </li>

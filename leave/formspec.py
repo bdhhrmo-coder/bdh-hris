@@ -26,7 +26,7 @@ LEAVE_SPEC = FormSpec(
                 "Check what you entered. Use Edit to change a section.", review=True),
     ),
     guidance=(
-        "Open My balances above the form to check your credits.",
+        "Your balance for the chosen leave type shows under Type of leave and in this summary.",
         "Returned applications start again from the first step when resubmitted.",
         "Illness and wellness reasons are confidential HR records.",
     ),

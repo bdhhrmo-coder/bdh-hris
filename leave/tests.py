@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from django.contrib.auth.models import User
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import RoleAssignment
@@ -570,6 +570,7 @@ class BalanceCardTests(TestCase):
         RoleAssignment.objects.create(employee=emp, role=RoleAssignment.CHIEF_OF_HOSPITAL)
         self.assertNotIn("CTO", self.cards(emp))
 
+    @override_settings(FORMKIT_FORMS=())  # the old one-page form; the formkit page shows one type (formkit/tests.py)
     def test_apply_page_shows_cards(self):
         emp = make_employee("bc_page", "BC-4", date_hired=date(2025, 1, 1))
         self.client.force_login(emp.user)
