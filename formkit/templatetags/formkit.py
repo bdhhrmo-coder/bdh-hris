@@ -51,7 +51,8 @@ def fk_bf(form, name):
 
 
 @register.inclusion_tag("formkit/_embedded.html", takes_context=True)
-def fk_embedded(context, fkctx, form, heading="", submit="", hidden="", multipart=False, action="", cancel_url=""):
+def fk_embedded(context, fkctx, form, heading="", submit="", hidden="", multipart=False, action="", cancel_url="",
+                submit_name="", submit_value=""):
     """{% fk_embedded fk_vehicle vform heading="Add a vehicle" submit="Add" hidden="what=vehicle;v-active=on" %}:
     a short form inside an existing page (formkit/_embedded.html). `fkctx` = formkit.spec.embedded(...) for that
     form; `hidden` = the hidden inputs the old form posted, as name=value pairs separated by ';'."""
@@ -62,6 +63,7 @@ def fk_embedded(context, fkctx, form, heading="", submit="", hidden="", multipar
     data.update({
         "form": form, "fk_heading": heading, "fk_submit": submit, "fk_multipart": multipart, "fk_action": action,
         "fk_cancel_url": cancel_url, "csrf_token": context.get("csrf_token"),
+        "fk_submit_name": submit_name, "fk_submit_value": submit_value,
         "fk_hidden": format_html_join("", '<input type="hidden" name="{}" value="{}">', pairs),
     })
     return data

@@ -15,7 +15,7 @@ the jump links are new. Drawn by the fk_embedded tag (formkit/templatetags/formk
       <div class="fk-fields">{% include s.spec.template|default:"formkit/_auto_fields.html" %}</div>
     </section>
     {% endfor %}
-    <div class="fk-actions">{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}<span class="fk-actions-gap"></span><button type="submit" class="fk-submit">{{ fk_submit|default:"Save" }}</button></div>
+    <div class="fk-actions">{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}<span class="fk-actions-gap"></span><button type="submit" class="fk-submit"{% if fk_submit_name %} name="{{ fk_submit_name }}" value="{{ fk_submit_value }}"{% endif %}>{{ fk_submit|default:"Save" }}</button></div>
   </form>
 </div>
 <script src="{% static 'js/formkit.js' %}"></script>

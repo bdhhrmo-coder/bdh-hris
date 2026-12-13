@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui formkit %}
 {% block title %}Opening CTO balances{% endblock %}
 {% block content %}
 <h1>Opening CTO balances</h1>
@@ -52,12 +52,13 @@
   </table>
   {% endif %}
   {% if entry_open and may_enter_for_target %}
+  {% if fk_form %}{% with tp=target.pk|stringformat:"s" %}{% with h="employee="|add:tp %}{% fk_embedded fk_form form heading="Add an opening line" submit="Add opening line" hidden=h submit_name="action" submit_value="add" %}{% endwith %}{% endwith %}{% else %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="employee" value="{{ target.pk }}">
     {{ form.as_p }}
     <button type="submit" name="action" value="add">Add opening line</button>
-  </form>
+  </form>{% endif %}
   {% elif not may_enter_for_target %}
   <p class="empty-note">You can't enter lines for this employee (your own record, or another HR Administrator is available).</p>
   {% else %}

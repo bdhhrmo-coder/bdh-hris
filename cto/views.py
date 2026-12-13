@@ -256,6 +256,15 @@ def claim_action(request, pk):
     return redirect("cto:claim_detail", pk=pk)
 
 
+def _fk_embedded(which, form):
+    """Kaagapay form framework (key "cto_hr"): the short HR form in the shared look; same fields and POST."""
+    from formkit.spec import embedded
+
+    from .formspec_hr import OPENING_SPEC, SEPARATION_SPEC
+    ctx = embedded("cto_hr", OPENING_SPEC if which == "opening" else SEPARATION_SPEC, form)
+    return {"fk_form": ctx} if ctx else {}
+
+
 # --- Opening balances (CLAUDE.md §7.1 Option A) -------------------------
 
 @login_required
@@ -299,6 +308,7 @@ def opening_balances(request):
         "entry_open": entry_is_open(today),
         "lock_date": settings.CTO_OPENING_BALANCE_DATE,
         "may_enter_for_target": target is not None and actor in opening_entry_actors(target),
+        **_fk_embedded("opening", form),
     })
 
 
@@ -368,6 +378,7 @@ def separation(request):
     return render(request, "cto/separation.html", {
         "form": form,
         "separating": _with_recorder(Employee.objects.exclude(separation_status="").order_by("last_day_of_service")),
+        **_fk_embedded("separation", form),
     })
 
 

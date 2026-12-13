@@ -89,3 +89,32 @@ class CTOClaimStartFormkitTests(TestCase):
         self.assertContains(r, "Correction of a rejected carry-over (optional)")
         self.assertContains(r, 'href="#id_employee"')
         self.assertFalse(self.CTOClaim.objects.filter(is_opening=False).exists())
+
+
+class CTOHRFormkitTests(TestCase):
+    """Opening line and separation status, embedded (key "cto_hr"; Part B #21)."""
+
+    def setUp(self):
+        from .tests import Org
+        self.org = Org()
+
+    def test_opening_line_saves_what_the_old_page_saved(self):
+        from .models import CTOClaim, CTOClaimLine
+        from .tests import on
+        self.client.force_login(self.org.hr_admin.user)
+        emp = self.org.lab_staff
+        url = reverse("cto:opening_balances") + f"?employee={emp.pk}"
+        with on(date(2026, 11, 10)):
+            same_save(self, self.client, url, {"employee": emp.pk, "action": "add", "days": "1",
+                                               "date_earned": "2026-05-04", "reason": "Paper card"},
+                      lambda: {"claim": CTOClaim.objects.filter(is_opening=True),
+                               "lines": CTOClaimLine.objects.all()}, "cto_hr", skip=("claim", "*_at"))
+
+    def test_separation_saves_what_the_old_page_saved(self):
+        from employees.models import Employee
+        self.client.force_login(self.org.hr.user)
+        emp = self.org.lab_staff
+        same_save(self, self.client, reverse("cto:separation"),
+                  {"employee": emp.pk, "separation_status": Employee.SEPARATION_RESIGNED,
+                   "last_day_of_service": "2027-03-31", "reason": "Resignation letter received"},
+                  lambda: {"e": Employee.objects.filter(pk=emp.pk)}, "cto_hr", skip=("user", "position_ref"))
