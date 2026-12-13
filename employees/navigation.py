@@ -217,8 +217,10 @@ def _flags(request, acting):
     f["can_file_exception"] = can_file_exception(acting) and _hr_or_ao_fallback(acting, hr_admin)
     # CTO corrections (2026-12-09, CLAUDE.md §26).
     from cto.corrections import can_file_reductions, review_areas
-    ao_coh = acting is not None and (acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER, viewing=True)
-                                     or acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL, viewing=True))
+    # Approvals entry: only while the role is in force (an approver who handed it to an OIC keeps the page,
+    # view-only, but not the menu line).
+    ao_coh = acting is not None and (acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER)
+                                     or acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL))
     f["cto_red_decider"] = ao_coh
     f["cto_red_filer"] = (not ao_coh and can_file_reductions(acting)
                           and _hr_or_ao_fallback(acting, hr_admin))
