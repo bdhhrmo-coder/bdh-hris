@@ -76,6 +76,41 @@ def _line_editor_context(formset, *, formal):
     }
 
 
+def _render_fk(request, key, context, *, formset, emp_form=None, correction=None):
+    """Kaagapay form framework (one column) for the correction pages, when `key` is switched on
+    (settings.FORMKIT_FORMS). Same line editor, same POST; layout only. Returns None when off."""
+    from formkit.spec import enabled
+    if not enabled(key):
+        return None
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import Section, formkit_context
+
+    from .formspec import FORMAL_ROUTE, FORMAL_SPEC, MINOR_ROUTE, MINOR_SPEC, line_errors
+    formal = key == "attendance"
+    spec, route = (FORMAL_SPEC, FORMAL_ROUTE) if formal else (MINOR_SPEC, MINOR_ROUTE)
+    if correction is not None:
+        spec = replace(spec, sections=tuple(s for s in spec.sections if s.key == "lines")
+                       + (Section("note", "Note to the approver", template="attendance/fk/_resubmit_note.html"),))
+        crumbs = (("Request", reverse("attendance:correction_detail", args=[correction.pk])), ("Edit and resubmit", None))
+        cancel, status = reverse("attendance:correction_detail", args=[correction.pk]), stage_badge(correction)
+    elif formal:
+        crumbs = (("My Attendance", reverse("attendance:my_attendance")), ("Request a correction", None))
+        cancel, status = reverse("attendance:my_attendance"), ""
+    else:
+        crumbs = (("Attendance corrections", reverse("attendance:correction_queue")), ("Minor correction", None))
+        cancel, status = reverse("attendance:correction_queue"), ""
+    if not status:
+        status = format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    context.update(formkit_context(replace(spec, breadcrumb=crumbs), emp_form, status_html=status, route=route,
+                                   cancel_url=cancel, extra_errors=line_errors(formset)))
+    return render(request, "attendance/correction_fk.html", context)
+
+
 def _log(correction, action, user, notes=""):
     AttendanceCorrectionRequestAction.objects.create(
         request=correction, action=action, resulting_status=correction.status, notes=notes, acted_by=user,
@@ -100,7 +135,9 @@ def formal_correction_apply(request):
         messages.success(request, "Attendance correction request submitted.")
         return redirect("attendance:my_attendance")
 
-    return render(request, "attendance/formal_correction_apply.html", _line_editor_context(formset, formal=True))
+    context = _line_editor_context(formset, formal=True)
+    return (_render_fk(request, "attendance", context, formset=formset)
+            or render(request, "attendance/formal_correction_apply.html", context))
 
 
 def _finalize_correction(correction, actor_user):
@@ -171,8 +208,9 @@ def minor_correction_create(request):
         emp_form = MinorEmployeeForm()
         formset = line_formset(None, formal=False)
 
-    return render(request, "attendance/minor_correction_create.html",
-                  {"emp_form": emp_form, **_line_editor_context(formset, formal=False)})
+    context = {"emp_form": emp_form, **_line_editor_context(formset, formal=False)}
+    return (_render_fk(request, "attendance_minor", context, formset=formset, emp_form=emp_form)
+            or render(request, "attendance/minor_correction_create.html", context))
 
 
 def _is_filer(acting_employee, user, correction):
@@ -207,10 +245,11 @@ def correction_edit(request, pk):
         messages.success(request, "Request resubmitted. It starts again from the first approval step.")
         return redirect("attendance:correction_detail", pk=pk)
 
-    return render(request, "attendance/correction_edit.html", {
-        "correction": correction, "latest_return": correction.latest_return(),
-        **_line_editor_context(formset, formal=formal),
-    })
+    context = {"correction": correction, "latest_return": correction.latest_return(),
+               **_line_editor_context(formset, formal=formal)}
+    return (_render_fk(request, "attendance" if formal else "attendance_minor", context, formset=formset,
+                       correction=correction)
+            or render(request, "attendance/correction_edit.html", context))
 
 
 @login_required

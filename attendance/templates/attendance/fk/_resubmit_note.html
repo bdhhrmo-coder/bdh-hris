@@ -1,0 +1,4 @@
+<div class="fk-field fk-wide" data-fk-field="resubmit_note" data-fk-label="Note to the approver" data-fk-id="resubmit_note">
+  <label class="fk-label" for="resubmit_note">Note to the approver <span class="fk-opt">(optional)</span></label>
+  <input type="text" id="resubmit_note" name="resubmit_note" maxlength="255" placeholder="e.g. Corrected the time out for Oct 2" value="{{ request.POST.resubmit_note|default:'' }}">
+</div>

@@ -1,0 +1,16 @@
+{% extends "formkit/single.html" %}
+{% load ui %}
+{# Attendance correction (formal or minor, new or returned) on the form framework (attendance/formspec.py).
+   Same line editor, same POST as formal_correction_apply.html / minor_correction_create.html / correction_edit.html. #}
+{% block title %}{% if correction %}Edit returned correction{% else %}{{ fk.title }}{% endif %}{% endblock %}
+{% block fk_title %}{% if correction %}Edit and resubmit{% else %}{{ fk.title }}{% endif %}{% endblock %}
+{% block fk_header_extra %}
+{% if correction %}<p class="muted m-0">{{ correction.get_correction_type_display }} correction for {{ correction.employee.full_name }}. After you resubmit, it starts again from the first approval step.</p>{% endif %}
+{% if latest_return %}
+<div class="msg warning" role="status">
+  <strong>{% processed_by latest_return as who %}Returned{% if who %} by {{ who }}{% endif %}</strong>
+  on {{ latest_return.acted_at|date:"M d, Y h:i A" }}:<br>{{ latest_return.notes }}
+</div>
+{% endif %}
+{% endblock %}
+{% block fk_submit_label %}{% if correction %}Resubmit{% elif formal %}Submit request{% else %}Submit{% endif %}{% endblock %}
