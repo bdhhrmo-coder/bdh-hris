@@ -174,6 +174,26 @@ def _rows_from_vehicles():
     return rows
 
 
+def _rows_from_licenses():
+    """License and Certificate Register (D7, 2026-12-13): lines added and voided, and changes to the types."""
+    from licenses.models import Credential, RegisterChange
+
+    rows = []
+    for c in Credential.objects.select_related("employee", "ctype", "entered_by", "voided_by"):
+        until = f"valid until {c.expires_on:%b %d, %Y}" if c.expires_on else "no expiry"
+        rows.append({"timestamp": c.entered_at, "module": "Licenses", "action": "Line added",
+                     "detail": f"{c.ctype}, {until}", "actor": c.entered_by, "employee_ids": {c.employee_id},
+                     "employee_display": str(c.employee)})
+        if c.voided_at:
+            rows.append({"timestamp": c.voided_at, "module": "Licenses", "action": "Line voided",
+                         "detail": f"{c.ctype}: {c.void_reason}", "actor": c.voided_by,
+                         "employee_ids": {c.employee_id}, "employee_display": str(c.employee)})
+    for ch in RegisterChange.objects.select_related("changed_by"):
+        rows.append({"timestamp": ch.changed_at, "module": "Licenses", "action": "Type changed", "detail": ch.text,
+                     "actor": ch.changed_by, "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_document_events(qs):
     rows = []
     for row in qs.select_related("document", "document__content_type", "acted_by"):
@@ -483,6 +503,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_out_on_pass_setup()
     rows += _rows_from_job_orders()
     rows += _rows_from_vehicles()
+    rows += _rows_from_licenses()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -519,4 +540,5 @@ MODULE_CHOICES = [
     "Performance",
     "Job Order",
     "Vehicles",
+    "Licenses",
 ]

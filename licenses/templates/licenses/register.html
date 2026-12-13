@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Licenses and Certificates{% endblock %}
+{% block content %}
+<h1>Licenses and Certificates</h1>
+<p class="muted">{% if sees_all %}Every employee's licenses and certificates.{% elif own_only %}Your licenses and certificates on file with HR.{% else %}Licenses and certificates of your staff, and your own.{% endif %}
+  "Expiring" = valid until within {{ expiring_days }} days. A renewal is a new line; a wrong line is voided with a reason. Nothing is edited or deleted.</p>
+
+<div class="dash-tiles" style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem">
+  {% for s in statuses %}<a class="card" style="flex:1;min-width:150px;padding:.6rem .8rem;text-decoration:none" href="?status={{ s|urlencode }}">
+    <strong style="font-size:1.5rem;font-variant-numeric:tabular-nums">{% for k, v in counts.items %}{% if k == s %}{{ v }}{% endif %}{% endfor %}</strong><br>
+    <span class="badge {% if s == 'Expired' %}badge-not-approved{% elif s == 'Expiring' %}badge-pending{% else %}badge-approved{% endif %}">{{ s }}</span></a>{% endfor %}
+  {% if missing %}<a class="card" style="flex:1;min-width:150px;padding:.6rem .8rem;text-decoration:none" href="#missing"><strong style="font-size:1.5rem">{{ missing|length }}</strong><br><span class="badge badge-not-approved">Missing</span></a>{% endif %}
+</div>
+
+<form method="get" class="filter-bar card">
+  <label>License or certificate <select name="type"><option value="">All</option>{% for t in types %}<option value="{{ t.pk }}" {% if f.type == t.pk|stringformat:"s" %}selected{% endif %}>{{ t.name }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status"><option value="">All</option>{% for s in statuses %}<option {% if f.status == s %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  {% if not own_only %}<label>Name or ID <input type="search" name="q" value="{{ f.q }}" size="18"></label>{% endif %}
+  <label><input type="checkbox" name="all" value="1" {% if f.all == "1" %}checked{% endif %}> Show older lines too</label>
+  <button type="submit">Show</button>
+  <a class="btn btn-secondary" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=xlsx">Excel</a>
+  {% if can_enter %}<a class="btn btn-secondary" href="{% url 'licenses:types' %}">Types and positions</a>{% endif %}
+</form>
+
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Employee</th><th>Position</th><th>License or certificate</th><th>Number</th><th>Issued</th><th>Valid until</th><th>Status</th>{% if can_enter %}<th>Entered by</th><th></th>{% endif %}</tr>
+  {% for r in rows %}<tr>
+    <td>{{ r.c.employee.full_name }}</td><td>{{ r.c.employee.position|default:"—" }}</td><td>{{ r.c.ctype }}</td>
+    <td>{{ r.c.number|default:"—" }}</td><td>{{ r.c.issued_on|date:"M j, Y"|default:"—" }}</td>
+    <td style="font-variant-numeric:tabular-nums">{{ r.c.expires_on|date:"M j, Y"|default:"No expiry" }}{% if r.days is not None and r.days >= 0 and r.status == "Expiring" %} <span class="muted">({{ r.days }} day{{ r.days|pluralize }})</span>{% endif %}</td>
+    <td><span class="badge {% if r.status == 'Expired' %}badge-not-approved{% elif r.status == 'Expiring' %}badge-pending{% else %}badge-approved{% endif %}">{{ r.status }}</span></td>
+    {% if can_enter %}<td>{{ r.c.entered_by.employee.full_name|default:r.c.entered_by.username }}</td>
+    <td>{% if r.c.employee.pk != me.pk %}<details><summary>Void</summary>
+      <form method="post" class="row-actions" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="what" value="void"><input type="hidden" name="pk" value="{{ r.c.pk }}">
+      <input type="text" name="reason" x-model="r" placeholder="Reason (required)" aria-label="Reason for voiding"><button type="submit" class="btn-secondary" :disabled="!r.trim()">Void</button></form></details>{% endif %}</td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="9" class="empty-note">Nothing on file{% if f.status or f.type or f.q %} for this filter{% endif %}.</td></tr>{% endfor %}
+</table></div></div>
+
+{% if missing %}<div class="card" id="missing"><h2 class="mt-0">Missing or lapsed</h2>
+<p class="muted">Staff whose position needs a license or certificate (set on "Types and positions") and who have none on file, or whose latest has lapsed.</p>
+<div class="table-scroll"><table><tr><th>Employee</th><th>Position</th><th>Needed</th><th>Why</th></tr>
+{% for e, t, why in missing %}<tr><td>{{ e.full_name }}</td><td>{{ e.position|default:"—" }}</td><td>{{ t }}</td><td>{{ why }}</td></tr>{% endfor %}
+</table></div></div>{% endif %}
+
+{% if can_enter %}<form method="post" class="card">{% csrf_token %}
+  <h2 class="mt-0">Add a line</h2>
+  {% if not active_types %}<p class="text-warning">No types yet. {% if is_admin %}Add them first on <a href="{% url 'licenses:types' %}">Types and positions</a>.{% else %}The HR Administrator adds them first.{% endif %}</p>{% endif %}
+  <div class="grid-2">
+    <label>Employee <select name="employee" data-picker required><option value=""></option>{% for e in pick_list %}<option value="{{ e.pk }}">{{ e }}</option>{% endfor %}</select></label>
+    <label>License or certificate <select name="ctype" required>{% for t in active_types %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select></label>
+    <label>Number <input type="text" name="number" maxlength="60"></label>
+    <label>Issued on <input type="date" name="issued_on"></label>
+    <label>Valid until <input type="date" name="expires_on"><span class="field-help">Leave blank if it has no expiry.</span></label>
+    <label>Remarks <input type="text" name="remarks" maxlength="200"></label>
+  </div>
+  <p class="field-help">You cannot enter your own; another HR person does it.</p>
+  <button type="submit" {% if not active_types %}disabled{% endif %}>Add</button>
+</form>{% endif %}
+{% endblock %}

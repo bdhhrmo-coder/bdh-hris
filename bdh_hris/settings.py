@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "activities",
     "joborders",
     "vehicles",  # Vehicles and ambulance, Phase 2 (owner plan 2026-12-12)
+    "licenses",  # License and Certificate Register (owner decision D7, 2026-12-13)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -320,6 +321,14 @@ _veh_start = os.environ.get("BDH_HRIS_VEHICLES_START", "2027-01-11").strip()
 VEHICLES_START_DATE = date.fromisoformat(_veh_start) if _veh_start else None
 VEHICLE_RULES = {
     "OFFICE_HOURS_END": 17,  # D8: with no duty shift on the schedule, a trip back after 5:00 PM is "After hours"
+}
+
+# License and Certificate Register (owner decision D7, 2026-12-13; CLAUDE.md section 25).
+# Days before "valid until" when the employee and the HR Administrators get a reminder; a line
+# expiring within the first number shows as "Expiring" (Dashboard CG-02 uses 90 days).
+LICENSE_RULES = {
+    "REMINDER_DAYS": (60, 30),
+    "EXPIRING_WITHIN_DAYS": 90,
 }
 
 # Performance Management start date (owner decision 2026-12-02, Option A): the

@@ -962,3 +962,13 @@ Display and figures only; who may open the report, scope and the no-names rule u
 - **Breakdowns:** service and ambulance tables and four bar charts (trips by vehicle, uptime by vehicle, service by office, ambulance by purpose).
 - **Screen:** no watermark; compact filter bar and one-line scope; the filter refreshes the report by HTMX (`hx-select="#veh-report"`, URL pushed), and the Excel / PDF buttons follow the period shown. PDF/Excel: Executive summary, Vehicles: use and functionality (with Fleet row), Service, Ambulance, Incidents, Notes.
 - Tests: `vehicles/test_report.py` (zero trips and km, whole period out of service, open vs completed, HTMX refresh).
+
+## 25. License and Certificate Register (owner decision D7, 2026-12-13; branch `lic-1`, from `veh-3`, not merged)
+App `licenses`. A register only: no approval, no file upload (the signed copy stays in the 201 file).
+- **Types** (`CredentialType`, page Types and positions, `/licenses/types/`): kept by the **HR Administrator** (name, License or Certificate, issued by, **positions that must hold it**); switched off, never deleted; every change logged (`RegisterChange`).
+- **Lines** (`Credential`): HR Processors and HR Administrators add them (number, issued on, valid until; blank = no expiry), **never on their own record**. A renewal is a new line (the latest per employee and type is the current one); a wrong line is voided with a reason. Nothing is edited or deleted.
+- **Status** (worked out, never stored): Expired, Expiring (valid until within `LICENSE_RULES["EXPIRING_WITHIN_DAYS"]`, 90, like Dashboard CG-02), Valid, No expiry. **Missing or lapsed:** current staff whose Position record is on a type's list and who have no line, or whose latest has lapsed.
+- **Who sees** (`rules.staff_q`): HR, the AO and the COH everyone (view-only OIC included); Supervisors their own sections/units (Part C) and themselves; everyone else only their own. Menu: Home group → **Licenses and Certificates** (all staff). Excel export (Register + Missing sheets) of what the page shows.
+- **Reminders:** daily `license_reminders` (DEPLOYMENT.md §8a): at `LICENSE_RULES["REMINDER_DAYS"]` (60, 30) days before and once after it lapses, to the employee and the HR Administrators; once per line and point (`ReminderSent`).
+- Audit Log module **"Licenses"** (lines added and voided, type changes). The Dashboard v2 CG-02 card (branch `exec-dashboard`) can read `licenses.rules` once both are merged.
+- Tests: `licenses/tests.py`.

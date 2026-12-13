@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}License and certificate types{% endblock %}
+{% block content %}
+<p><a href="{% url 'licenses:register' %}">&larr; Licenses and Certificates</a></p>
+<h1>Types and positions</h1>
+<p class="muted">The licenses and certificates HR keeps on file, and which positions must hold each one (for the "Missing or lapsed" list). {% if not is_admin %}Only the HR Administrator changes this list.{% endif %}</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Name</th><th>Kind</th><th>Issued by</th><th>Needed by positions</th><th>In use</th>{% if is_admin %}<th></th>{% endif %}</tr>
+  {% for t in types %}<tr{% if not t.is_active %} class="muted"{% endif %}>
+    <td>{{ t.name }}</td><td>{{ t.get_kind_display }}</td><td>{{ t.issued_by|default:"—" }}</td>
+    <td>{% for p in t.positions.all %}{{ p.title }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</td>
+    <td>{{ t.is_active|yesno:"Yes,Switched off" }}</td>
+    {% if is_admin %}<td><details><summary>Change</summary>
+      <form method="post">{% csrf_token %}<input type="hidden" name="pk" value="{{ t.pk }}">
+        <label>Name <input name="name" value="{{ t.name }}" maxlength="120" required></label>
+        <label>Kind <select name="kind">{% for v, l in kinds %}<option value="{{ v }}" {% if v == t.kind %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label>Issued by <input name="issued_by" value="{{ t.issued_by }}" maxlength="120"></label>
+        <label>Needed by positions <select name="positions" multiple size="8">{% for p in positions %}<option value="{{ p.pk }}" {% if p in t.positions.all %}selected{% endif %}>{{ p.title }}</option>{% endfor %}</select><span class="field-help">Hold Ctrl to pick several.</span></label>
+        <button type="submit">Save</button></form>
+      <form method="post" class="row-actions">{% csrf_token %}<input type="hidden" name="what" value="toggle"><input type="hidden" name="pk" value="{{ t.pk }}"><button type="submit" class="btn-secondary">{% if t.is_active %}Switch off{% else %}Switch on{% endif %}</button></form>
+    </details></td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="6" class="empty-note">No types yet.</td></tr>{% endfor %}
+</table></div></div>
+{% if is_admin %}<form method="post" class="card">{% csrf_token %}
+  <h2 class="mt-0">Add a type</h2>
+  <div class="grid-2">
+    <label>Name <input name="name" maxlength="120" required placeholder="e.g. PRC License (Nurse), BLS"></label>
+    <label>Kind <select name="kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+    <label>Issued by <input name="issued_by" maxlength="120" placeholder="e.g. PRC"></label>
+    <label>Needed by positions <select name="positions" multiple size="8">{% for p in positions %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}</select><span class="field-help">Hold Ctrl to pick several. Leave empty if no position must hold it.</span></label>
+  </div>
+  <button type="submit">Add</button>
+</form>{% endif %}
+{% endblock %}

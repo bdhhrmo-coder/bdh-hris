@@ -45,6 +45,8 @@ MENU = [
         ("Home", "homepage:home", "house", "all", "Your summary and the figures for your role.", ""),
         ("Announcements", "announcements:list", "megaphone", "all", "Office Orders, policies and activities.", ""),
         ("HR Documents", "hrdocs:library", "file-text", "all", "Current HR policies, manuals, forms and templates.", ""),
+        ("Licenses and Certificates", "licenses:register", "shield-check", "has_employee",
+         "Licenses and certificates on file, and those expiring.", ""),
     ]),
     ("mine", "My Requests", "folder-open", "File and follow your own requests.", [
         ("Leave", "leave:my_applications", "file-text", "all", "File leave and follow your applications.", ""),
