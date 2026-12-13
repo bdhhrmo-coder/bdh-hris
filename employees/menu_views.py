@@ -23,4 +23,9 @@ def menu_group(request, key):
         if not rows or rows[-1]["label"] != item["row"]:
             rows.append({"label": item["row"], "items": []})
         rows[-1]["items"].append(item)
-    return render(request, "employees/menu_group.html", {"group": group, "rows": rows})
+    ctx = {"group": group, "rows": rows}
+    if key == "mine":                      # Part C: the person's own drafts, at the top of My Requests
+        from formkit import drafts
+        ctx["drafts"] = [(d, drafts.delete_on(d)) for d in drafts.live_for(request.user)]
+        ctx["draft_days"] = drafts.keep_days()
+    return render(request, "employees/menu_group.html", ctx)

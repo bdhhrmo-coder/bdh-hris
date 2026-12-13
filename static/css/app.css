@@ -1834,3 +1834,6 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .veh .vr-charts .svg-chart-wrap { margin: 0; width: 100%; max-width: none; background: var(--surface); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 8px; }
 .veh .vr-notes { margin-top: 14px; font-size: .82rem; }
 @media print { .veh .vr-filter, .veh .vr-export { display: none; } }
+.fk-drafts { padding: 1rem 1.25rem; }
+.fk-drafts-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.fk-drafts-actions form { margin: 0; }

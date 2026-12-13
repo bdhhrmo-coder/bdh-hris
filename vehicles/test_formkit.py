@@ -39,6 +39,11 @@ class VehicleFormkitTests(TestCase):
                    "return_by": self.at(12)}, made, "vehicle", skip=("request", "*_at"))
 
     @override_settings(FORMKIT_FORMS=("vehicle",))
+    def test_offers_a_draft_with_the_file_note(self):
+        page = self.client.get(reverse("vehicles:new")).content.decode()
+        self.assertIn('id="fk-draft-config"', page)
+        self.assertIn("Save draft", page)
+
     def test_layout_and_errors(self):
         page = self.client.get(reverse("vehicles:new")).content.decode()
         for text in ("formkitSingle", "What the trip is for", "When and where", "Dispatcher assigns", "veh-tabs"):

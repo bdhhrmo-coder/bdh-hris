@@ -40,6 +40,12 @@ class JobOrderFormkitTests(TestCase):
         same_save(self, self.client, reverse("joborders:new"), data, made, "joborder", skip=("job", "*_at"))
 
     @override_settings(FORMKIT_FORMS=("joborder",))
+    def test_offers_a_draft_with_the_file_note(self):
+        self.client.force_login(self.c.labstaff.user)
+        page = self.client.get(reverse("joborders:new")).content.decode()
+        self.assertIn('id="fk-draft-config"', page)
+        self.assertIn("Save draft", page)
+
     def test_layout_duplicate_and_errors(self):
         self.client.force_login(self.c.labstaff.user)
         page = self.client.get(reverse("joborders:new")).content.decode()

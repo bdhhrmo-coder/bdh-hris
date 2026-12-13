@@ -173,3 +173,14 @@
 .fk-line { border: 1px solid var(--border-gray-200, #e5e7eb); border-radius: 8px; padding: 10px 12px 4px; margin: 0 0 12px; }
 .fk-line > legend { font-weight: 600; padding: 0 6px; }
 .fk-btn-row { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+
+/* Part C: drafts */
+.fk-draft { display: grid; grid-template-columns: 1fr auto; gap: .25rem 1rem; align-items: center;
+  border-top: 1px solid var(--border-e5e7eb); padding-top: .75rem; margin-top: 1rem; }
+.fk-draft-status { margin: 0; font-weight: 600; min-height: 1.4em; }
+.fk-draft-buttons { display: flex; gap: .5rem; align-items: center; }
+.fk-draft-note { grid-column: 1 / -1; margin: 0; font-size: .85rem; }
+.fk-draft-discard { background: none; border: 0; padding: .25rem .4rem; color: var(--red-700); text-decoration: underline; cursor: pointer; font: inherit; }
+.fk-draft-discard:hover { background: none; }
+@media (max-width: 767px) { .fk-draft { grid-template-columns: 1fr; } }
+@media print { .fk-draft { display: none; } }

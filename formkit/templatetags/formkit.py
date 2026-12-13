@@ -67,3 +67,38 @@ def fk_embedded(context, fkctx, form, heading="", submit="", hidden="", multipar
         "fk_hidden": format_html_join("", '<input type="hidden" name="{}" value="{}">', pairs),
     })
     return data
+
+
+@register.simple_tag(takes_context=True)
+def fk_draft_config(context):
+    """Part C: what the draft script needs (formkit/_draft.html). The saved values are sent only when the
+    owner opens the page from Continue (?draft=<id>); a page shown again after a refused submit keeps
+    what was just typed and only carries the draft's id and version on."""
+    from django.urls import reverse
+
+    from formkit import drafts
+    from formkit.views import draft_info
+
+    request = context.get("request")
+    spec = context.get("fk")
+    user = getattr(request, "user", None)
+    cfg = {"key": spec.key, "title": spec.request_type or spec.title, "url": request.path,
+           "save_url": reverse("formkit:draft_save"),
+           "discard_url": reverse("formkit:draft_discard", args=[0]),
+           "after_discard": request.path, "days": drafts.keep_days(), "draft": None, "data": None,
+           "missing": False}
+    if request.method == "POST":
+        raw = request.POST.get("fk_draft_id", "")
+        data = False
+    else:
+        raw = request.GET.get("draft", "")
+        data = True
+    if raw:
+        d = drafts.live_for(user).filter(pk=raw if raw.isdigit() else 0, form_key=spec.key, url=request.path).first()
+        if d is None:
+            cfg["missing"] = data
+        else:
+            cfg["draft"] = draft_info(d)
+            if data:
+                cfg["data"] = d.data
+    return cfg

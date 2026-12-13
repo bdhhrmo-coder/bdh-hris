@@ -107,6 +107,9 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
     sections, general = error_summary(spec, form, more_forms)
     general = general + list(extra_errors)   # e.g. errors of repeating lines: "Date 2: ..."
     first_error = next((s.key for s in sections if s.errors), "")
+    from .drafts import allowed_for     # Part C: drafts only on new filings of the listed forms
+    has_files = any(getattr(f.widget, "input_type", "") == "file" for one in (form, *more_forms) if one is not None
+                    for f in one.fields.values())
     error_count = len(general) + sum(len(s.errors) for s in sections)
     return {
         "fk": spec,
@@ -120,6 +123,8 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
         "fk_filed_html": filed_html,
         "fk_route": list(route),
         "fk_cancel_url": cancel_url,
+        "fk_draftable": allowed_for(spec.key, form),
+        "fk_has_files": has_files,
     }
 
 

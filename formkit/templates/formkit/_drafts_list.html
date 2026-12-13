@@ -1,0 +1,24 @@
+{% comment %}Part C (owner 2026-12-13): the person's own drafts at the top of My Requests. Only the owner sees them.{% endcomment %}
+<section class="menu-row card fk-drafts" aria-labelledby="fk-drafts-h">
+  <h2 class="menu-row-title" id="fk-drafts-h">Drafts</h2>
+  <p class="muted">Drafts are kept for {{ draft_days }} calendar days after the last change. A draft is not filed: nobody else sees it and it is not routed until you submit it.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th>Form</th><th>Last saved</th><th>Deleted on</th><th></th></tr></thead>
+    <tbody>
+    {% for d, until in drafts %}
+    <tr>
+      <td>{{ d.title }}</td>
+      <td>{{ d.updated_at|date:"M d, Y, g:i A" }}</td>
+      <td>{{ until|date:"M d, Y" }}</td>
+      <td class="fk-drafts-actions">
+        <a class="btn" href="{{ d.url }}?draft={{ d.pk }}">Continue</a>
+        <form method="post" action="{% url 'formkit:draft_discard' d.pk %}" onsubmit="return confirm('Discard this draft? What you typed will be deleted.')">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.path }}">
+          <button type="submit" class="btn-secondary">Discard</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>

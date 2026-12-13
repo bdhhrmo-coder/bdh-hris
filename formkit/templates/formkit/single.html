@@ -37,6 +37,7 @@
     </section>
     {% endfor %}
     {% if fk.guidance %}<ul class="fk-guidance fk-guidance-inline">{% for g in fk.guidance %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+      {% if fk_draftable %}{% include "formkit/_draft.html" %}{% endif %}
     <div class="fk-actions">
       {% block fk_cancel %}{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}{% endblock %}
       <span class="fk-actions-gap">{% block fk_actions_extra %}{% endblock %}</span>

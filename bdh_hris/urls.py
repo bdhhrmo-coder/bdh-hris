@@ -71,6 +71,7 @@ urlpatterns = [
     path("attendance/", include("attendance.urls")),
     path("official-requests/", include("official_requests.urls")),
     path("documents/", include("documents.urls")),
+    path("forms/", include("formkit.urls")),  # Part C drafts
     path("notifications/", include("notifications.urls")),
     path("dashboard/", include("dashboard.urls")),
     path("audit-log/", include("auditlog.urls")),

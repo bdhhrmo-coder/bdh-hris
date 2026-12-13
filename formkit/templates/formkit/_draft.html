@@ -1,0 +1,11 @@
+{% load formkit %}{% comment %}Part C (owner 2026-12-13): draft status line, Save draft and Discard draft. The draft is kept on
+the server for its owner only; nothing is stored in the browser. Script: static/js/formkit.js (fkDraft).{% endcomment %}
+{% fk_draft_config as fkd %}{{ fkd|json_script:"fk-draft-config" }}
+<div class="fk-draft" data-fk-draft>
+  <p class="fk-draft-status" role="status" aria-live="polite" data-fk-draft-status>{% if fkd.missing %}This draft is no longer available. It was discarded or not changed for {{ fkd.days }} days.{% elif fkd.draft %}Draft saved {{ fkd.draft.saved }}{% endif %}</p>
+  <div class="fk-draft-buttons">
+    <button type="button" class="btn-secondary" data-fk-draft-save>Save draft</button>
+    <button type="button" class="btn-link fk-draft-discard" data-fk-draft-discard{% if not fkd.draft %} hidden{% endif %}>Discard draft</button>
+  </div>
+  <p class="fk-draft-note muted">Your draft saves by itself as you type. Drafts are kept for {{ fkd.days }} calendar days after the last change{% if fkd.draft %} (this one until <span data-fk-draft-until>{{ fkd.draft.delete_on }}</span>){% else %}<span data-fk-draft-until-wrap hidden> (this one until <span data-fk-draft-until></span>)</span>{% endif %}.{% if fk_has_files %} A draft keeps no files: add them just before you submit.{% endif %}</p>
+</div>

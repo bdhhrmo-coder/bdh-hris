@@ -134,6 +134,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "formkit.middleware.DraftCleanupMiddleware",  # Part C: a submitted form's draft is deleted
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -499,3 +500,9 @@ HR_DOCUMENT_OWNERS = [
 # BDH_HRIS_FORMKIT_FORMS, comma-separated (default below); blank = every form keeps its
 # old one-page layout (the quick way back if something goes wrong on the test PC).
 FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave,cto,exchange,attendance,attendance_minor,official_request,cto_claim,batch,datechange,joborder,vehicle,profile,outonpass,ambulance,vehicle_setup,employee_record,employee_new,announcement,hrdoc,activity,cto_hr,pm_line,schedule_forms,oic,oop_setup").split(",") if x.strip())
+# Part C (owner 2026-12-13): forms that offer drafts and auto-save (new filings only; each must also be
+# in FORMKIT_FORMS). Drafts untouched for FORMKIT_DRAFT_DAYS calendar days are deleted (job
+# formkit_purge_drafts). Env BDH_HRIS_FORMKIT_DRAFT_FORMS / BDH_HRIS_FORMKIT_DRAFT_DAYS.
+FORMKIT_DRAFT_FORMS = tuple(x.strip() for x in os.environ.get(
+    "BDH_HRIS_FORMKIT_DRAFT_FORMS", "leave,cto,exchange,official_request,joborder,vehicle").split(",") if x.strip())
+FORMKIT_DRAFT_DAYS = int(os.environ.get("BDH_HRIS_FORMKIT_DRAFT_DAYS", "15"))

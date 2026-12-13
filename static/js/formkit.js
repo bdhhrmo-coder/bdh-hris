@@ -42,6 +42,7 @@ document.addEventListener("alpine:init", () => {
     isLast() { return this.index(this.cur) === this.order.length - 1; },
 
     go(key) {
+      if (key !== this.cur) root.dispatchEvent(new CustomEvent("fk-section", { bubbles: true }));  // drafts save on a section move
       this.cur = key;
       this.$nextTick(() => {
         const h = this.sectionEl(key)?.querySelector("h2");
@@ -186,3 +187,119 @@ document.addEventListener("alpine:init", () => {
     },
   }));
 });
+
+
+/* Part C (owner 2026-12-13): drafts and auto-save. The draft is kept on the SERVER for its owner only;
+   nothing is stored in the browser (no localStorage). Saves about 2 s after typing stops, when a field
+   changes, on a section move and on "Save draft". A draft keeps no files. Submitting is the module's
+   normal POST with fk_draft_id added; the server deletes the draft once the form is accepted. */
+(function () {
+  function fkDraft() {
+    const cfgEl = document.getElementById("fk-draft-config");
+    const box = document.querySelector("[data-fk-draft]");
+    if (!cfgEl || !box) return;
+    const cfg = JSON.parse(cfgEl.textContent);
+    const form = box.closest("form");
+    const status = box.querySelector("[data-fk-draft-status]");
+    const discardBtn = box.querySelector("[data-fk-draft-discard]");
+    const csrf = form.querySelector("[name=csrfmiddlewaretoken]")?.value || "";
+    let id = cfg.draft ? cfg.draft.id : null;
+    let version = cfg.draft ? cfg.draft.version : null;
+    let timer = null, busy = false, again = false, stopped = false, submitting = false;
+    let last = null;
+
+    const say = (t) => { status.textContent = t; };
+    const fields = () => {
+      const fd = new FormData(form), out = [];
+      for (const [k, v] of fd.entries()) {
+        if (k === "csrfmiddlewaretoken" || k.startsWith("fk_") || v instanceof File) continue;
+        out.push([k, v]);
+      }
+      return out;
+    };
+    const snapshot = () => JSON.stringify(fields());
+
+    function fill(data) {
+      Object.entries(data).forEach(([name, val]) => {
+        const vals = Array.isArray(val) ? val.map(String) : [String(val)];
+        form.querySelectorAll(`[name="${CSS.escape(name)}"]`).forEach((el) => {
+          if (el.type === "file") return;
+          if (el.type === "checkbox" || el.type === "radio") el.checked = vals.includes(el.value);
+          else if (el.tagName === "SELECT" && el.multiple) [...el.options].forEach((o) => (o.selected = vals.includes(o.value)));
+          else el.value = vals[0];
+          el.dispatchEvent(new Event("input", { bubbles: true }));
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+      });
+    }
+
+    async function save(manual) {
+      if (stopped || submitting) return;
+      const now = snapshot();
+      if (!manual && now === last) return;
+      if (busy) { again = true; return; }
+      busy = true; say("Saving...");
+      const fd = new FormData();
+      fields().forEach(([k, v]) => fd.append(k, v));
+      fd.append("fk_draft_key", cfg.key); fd.append("fk_draft_title", cfg.title); fd.append("fk_draft_url", cfg.url);
+      if (id) { fd.append("fk_draft_id", id); fd.append("fk_draft_version", version); }
+      try {
+        const r = await fetch(cfg.save_url, { method: "POST", body: fd, credentials: "same-origin",
+                                              headers: { "X-CSRFToken": csrf, "X-Requested-With": "fetch" } });
+        if (r.status === 409) {
+          stopped = true;
+          say("This draft was changed in another window. Reload to see the latest.");
+        } else if (!r.ok) {
+          const j = await r.json().catch(() => ({}));
+          say(j.error || "Not saved - check your connection");
+        } else {
+          const j = await r.json();
+          id = j.id; version = j.version; last = now;
+          say("Draft saved " + j.saved);
+          discardBtn.hidden = false;
+          const until = box.querySelector("[data-fk-draft-until]");
+          if (until) { until.textContent = j.delete_on; box.querySelector("[data-fk-draft-until-wrap]")?.removeAttribute("hidden"); }
+          const u = new URL(location.href);
+          if (u.searchParams.get("draft") !== String(id)) { u.searchParams.set("draft", id); history.replaceState(null, "", u); }
+        }
+      } catch (e) {
+        say("Not saved - check your connection");
+      } finally {
+        busy = false;
+        if (again) { again = false; save(false); }
+      }
+    }
+    const later = (ms) => { clearTimeout(timer); timer = setTimeout(() => save(false), ms); };
+
+    let restoring = false;            // events sent while filling in a saved draft are not typing
+    form.addEventListener("input", () => { if (!restoring) later(2000); });
+    form.addEventListener("change", () => { if (!restoring) later(300); });
+    document.addEventListener("fk-section", () => later(0));
+    box.querySelector("[data-fk-draft-save]").addEventListener("click", () => { clearTimeout(timer); save(true); });
+    discardBtn.addEventListener("click", async () => {
+      if (!id || !window.confirm("Discard this draft? What you typed will be deleted.")) return;
+      clearTimeout(timer); stopped = true;
+      const fd = new FormData();
+      const r = await fetch(cfg.discard_url.replace("/0/", "/" + id + "/"), { method: "POST", body: fd,
+        credentials: "same-origin", headers: { "X-CSRFToken": csrf, "X-Requested-With": "fetch" } }).catch(() => null);
+      if (r && r.ok) location.href = cfg.after_discard;
+      else { stopped = false; say("Not discarded - check your connection"); }
+    });
+    form.addEventListener("submit", () => {
+      submitting = true; clearTimeout(timer);
+      if (!id) return;
+      let h = form.querySelector("input[name=fk_draft_id]");
+      if (!h) { h = document.createElement("input"); h.type = "hidden"; h.name = "fk_draft_id"; form.appendChild(h); }
+      h.value = id;
+    });
+
+    if (cfg.data) {
+      restoring = true;
+      fill(cfg.data);                                  // twice: a first pass may reveal fields shown by a choice
+      setTimeout(() => { fill(cfg.data); last = snapshot(); restoring = false; }, 50);
+    } else {
+      last = snapshot();
+    }
+  }
+  document.addEventListener("alpine:initialized", fkDraft);
+})();

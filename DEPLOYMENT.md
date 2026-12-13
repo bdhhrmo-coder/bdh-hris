@@ -295,6 +295,7 @@ schtasks /create /tn "BDH HRIS Forced Leave reminder" /tr "C:\BDH-HRIS\scripts\r
 schtasks /create /tn "BDH HRIS Job Orders daily"     /tr "C:\BDH-HRIS\scripts\run_manage.bat jo_daily"              /sc daily /st 06:30 /ru SYSTEM
 schtasks /create /tn "BDH HRIS License reminders"   /tr "C:\BDH-HRIS\scripts\run_manage.bat license_reminders"     /sc daily /st 06:45 /ru SYSTEM
 schtasks /create /tn "BDH HRIS Per diem reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat per_diem_reminders"    /sc daily /st 06:50 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Purge form drafts"   /tr "C:\BDH-HRIS\scripts\run_manage.bat formkit_purge_drafts"  /sc daily /st 06:55 /ru SYSTEM
 ```
 
 | Job | Command | When | What it does |
@@ -307,6 +308,7 @@ schtasks /create /tn "BDH HRIS Per diem reminders"  /tr "C:\BDH-HRIS\scripts\run
 | Job Orders daily | `jo_daily` | Daily, **06:30** | Does nothing before the Job Order start date (`BDH_HRIS_JOB_ORDER_START`). Then: creates the preventive maintenance job orders whose date has come (already approved, for GSU / ICTU to assign); tells the AO and GSU / ICTU once about each job order past its target; reminds the office on working days 2 and 5 after work is marked done (it never closes a job order by itself). Safe to run again. |
 | License reminders | `license_reminders` | Daily, **06:45** | One in-app reminder to the employee and the HR Administrators 60 and 30 days before a license or certificate lapses, and once after it lapses. Never repeats one. Safe to run again. |
 | Per diem reminders | `per_diem_reminders` | Daily, **06:50** | One in-app reminder to the traveller 5 days before a per diem liquidation is due; once overdue, one notice to the traveller and their next-level supervisor. Never repeats one. Safe to run again. |
+| Purge form drafts | `formkit_purge_drafts` | Daily, **06:55** | Deletes form drafts nobody changed for `FORMKIT_DRAFT_DAYS` (15) calendar days (CLAUDE.md §28 Part C). Drafts are never requests; nothing else is touched. Safe to run again. |
 | Carry-over reminders | `cto_carryover_reminders` | Daily, **07:00** | Does nothing except on the dates in `CTO_CARRYOVER_REMINDER_DATES` (default Dec 1, Dec 10, Dec 16). On those days: Supervisors/Unit Heads (or fallback submitters) and HR get the list of employees with at-risk CTO and no reason; the COH gets the count of reasons waiting for a decision. |
 
 The old yearly task `forfeit_expired_cto` (section 13 of the earlier guide)
