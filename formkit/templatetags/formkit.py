@@ -42,3 +42,26 @@ def fk_field(bf, required=None, help="", optional_label=True, wide=False, missin
         "wide": wide or kind in ("textarea", "radio", "checkboxes", "file"),
         "group": kind in ("radio", "checkboxes"),
     }
+
+
+@register.filter
+def fk_bf(form, name):
+    """form|fk_bf:"name" -> the bound field, for the generic field loop (formkit/_auto_fields.html)."""
+    return form[name]
+
+
+@register.inclusion_tag("formkit/_embedded.html", takes_context=True)
+def fk_embedded(context, fkctx, form, heading="", submit="", hidden="", multipart=False, action="", cancel_url=""):
+    """{% fk_embedded fk_vehicle vform heading="Add a vehicle" submit="Add" hidden="what=vehicle;v-active=on" %}:
+    a short form inside an existing page (formkit/_embedded.html). `fkctx` = formkit.spec.embedded(...) for that
+    form; `hidden` = the hidden inputs the old form posted, as name=value pairs separated by ';'."""
+    from django.utils.html import format_html_join
+
+    pairs = [p.split("=", 1) for p in hidden.split(";") if "=" in p]
+    data = dict(fkctx)
+    data.update({
+        "form": form, "fk_heading": heading, "fk_submit": submit, "fk_multipart": multipart, "fk_action": action,
+        "fk_cancel_url": cancel_url, "csrf_token": context.get("csrf_token"),
+        "fk_hidden": format_html_join("", '<input type="hidden" name="{}" value="{}">', pairs),
+    })
+    return data

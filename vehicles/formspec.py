@@ -34,3 +34,11 @@ AMBULANCE_SPEC = FormSpec(
     ),
 )
 AMBULANCE_ROUTE = ("Unit staff, Dispatcher or driver records", "AO notes it")
+
+# Vehicles and Drivers set-up page (key "vehicle_setup"): the add-a-vehicle and out-of-service forms, embedded in
+# the page with its lists. The one-field "Add driver" box stays as it is (one-field forms are left alone).
+from formkit.spec import fields_spec  # noqa: E402
+
+VEHICLE_ADD_SPEC = fields_spec("vehicle_setup", "Add a vehicle", ("name", "plate_no", "kind", "seats"))
+DOWNTIME_SPEC = fields_spec("vehicle_setup", "Add an out-of-service period",
+                            ("vehicle", "start_date", "end_date", "reason", "job_order_ref"))

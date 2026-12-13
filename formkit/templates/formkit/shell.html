@@ -66,7 +66,7 @@
         <h2 id="fk-h-{{ s.key }}" tabindex="-1"><span class="fk-sec-no">{{ s.number|stringformat:"02d" }}</span> {{ s.spec.title }}</h2>
         {% if s.spec.description %}<p class="fk-sec-desc">{{ s.spec.description }}</p>{% endif %}
         <p class="fk-legend muted">Fields marked <span class="fk-req">*</span> are required.</p>
-        {% if s.spec.review %}{% include "formkit/_review.html" %}{% else %}<div class="fk-fields">{% include s.spec.template %}</div>{% endif %}
+        {% if s.spec.review %}{% include "formkit/_review.html" %}{% else %}<div class="fk-fields">{% include s.spec.template|default:"formkit/_auto_fields.html" %}</div>{% endif %}
       </section>
       {% endfor %}
 

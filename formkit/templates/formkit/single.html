@@ -32,7 +32,7 @@
     <section class="fk-section" data-fk-section="{{ s.key }}"{% if fk_sections|length > 1 %} aria-labelledby="fk-h-{{ s.key }}"{% endif %}>
       {% if fk_sections|length > 1 %}<h2 id="fk-h-{{ s.key }}">{{ s.spec.title }}</h2>{% endif %}
       {% if s.spec.description %}<p class="fk-sec-desc">{{ s.spec.description }}</p>{% endif %}
-      <div class="fk-fields">{% include s.spec.template %}</div>
+      <div class="fk-fields">{% include s.spec.template|default:"formkit/_auto_fields.html" %}</div>
     </section>
     {% endfor %}
     {% if fk.guidance %}<ul class="fk-guidance fk-guidance-inline">{% for g in fk.guidance %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}

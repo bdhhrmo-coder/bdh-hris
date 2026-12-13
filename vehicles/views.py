@@ -361,6 +361,15 @@ def _change(user, what, detail):
     SettingChange.objects.create(what=what[:120], detail=detail[:255], changed_by=user)
 
 
+def _setup_fk(vform, dform):
+    """Kaagapay form framework (key "vehicle_setup"): the two add forms in the shared look; same fields and POST."""
+    from formkit.spec import embedded
+
+    from .formspec import DOWNTIME_SPEC, VEHICLE_ADD_SPEC
+    v, d = embedded("vehicle_setup", VEHICLE_ADD_SPEC, vform), embedded("vehicle_setup", DOWNTIME_SPEC, dform)
+    return {"fk_vehicle": v, "fk_downtime": d} if v else {}
+
+
 @login_required
 def settings_page(request):
     acting = _acting(request)
@@ -438,7 +447,7 @@ def settings_page(request):
     return render(request, "vehicles/settings.html", {
         "vehicles": Vehicle.objects.all(), "downtimes": downtimes.order_by("start_date"),
         "drivers": Driver.objects.filter(active=True).select_related("employee"),
-        "vform": vform, "dform": dform, "drform": drform, "today": today,
+        "vform": vform, "dform": dform, "drform": drform, "today": today, **_setup_fk(vform, dform),
         "changes": SettingChange.objects.select_related("changed_by")[:15]})
 
 

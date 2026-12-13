@@ -118,3 +118,17 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
         "fk_route": list(route),
         "fk_cancel_url": cancel_url,
     }
+
+
+def embedded(key, spec, form, **kwargs):
+    """Context for formkit/_embedded.html when the form `key` is switched on; {} otherwise (the page then
+    draws its old form). Pages use {% if fk %}...{% else %}old form{% endif %}."""
+    if not enabled(key):
+        return {}
+    return formkit_context(spec, form, **kwargs)
+
+
+def fields_spec(key, title, fields, *, description="", labels=None, section_title=""):
+    """A one-section FormSpec for a short form whose fields are drawn by the default loop."""
+    return FormSpec(key=key, title=title, description=description, labels=labels or {},
+                    sections=(Section("main", section_title or title, fields=tuple(fields)),))

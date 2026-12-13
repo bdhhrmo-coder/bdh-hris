@@ -1,6 +1,6 @@
 {% extends "vehicles/base.html" %}
 {% load vehicles_ui %}
-{% load ui %}
+{% load ui formkit %}
 {% block title %}Vehicles and Drivers{% endblock %}
 {% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
 {% block veh_content %}
@@ -15,12 +15,12 @@
     <td><form method="post">{% csrf_token %}<input type="hidden" name="what" value="toggle_vehicle"><input type="hidden" name="pk" value="{{ v.pk }}"><button class="btn btn-secondary" type="submit">{% if v.active %}Switch off{% else %}Switch on{% endif %}</button></form></td></tr>
   {% empty %}<tr><td colspan="6" class="empty-note">No vehicles yet. Add the service vehicles and the ambulance below.</td></tr>{% endfor %}
 </table></div></div>
-<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="vehicle">
+{% if fk_vehicle %}{% fk_embedded fk_vehicle vform heading="Add a vehicle" submit="Add" hidden="what=vehicle;v-active=on" %}{% else %}<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="vehicle">
   <label class="jo-lbl">Add a vehicle</label>
   <div class="jo-grid">{% for fld in vform %}{% if fld.name != "active" %}<div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}{% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
   <input type="hidden" name="v-active" value="on">
   <div class="row-actions"><button class="btn" type="submit">Add</button></div>
-</form>
+</form>{% endif %}
 
 <h2>Out of service</h2>
 <p class="muted">A vehicle cannot be assigned on these dates.</p>
@@ -31,11 +31,11 @@
     <td><form method="post">{% csrf_token %}<input type="hidden" name="what" value="end_downtime"><input type="hidden" name="pk" value="{{ d.pk }}"><button class="btn btn-secondary" type="submit">Back in service</button></form></td></tr>
   {% empty %}<tr><td colspan="6" class="empty-note">Every vehicle is in service.</td></tr>{% endfor %}
 </table></div></div>
-<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="downtime">
+{% if fk_downtime %}{% fk_embedded fk_downtime dform heading="Add an out-of-service period" submit="Save" hidden="what=downtime" %}{% else %}<form method="post" class="card form-card jo-stack" style="margin-top:10px">{% csrf_token %}<input type="hidden" name="what" value="downtime">
   <label class="jo-lbl">Add an out-of-service period</label>
   <div class="jo-grid">{% for fld in dform %}<div><label class="jo-lbl" for="{{ fld.id_for_label }}">{{ fld.label }}</label>{{ fld }}{% if fld.help_text %}<div class="jo-help">{{ fld.help_text }}</div>{% endif %}{% for e in fld.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>{% endfor %}</div>
   <div class="row-actions"><button class="btn" type="submit">Save</button></div>
-</form>
+</form>{% endif %}
 
 <h2>Driver list</h2>
 <p class="muted">The Dispatcher picks the driver from this list. The system warns when the duty schedule shows the driver off duty.</p>

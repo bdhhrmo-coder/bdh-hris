@@ -46,3 +46,31 @@ class VehicleFormkitTests(TestCase):
         r = self.client.post(reverse("vehicles:new"), {"parent": "", "office": f"s{self.c.lab.pk}", "pickup": "BDH"})
         self.assertContains(r, "correction. Nothing was submitted.")
         self.assertFalse(V.objects.exists())
+
+
+@override_settings(VEHICLES_START_DATE=None)
+class VehicleSetupFormkitTests(TestCase):
+    """Vehicles and Drivers: the add-a-vehicle and out-of-service forms, embedded (key "vehicle_setup")."""
+
+    def setUp(self):
+        self.c = VCast()
+        self.client.force_login(self.c.hradmin.user)
+
+    def test_add_forms_save_what_the_old_page_saved(self):
+        from .models import SettingChange, Vehicle, VehicleDowntime
+        url = reverse("vehicles:settings")
+        same_save(self, self.client, url, {"what": "vehicle", "v-name": "Van 9", "v-plate_no": "TEST 909",
+                                           "v-kind": "SERVICE", "v-active": "on"},
+                  lambda: {"v": Vehicle.objects.filter(plate_no="TEST 909"),
+                           "log": SettingChange.objects.all()}, "vehicle_setup", skip=("changed_at", "changed_by"))
+        van = Vehicle.objects.get(plate_no="TEST 909")
+        same_save(self, self.client, url, {"what": "downtime", "d-vehicle": van.pk, "d-start_date": "2027-05-01",
+                                           "d-reason": "Change oil"},
+                  lambda: {"d": VehicleDowntime.objects.all()}, "vehicle_setup", skip=("vehicle", "created_by"))
+
+    @override_settings(FORMKIT_FORMS=("vehicle_setup",))
+    def test_errors_show_in_the_summary(self):
+        r = self.client.post(reverse("vehicles:settings"), {"what": "vehicle", "v-name": "", "v-plate_no": "",
+                                                            "v-kind": "SERVICE", "v-active": "on"})
+        self.assertContains(r, "correction. Nothing was submitted.")
+        self.assertContains(r, "Driver list")  # the page's lists stay
