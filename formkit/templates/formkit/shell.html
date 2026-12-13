@@ -6,7 +6,7 @@
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
 {% block content %}
 <div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
-<div class="fk" x-data="formkit({ start: '{{ fk_start }}', errored: [{% for s in fk_sections %}{% if s.errors %}'{{ s.key }}',{% endif %}{% endfor %}] })">
+<div class="fk" x-data="formkit({ start: '{{ fk_start }}', long: {{ fk_long|yesno:'true,false' }}, errored: [{% for s in fk_sections %}{% if s.errors %}'{{ s.key }}',{% endif %}{% endfor %}] })">
 
   <header class="fk-header">
     {% if fk.breadcrumb %}<nav class="fk-crumbs" aria-label="Breadcrumb"><ol>{% for label, url in fk.breadcrumb %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
@@ -30,8 +30,19 @@
         <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
       </button>
       <div class="fk-nav-list" :class="{ open: navOpen }">
-        <p class="fk-progress"><span x-text="pct + '%'">0%</span> complete
+        {# Part D (owner 2026-12-13): a completion ring on very long forms only (4+ sections or 15+ required items) #}
+        <div class="fk-pie" x-show="long" x-cloak>
+          <svg viewBox="0 0 40 40" class="fk-pie-svg" role="img" :aria-label="pct + '% complete, ' + done + ' of ' + total + ' required items'"
+               :class="{ 'is-full': pct === 100 }">
+            <circle class="fk-pie-track" cx="20" cy="20" r="16" pathLength="100"></circle>
+            <circle class="fk-pie-fill" cx="20" cy="20" r="16" pathLength="100" :style="'stroke-dasharray:' + pct + ' 100'"></circle>
+          </svg>
+          <div class="fk-pie-text" aria-hidden="true"><strong x-text="pct + '%'">0%</strong>
+            <span x-text="done + ' of ' + total + ' required items'"></span></div>
+        </div>
+        <p class="fk-progress" x-show="!long"><span x-text="pct + '%'">0%</span> complete
           <span class="fk-bar" aria-hidden="true"><span :style="'width:' + pct + '%'"></span></span></p>
+        <p class="fk-sr-only" aria-live="polite" x-text="announce"></p>
         <ol>
           {% for s in fk_sections %}
           <li>
@@ -94,7 +105,7 @@
           <div><dt>Date filed</dt><dd>{{ fk_filed_html|default:"Not yet filed" }}</dd></div>
           {% if fk.request_type %}<div><dt>Request type</dt><dd>{{ fk.request_type }}</dd></div>{% endif %}
           <div><dt>Status</dt><dd>{{ fk_status_html }}</dd></div>
-          <div><dt>Completion</dt><dd><span x-text="pct + '% of required items'">—</span></dd></div>
+          <div><dt>Completion</dt><dd><span x-text="pct + '% (' + done + ' of ' + total + ' required items)'">—</span></dd></div>
         </dl>
         {% if fk_route %}
         <h3>Route</h3>

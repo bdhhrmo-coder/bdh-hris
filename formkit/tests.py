@@ -120,3 +120,36 @@ class SpecTests(TestCase):
         self.assertTrue(certification_error(spec, {}))
         self.assertEqual(certification_error(spec, {"fk_certify": "1"}), "")
         self.assertEqual(certification_error(FormSpec("t", "T"), {}), "")
+
+
+@override_settings(FORMKIT_FORMS=("leave",))
+class CompletionRingTests(TestCase):
+    """Part D (owner 2026-12-13): the ring shows only on very long forms (4+ sections to fill in, or 15+
+    required items, counted in the browser); it and the right pane read the same figures."""
+
+    def test_long_flag_from_sections(self):
+        from .spec import FormSpec, Section, formkit_context
+        four = FormSpec(key="x", title="X", sections=tuple(Section(k, k) for k in "abcd") + (Section("r", "Review", review=True),))
+        three = FormSpec(key="x", title="X", sections=tuple(Section(k, k) for k in "abc") + (Section("r", "Review", review=True),))
+        self.assertTrue(formkit_context(four, None)["fk_long"])
+        self.assertFalse(formkit_context(three, None)["fk_long"])    # the review step does not count
+
+    def test_leave_keeps_the_bar_and_both_panes_share_the_figures(self):
+        reg = make_employee("ringreg", "RG-1", date_hired=date(2018, 1, 1))
+        self.client.force_login(reg.user)
+        html = self.client.get(reverse("leave:leave_apply")).content.decode()
+        self.assertIn("long: false", html)
+        self.assertIn('class="fk-pie" x-show="long"', html)
+        self.assertIn("done + ' of ' + total + ' required items'", html)                        # ring text
+        self.assertIn("pct + '% (' + done + ' of ' + total + ' required items)'", html)         # right pane
+        self.assertIn('aria-live="polite" x-text="announce"', html)                              # section-complete line
+
+    def test_no_chart_library(self):
+        import pathlib
+        root = pathlib.Path(__file__).resolve().parent.parent
+        js = (root / "static/js/formkit.js").read_text()
+        shell = (root / "formkit/templates/formkit/shell.html").read_text()
+        for word in ("chart.js", "Chart(", "d3.", "cdn.", "https://"):
+            self.assertNotIn(word, js + shell)
+        self.assertIn("if (total >= 15) this.long = true;", js)
+        self.assertIn("prefers-reduced-motion", (root / "static/css/formkit.css").read_text())

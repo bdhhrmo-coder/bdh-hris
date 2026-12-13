@@ -184,3 +184,20 @@
 .fk-draft-discard:hover { background: none; }
 @media (max-width: 767px) { .fk-draft { grid-template-columns: 1fr; } }
 @media print { .fk-draft { display: none; } }
+
+/* Part D: completion ring (very long forms only). Navy track, navy fill, green at 100%. */
+.fk-pie { display: flex; align-items: center; gap: .75rem; margin: 0 0 var(--space-2, .75rem); }
+.fk-pie-svg { width: 64px; height: 64px; flex: none; transform: rotate(-90deg); }
+.fk-pie-track, .fk-pie-fill { fill: none; stroke-width: 5; }
+.fk-pie-track { stroke: rgba(23, 61, 114, .18); }
+.fk-pie-fill { stroke: #173D72; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .45s ease; }
+.fk-pie-svg.is-full .fk-pie-fill { stroke: var(--green-700); }
+.fk-pie-text { display: flex; flex-direction: column; line-height: 1.25; }
+.fk-pie-text strong { font-size: 1.25rem; color: var(--text-173d72, #173D72); }
+.fk-pie-text span { font-size: .8rem; color: var(--gray-600); }
+.fk-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { .fk-pie-fill { transition: none; } }
+@media screen { html[data-theme="dark"] .fk-pie-track { stroke: rgba(147, 180, 230, .25); }
+  html[data-theme="dark"] .fk-pie-fill { stroke: #93b4e6; }
+  html[data-theme="dark"] .fk-pie-svg.is-full .fk-pie-fill { stroke: #4ade80; }
+  html[data-theme="dark"] .fk-pie-text strong { color: var(--text-173d72, #e6edf7); } }

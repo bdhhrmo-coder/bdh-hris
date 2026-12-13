@@ -92,6 +92,10 @@ def certification_error(spec, data):
     return ""
 
 
+LONG_SECTIONS = 4      # Part D (owner 2026-12-13): "very long" = 4+ sections or 15+ required items
+LONG_REQUIRED = 15
+
+
 def enabled(key):
     """True when the form `key` uses formkit (settings.FORMKIT_FORMS, env BDH_HRIS_FORMKIT_FORMS).
     Off = the module's old page, unchanged."""
@@ -124,6 +128,9 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
         "fk_route": list(route),
         "fk_cancel_url": cancel_url,
         "fk_draftable": allowed_for(spec.key, form),
+        # Part D: the completion ring shows on very long forms: 4+ sections to fill in (the review step not
+        # counted) here, or 15+ required items (counted in the browser, formkit.js).
+        "fk_long": sum(1 for s in spec.sections if not s.review) >= LONG_SECTIONS,
         "fk_has_files": has_files,
     }
 

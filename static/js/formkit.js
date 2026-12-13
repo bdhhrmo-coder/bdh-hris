@@ -20,6 +20,12 @@ document.addEventListener("alpine:init", () => {
     sideOpen: false,
     certified: false,
     pct: 0,
+    done: 0,
+    total: 0,
+    long: !!cfg.long,       // Part D: completion ring on very long forms (4+ sections from the server, or 15+ required items)
+    announce: "",           // polite screen-reader line when a section becomes complete (not on every keystroke)
+    ready: false,
+    wasFull: {},
 
     init() {
       root = this.$el;
@@ -86,6 +92,18 @@ document.addEventListener("alpine:init", () => {
         done += d; total += req.length;
       });
       this.pct = total ? Math.round((done / total) * 100) : 100;
+      this.done = done; this.total = total;
+      if (total >= 15) this.long = true;      // stays shown once shown (no flicker when a choice hides fields)
+      // Announce a section that has just become complete (only after the first count, and only once).
+      this.order.forEach((key, i) => {
+        const c = this.counts[key];
+        const full = !!(c && c.total > 0 && c.done === c.total);
+        if (this.ready && full && !this.wasFull[key]) {
+          this.announce = `Section ${i + 1}, ${this.title(key)}, complete. ${this.pct}% of required items done.`;
+        }
+        this.wasFull[key] = full;
+      });
+      this.ready = true;
     },
     clearError(target) {
       const sec = target.closest("[data-fk-section]");
