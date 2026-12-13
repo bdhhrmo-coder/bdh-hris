@@ -56,12 +56,12 @@ class RegisterTests(TestCase):
     def test_missing_lists_needed_positions_only(self):
         c = self.c
         self.add(c.nurse, c.prc, -5)  # lapsed
-        miss = {(e.pk, why[:7]) for e, t, why in L.missing(type(c.nurse).objects.all())}
+        miss = {(e.pk, why[:7]) for e, t, why in L.missing(type(c.nurse).objects.all()) if t == c.prc}
         self.assertIn((c.nurse.pk, "Expired"), miss)
         self.assertIn((c.unithead.pk, "None on"), miss)
         self.assertNotIn(c.labstaff.pk, {p for p, _ in miss})
         self.add(c.unithead, c.prc, 300)
-        miss = {e.pk for e, t, why in L.missing(type(c.nurse).objects.all())}
+        miss = {e.pk for e, t, why in L.missing(type(c.nurse).objects.all()) if t == c.prc}
         self.assertNotIn(c.unithead.pk, miss)
 
     def test_who_enters(self):
@@ -130,3 +130,17 @@ class RegisterTests(TestCase):
     def test_menu(self):
         self.client.force_login(self.c.labstaff.user)
         self.assertContains(self.client.get(reverse("homepage:home")), reverse("licenses:register"))
+
+
+class SeedTypesTests(TestCase):
+    def test_owner_types_loaded_with_matching_positions(self):
+        from licenses.models import CredentialType
+
+        prc = CredentialType.objects.get(name="PRC Certificate of Registration (Professional ID)")
+        titles = set(prc.positions.values_list("title", flat=True))
+        self.assertIn("Nurse I", titles)
+        self.assertIn("Midwife II", titles)
+        self.assertIn("Pharmacist I", titles)
+        self.assertNotIn("Nursing Aide I", titles)
+        self.assertNotIn("Nursing Attendant I", titles)
+        self.assertTrue(CredentialType.objects.filter(name="Professional Driver's License").exists())
