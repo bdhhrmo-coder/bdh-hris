@@ -57,6 +57,7 @@ MENU = [
         ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all",
          "Travel Orders, local errands and OT.", ""),
         ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine", "Personal pass slips.", ""),
+        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Per diem released to you and when to liquidate.", ""),
         ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch",
          "OT, errands or Travel Orders for several staff at once.", ""),
         ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee",
@@ -155,6 +156,8 @@ MENU = [
          "Lower an opening CTO line after the lock (AO, then COH).", "Records"),
         ("Opening CTO Line Reviews", "cto:opening_review", "clipboard-check", "cto_review_hr",
          "Which Supervisors reviewed their staff's opening lines.", "Records"),
+        ("Per Diem and Liquidation", "perdiem:tracker", "wallet", "pd_tracker",
+         "Releases, liquidations and overdue lists for Travel Orders with Per Diem.", "Records"),
         ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
          "Separating staff and their last day.", "Records"),
         ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic",
@@ -269,6 +272,11 @@ def _flags(request, acting):
     f["veh_amb_note"] = veh and veh_access.may_note_ambulance(acting)
     f["veh_amb"] = veh and (veh_access.may_record_ambulance(acting) or f["veh_trips"])
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
+    # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
+    from perdiem.models import PerDiemRecord
+    from perdiem.rules import sees_tracker
+    f["pd_tracker"] = sees_tracker(acting)
+    f["pd_mine"] = acting is not None and PerDiemRecord.objects.filter(trip__employee=acting).exists()
     f["all"] = True
     return f
 

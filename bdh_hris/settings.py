@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "joborders",
     "vehicles",  # Vehicles and ambulance, Phase 2 (owner plan 2026-12-12)
     "licenses",  # License and Certificate Register (owner decision D7, 2026-12-13)
+    "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -330,6 +331,8 @@ LICENSE_RULES = {
     "REMINDER_DAYS": (60, 30),
     "EXPIRING_WITHIN_DAYS": 90,
 }
+# Per Diem and Liquidation (CLAUDE.md §27): reminder this many days before the liquidation due date.
+PER_DIEM_RULES = {"REMINDER_DAYS_BEFORE": 5}
 
 # Performance Management start date (owner decision 2026-12-02, Option A): the
 # module's code goes live with Deploy 1, but until this date its menu items,
