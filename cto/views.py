@@ -124,6 +124,9 @@ def exception_claim_new(request):
             claim = create_exception_claim(
                 employee, form.cleaned_data["employee"], form.cleaned_data["duty_type"],
                 form.cleaned_data["exception_reason"], request.user,
+                corrects_reason=form.cleaned_data.get("corrects_reason"),
+                error_kind=form.cleaned_data.get("error_kind", ""),
+                error_reference=form.cleaned_data.get("error_reference", ""),
             )
         except ValidationError as exc:
             form.add_error(None, exc)

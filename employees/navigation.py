@@ -82,6 +82,10 @@ MENU = [
          "Name an OIC while you are away.", ""),
         ("CTO Year-end Carry-over", "cto:carry_over", "calendar-days", "approver",
          "Reasons to keep CTO credit past Dec 15.", ""),
+        ("CTO Reductions", "cto:reductions", "clock-3", "cto_red_decider",
+         "Reductions of opening CTO lines to endorse or approve.", ""),
+        ("Review Opening CTO Lines", "cto:opening_review", "clipboard-check", "cto_review_sup",
+         "Check the opening CTO lines of your staff before the lock.", ""),
     ]),
     ("schedule", "Duty Schedule", "calendar-range", "Duty schedules and approved swaps.", [
         ("My Schedule", "schedules:mine", "calendar-days", "all", "Your duties for the month.", ""),
@@ -147,6 +151,10 @@ MENU = [
          "CTO credit earned before the system.", "Records"),
         ("Exception CTO Claim", "cto:exception_claim_new", "clock-3", "can_file_exception",
          "CTO credit outside the normal claim.", "Records"),
+        ("CTO Reductions", "cto:reductions", "clock-3", "cto_red_filer",
+         "Lower an opening CTO line after the lock (AO, then COH).", "Records"),
+        ("Opening CTO Line Reviews", "cto:opening_review", "clipboard-check", "cto_review_hr",
+         "Which Supervisors reviewed their staff's opening lines.", "Records"),
         ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
          "Separating staff and their last day.", "Records"),
         ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic",
@@ -181,7 +189,7 @@ ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduct
 QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_queue",
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
-                    "vehicles:approvals", "vehicles:board", "vehicles:ambulance"}
+                    "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions"}
 
 
 def _flags(request, acting):
@@ -204,6 +212,15 @@ def _flags(request, acting):
     hr_any = [RoleAssignment.HR_PROCESSOR, RoleAssignment.HR_ADMINISTRATOR]
     f["can_enter_opening"] = can_enter_opening(acting) and _hr_or_ao_fallback(acting, hr_admin)
     f["can_file_exception"] = can_file_exception(acting) and _hr_or_ao_fallback(acting, hr_admin)
+    # CTO corrections (2026-12-09, CLAUDE.md §26).
+    from cto.corrections import can_file_reductions, review_areas
+    ao_coh = acting is not None and (acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER, viewing=True)
+                                     or acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL, viewing=True))
+    f["cto_red_decider"] = ao_coh
+    f["cto_red_filer"] = (not ao_coh and can_file_reductions(acting)
+                          and _hr_or_ao_fallback(acting, hr_admin))
+    f["cto_review_hr"] = f["is_hr"]
+    f["cto_review_sup"] = acting is not None and not f["is_hr"] and bool(review_areas(acting))
     f["can_set_separation"] = can_set_separation(acting) and _hr_or_ao_fallback(acting, hr_any)
     # CTO does not apply to the COH (Dec 16, 2025 policy; main hides the homepage CTO card too).
     f["cto_eligible"] = acting is None or is_cto_eligible(acting)

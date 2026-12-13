@@ -13,6 +13,7 @@
     <tr><th>Employee</th><td>{% avatar claim.employee "sm" %} {{ claim.employee.full_name }}{% if claim.employee.separation_status %} <span class="badge badge-pending">Separating — {{ claim.employee.get_separation_status_display }}, last day {{ claim.employee.last_day_of_service }}. Unapproved claims lapse after that day.</span>{% endif %}</td></tr>
     <tr><th>Type</th><td>{{ claim.get_duty_type_display }}</td></tr>
     {% if claim.is_exception %}<tr><th>Exception reason</th><td>{{ claim.exception_reason }}</td></tr>{% endif %}
+    {% if claim.corrects_reason_id %}<tr><th>Corrects</th><td>Rejected carry-over decision for {{ claim.corrects_reason.year }} ({{ claim.get_error_kind_display }}; documented in: {{ claim.error_reference }}). The rejection itself stays final; this claim corrects the documented error only.</td></tr>{% endif %}
     {% if claim.first_filed_on %}<tr><th>Date and time filed</th><td>{% filed claim %}</td></tr>{% endif %}
     {% if claim.approved_on %}<tr><th>Approved</th><td>{{ claim.approved_on }}</td></tr>{% endif %}
   </table>

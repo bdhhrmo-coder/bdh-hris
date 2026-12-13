@@ -4,7 +4,7 @@
 {% block content %}
 <h1>Opening CTO balances</h1>
 <p class="muted">Enter each piece of existing CTO credit as its own line, with the days, the date it was earned (in {{ lock_date.year }}), and a reason that can cite the paper record. Lines count in the balance from entry. Nothing is edited in place: void a wrong line with a reason and re-enter it.
-{% if entry_open %}Entry closes after {{ lock_date }}.{% else %}<strong>Entry closed on {{ lock_date }}.</strong> Use an exception claim (AO, then COH) for corrections.{% endif %}</p>
+{% if entry_open %}Entry closes after {{ lock_date }}.{% else %}<strong>Entry closed on {{ lock_date }}.</strong> To lower a line, file a <a href="{% url 'cto:reductions' %}">CTO reduction</a> (AO, then COH); missing credit goes through an exception claim.{% endif %}</p>
 
 <div class="card">
   <form method="get">
@@ -34,6 +34,9 @@
           <input type="text" name="void_reason" placeholder="Reason for voiding (required)">
           <button type="submit" name="action" value="void">Void</button>
         </form>
+        {% endif %}
+        {% if not entry_open and may_enter_for_target and l.state == "CREDITED" or not entry_open and may_enter_for_target and l.state == "CARRY_PENDING" %}
+        <a href="{% url 'cto:reductions' %}?employee={{ target.pk }}&amp;line={{ l.pk }}">Reduce</a>
         {% endif %}
       </td>
     </tr>

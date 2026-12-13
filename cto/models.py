@@ -126,6 +126,24 @@ class CTOClaim(RoutedRecord):
         help_text="The employee's opening-balance record (CLAUDE.md §7.1 Option A): holds the "
         "opening lines entered by an HR Administrator. Never routed.",
     )
+    # CTO corrections (owner decision 2026-12-09, Option B): an exception
+    # claim may correct a documented error behind a REJECTED carry-over
+    # reason. It never re-argues the reason; the rejection stays final.
+    ERROR_WRONG_EMPLOYEE = "WRONG_EMPLOYEE"
+    ERROR_WRONG_DATE = "WRONG_DATE"
+    ERROR_ENCODING = "ENCODING"
+    ERROR_KIND_CHOICES = [
+        (ERROR_WRONG_EMPLOYEE, "Wrong employee"),
+        (ERROR_WRONG_DATE, "Wrong date"),
+        (ERROR_ENCODING, "Encoding mistake"),
+    ]
+    corrects_reason = models.ForeignKey(
+        "CTOCarryOverReason", null=True, blank=True, on_delete=models.PROTECT, related_name="correction_claims",
+        help_text="The rejected carry-over reason whose documented error this exception claim corrects.",
+    )
+    error_kind = models.CharField(max_length=20, choices=ERROR_KIND_CHOICES, blank=True)
+    error_reference = models.CharField(max_length=200, blank=True,
+                                       help_text="Where the error is documented (record, memo or log reference).")
     first_filed_on = models.DateField(
         null=True, blank=True,
         help_text="Date of first submission. The Nov 30 filing deadline is judged on this date, "
@@ -396,3 +414,72 @@ class CTOUsageApplicationAction(models.Model):
 
     def __str__(self):
         return f"{self.application} — {self.action} @ {self.acted_at:%Y-%m-%d %H:%M}"
+
+
+class CTOReduction(models.Model):
+    """
+    A reduction of an opening CTO line after the opening-balance lock
+    (owner decision 2026-12-09, Option B; cto/corrections.py). Filed by an
+    HR Administrator with a reason and evidence; the AO endorses, the COH
+    approves. Never below what is already held or used. A rejection closes
+    it; a new one may be filed.
+    """
+
+    FILED = "FILED"
+    ENDORSED = "ENDORSED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    STATUS_CHOICES = [
+        (FILED, "Waiting: AO"),
+        (ENDORSED, "Endorsed by AO, waiting: COH"),
+        (APPROVED, "Approved, line reduced"),
+        (REJECTED, "Disapproved"),
+    ]
+    OPEN = (FILED, ENDORSED)
+
+    line = models.ForeignKey(CTOClaimLine, on_delete=models.PROTECT, related_name="reductions")
+    days = models.DecimalField(max_digits=6, decimal_places=3)
+    reason = models.TextField()
+    evidence_reference = models.CharField(max_length=200)
+    filed_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    filed_at = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=FILED)
+    days_before = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+    days_after = models.DecimalField(max_digits=6, decimal_places=3, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-filed_at", "-id"]
+
+    @property
+    def employee(self):
+        return self.line.claim.employee
+
+    def __str__(self):
+        return f"CTO reduction #{self.pk}: {self.days} day(s) off {self.employee}'s opening line"
+
+
+class CTOReductionAction(models.Model):
+    reduction = models.ForeignKey(CTOReduction, on_delete=models.CASCADE, related_name="actions")
+    action = models.CharField(max_length=20)
+    notes = models.TextField(blank=True)
+    acted_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    acted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["acted_at", "id"]
+
+
+class CTOOpeningReview(models.Model):
+    """A Supervisor's note that they reviewed the opening CTO lines of their
+    area before the lock (owner decision 2026-12-09). A record only: it
+    changes no line."""
+
+    reviewer = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    section = models.ForeignKey("orgstructure.Section", null=True, blank=True, on_delete=models.PROTECT,
+                                related_name="+")
+    unit = models.ForeignKey("orgstructure.Unit", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    note = models.TextField(blank=True)
+    reviewed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-reviewed_at", "-id"]

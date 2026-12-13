@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import correction_views, views
 
 app_name = "cto"
 
@@ -10,6 +10,8 @@ urlpatterns = [
     path("claims/<int:pk>/", views.claim_detail, name="claim_detail"),
     path("claims/<int:pk>/action/", views.claim_action, name="claim_action"),
     path("opening-balances/", views.opening_balances, name="opening_balances"),
+    path("reductions/", correction_views.reductions, name="reductions"),
+    path("opening-review/", correction_views.opening_review, name="opening_review"),
     path("carry-over/", views.carry_over, name="carry_over"),
     path("separation/", views.separation, name="separation"),
     path("mine/", views.my_cto, name="my_cto"),

@@ -307,6 +307,8 @@ def waiting_for_me(acting_employee, user):
     from performance.result_views import waiting_count as pm_waiting
 
     items.append(("Performance reviews", pm_waiting(acting_employee), "performance:reviews"))
+    from cto.corrections import waiting_for as cto_red_waiting
+    items.append(("CTO reductions", len(cto_red_waiting(acting_employee)), "cto:reductions"))
     from outonpass.availability import in_use as oop_in_use
     if not oop_in_use():  # before the Out-on-Pass start date (2026-11-24)
         items = [i for i in items if i[2] != "outonpass:queue"]

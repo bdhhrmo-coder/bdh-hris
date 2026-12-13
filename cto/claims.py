@@ -239,7 +239,8 @@ def can_file_exception(actor):
     return actor is not None and (actor.is_hr_administrator() or actor.has_role("ADMINISTRATIVE_OFFICER"))
 
 
-def create_exception_claim(hr_admin, employee, duty_type, reason, user):
+def create_exception_claim(hr_admin, employee, duty_type, reason, user,
+                           corrects_reason=None, error_kind="", error_reference=""):
     """HR Administrator only, never for themselves (the AO when no other HR
     Administrator exists, D3); a reason is required. Routed AO -> COH."""
     if employee.pk == hr_admin.pk:
@@ -251,4 +252,17 @@ def create_exception_claim(hr_admin, employee, duty_type, reason, user):
         raise ValidationError("CTO is not applicable to the Chief of Hospital.")
     if not reason.strip():
         raise ValidationError("A reason is required for an exception claim.")
-    return CTOClaim.objects.create(employee=employee, duty_type=duty_type, filed_by=user, exception_reason=reason.strip())
+    from .corrections import correction_errors
+
+    errors = correction_errors(employee, corrects_reason, error_kind, error_reference)
+    if errors:
+        raise ValidationError(errors)
+    claim = CTOClaim.objects.create(
+        employee=employee, duty_type=duty_type, filed_by=user, exception_reason=reason.strip(),
+        corrects_reason=corrects_reason, error_kind=error_kind or "", error_reference=(error_reference or "").strip(),
+    )
+    if corrects_reason is not None:
+        claim.actions.create(action="correction", acted_by=user, notes=(
+            f"Corrects a documented error behind the rejected carry-over decision for {corrects_reason.year}: "
+            f"{claim.get_error_kind_display()} (documented in: {claim.error_reference}). The rejection stays final."))
+    return claim

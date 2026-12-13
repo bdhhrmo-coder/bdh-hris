@@ -194,6 +194,26 @@ def _rows_from_licenses():
     return rows
 
 
+def _rows_from_cto_corrections():
+    """CTO corrections (2026-12-09, CLAUDE.md §26): reductions of opening lines and Supervisors' reviews."""
+    from cto.models import CTOOpeningReview, CTOReductionAction
+
+    rows = []
+    for a in CTOReductionAction.objects.select_related("reduction__line__claim__employee", "acted_by__user"):
+        red = a.reduction
+        emp = red.line.claim.employee
+        rows.append({"timestamp": a.acted_at, "module": "CTO Correction", "action": f"Reduction {a.action}",
+                     "detail": f"#{red.pk}: {red.days} day(s), line earned {red.line.work_date:%b %d, %Y}"
+                               + (f" - {a.notes}" if a.notes else ""),
+                     "actor": getattr(a.acted_by, "user", None), "employee_ids": {emp.pk},
+                     "employee_display": str(emp)})
+    for r in CTOOpeningReview.objects.select_related("reviewer__user", "section", "unit"):
+        rows.append({"timestamp": r.reviewed_at, "module": "CTO Correction", "action": "Opening lines reviewed",
+                     "detail": f"{r.unit or r.section}" + (f" - {r.note}" if r.note else ""),
+                     "actor": getattr(r.reviewer, "user", None), "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_document_events(qs):
     rows = []
     for row in qs.select_related("document", "document__content_type", "acted_by"):
@@ -486,6 +506,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
         AttendanceCorrectionRequestAction.objects.all(), "Attendance Correction", "request"
     )
     rows += _rows_from_request_actions(OfficialRequestAction.objects.all(), "Official Request", "request")
+    rows += _rows_from_cto_corrections()
     rows += _rows_from_document_events(UploadedDocumentEvent.objects.all())
     rows += _rows_from_announcement_actions()
     rows += _rows_from_activities()
@@ -541,4 +562,5 @@ MODULE_CHOICES = [
     "Job Order",
     "Vehicles",
     "Licenses",
+    "CTO Correction",
 ]

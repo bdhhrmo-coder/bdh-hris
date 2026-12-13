@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}CTO reductions{% endblock %}
+{% block content %}
+<h1>CTO reductions</h1>
+<p class="muted">After the opening-balance lock ({{ lock_date }}), an opening CTO line is lowered only through a reduction: an HR Administrator files it with a reason and evidence, the AO endorses, the COH approves. The line changes only at the COH's approval, and never below what is already held or used. Missing credit goes through an exception claim instead.</p>
+
+{% if waiting %}
+<div class="card">
+  <h2 class="mt-0">Waiting for my decision</h2>
+  {% for r in waiting %}
+  <div id="red-{{ r.pk }}" class="mb-1">
+    <p><strong>{{ r.employee.full_name }}</strong>: {{ r.days }} day(s) off the opening line earned {{ r.line.work_date|date:"M d, Y" }} (now {{ r.line.credited_days }} day(s)).<br>
+    Reason: {{ r.reason }}<br>Evidence: {{ r.evidence_reference }}<br>
+    <span class="muted">Filed by {{ r.filed_by.full_name }}, {{ r.filed_at|date:"M d, Y g:i A" }}. {{ r.get_status_display }}</span></p>
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="reduction" value="{{ r.pk }}">
+      <input type="text" name="notes" placeholder="Remark (required to disapprove)" size="50">
+      {% if r.status == "FILED" and not r.one_step %}
+      <button type="submit" name="action" value="endorse">Endorse</button>
+      {% else %}
+      <button type="submit" name="action" value="approve">Approve and reduce the line</button>
+      {% endif %}
+      <button type="submit" name="action" value="reject" class="btn-danger">Disapprove</button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if may_file %}
+<div class="card">
+  <h2 class="mt-0">File a reduction</h2>
+  {% if entry_open %}
+  <p>Opening-balance entry is still open until {{ lock_date }}. Until then a wrong line is voided and entered again on <a href="{% url 'cto:opening_balances' %}">CTO Opening Balances</a>.</p>
+  {% else %}
+  <form method="get">
+    <label>Employee
+      <select name="employee" onchange="this.form.submit()" data-picker>
+        <option value="">— choose —</option>
+        {% for e in employees %}<option value="{{ e.pk }}" {% if target and e.pk == target.pk %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit">Show</button></noscript>
+  </form>
+  {% if target %}
+    {% if not may_file_for_target %}
+    <p>You cannot file a reduction for {{ target.full_name }} (never for yourself; the AO only when no other HR Administrator exists).</p>
+    {% elif not lines %}
+    <p>{{ target.full_name }} has no opening line still in the balance.</p>
+    {% else %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="file">
+      <p><label>Opening line
+        <select name="line" required>
+          {% for l in lines %}<option value="{{ l.pk }}" {% if line and l.pk == line.pk %}selected{% endif %}>Earned {{ l.work_date|date:"M d, Y" }}: {{ l.credited_days }} day(s), {{ l.left }} not yet held or used</option>{% endfor %}
+        </select></label></p>
+      <p><label>Days to take off <input type="number" name="days" step="0.001" min="0.001" required></label></p>
+      <p><label>Reason <textarea name="reason" rows="2" cols="60" required></textarea></label></p>
+      <p><label>Evidence reference <input type="text" name="evidence" maxlength="200" size="50" required placeholder="e.g. paper CTO record, memo no., logbook page"></label></p>
+      <button type="submit">File reduction</button>
+    </form>
+    {% endif %}
+  {% endif %}
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h2 class="mt-0">All reductions</h2>
+  <div class="table-wrap"><table>
+    <tr><th>#</th><th>Employee</th><th>Line earned</th><th>Days</th><th>Reason / evidence</th><th>Filed</th><th>Status</th><th>History</th></tr>
+    {% for r in rows %}
+    <tr id="red-{{ r.pk }}-row">
+      <td>{{ r.pk }}</td><td>{{ r.employee.full_name }}</td><td>{{ r.line.work_date|date:"M d, Y" }}</td>
+      <td>{{ r.days }}{% if r.days_after is not None %}<br><span class="muted">{{ r.days_before }} → {{ r.days_after }}</span>{% endif %}</td>
+      <td>{{ r.reason }}<br><span class="muted">{{ r.evidence_reference }}</span></td>
+      <td>{{ r.filed_by.full_name }}<br><span class="muted">{{ r.filed_at|date:"M d, Y" }}</span></td>
+      <td>{{ r.get_status_display }}</td>
+      <td>{% for a in r.actions.all %}<div class="muted">{{ a.acted_at|date:"M d" }} {{ a.action }} - {{ a.acted_by.full_name }}{% if a.notes and a.action != "file" %}: {{ a.notes }}{% endif %}</div>{% endfor %}</td>
+    </tr>
+    {% empty %}<tr><td colspan="8">No reductions.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}
