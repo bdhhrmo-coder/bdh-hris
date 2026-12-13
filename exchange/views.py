@@ -62,7 +62,24 @@ def exchange_apply(request):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
         cutoff = DutySchedule.default_cutoff(y, m)
         deadlines.append((date(y, m, 1), cutoff - timedelta(days=7)))
-    return render(request, "exchange/exchange_apply.html", {"form": form, "deadlines": deadlines})
+    context = {"form": form, "deadlines": deadlines}
+    from formkit.spec import enabled
+    if not enabled("exchange"):
+        return render(request, "exchange/exchange_apply.html", context)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import EXCHANGE_ROUTE, EXCHANGE_SPEC
+    spec = replace(EXCHANGE_SPEC, breadcrumb=(("My Exchanges", reverse("exchange:my_exchanges")),
+                                              ("Request duty exchange", None)))
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   route=EXCHANGE_ROUTE, cancel_url=reverse("exchange:my_exchanges")))
+    return render(request, "exchange/exchange_apply_fk.html", context)
 
 
 @login_required
