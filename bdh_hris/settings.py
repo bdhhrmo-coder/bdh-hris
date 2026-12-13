@@ -494,7 +494,8 @@ HR_DOCUMENT_OWNERS = [
 ]
 
 
-# Kaagapay form framework (formkit, owner decision 2026-12-13): the forms that use the three-pane
-# layout. Env BDH_HRIS_FORMKIT_FORMS, comma-separated (default "leave"); blank = every form keeps its
+# Kaagapay form framework (formkit, owner decision 2026-12-13): the forms that use the formkit
+# layout (three panes or one column, per the Part B inventory). One key per form. Env
+# BDH_HRIS_FORMKIT_FORMS, comma-separated (default below); blank = every form keeps its
 # old one-page layout (the quick way back if something goes wrong on the test PC).
-FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave").split(",") if x.strip())
+FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave,cto").split(",") if x.strip())

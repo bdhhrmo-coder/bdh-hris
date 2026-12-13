@@ -167,4 +167,18 @@ document.addEventListener("alpine:init", () => {
     },
   };
   });
+
+  /* One-column pages (formkit/single.html): jump links from the error summary and clearing a field's
+     error look once it is changed. No completion figure on short forms (Part D: only very long forms). */
+  Alpine.data("formkitSingle", () => ({
+    init() {
+      const clear = (e) => { const w = e.target.closest(".fk-field"); if (w) w.classList.remove("has-error"); };
+      this.$el.addEventListener("input", clear);
+      this.$el.addEventListener("change", clear);
+    },
+    jump(fieldId) {
+      const f = document.getElementById(fieldId);
+      if (f) { f.scrollIntoView({ block: "center" }); f.focus(); }
+    },
+  }));
 });

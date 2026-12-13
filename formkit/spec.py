@@ -63,6 +63,8 @@ def error_summary(spec, form):
     Errors not tied to a field (non-field errors) go first, under no section."""
     sections = [BoundSection(s, i) for i, s in enumerate(spec.sections, start=1)]
     by_key = {b.key: b for b in sections}
+    if form is None:            # a page made only of repeating lines (their errors come as extra_errors)
+        return sections, []
     general = list(form.non_field_errors()) if form.is_bound else []
     if form.is_bound:
         for name, errs in form.errors.items():
@@ -86,10 +88,20 @@ def certification_error(spec, data):
     return ""
 
 
-def formkit_context(spec, form, *, status_html="", reference="", requestor="", filed_html="", route=()):
+def enabled(key):
+    """True when the form `key` uses formkit (settings.FORMKIT_FORMS, env BDH_HRIS_FORMKIT_FORMS).
+    Off = the module's old page, unchanged."""
+    from django.conf import settings
+    return key in getattr(settings, "FORMKIT_FORMS", ())
+
+
+def formkit_context(spec, form, *, status_html="", reference="", requestor="", filed_html="", route=(),
+                    cancel_url="", extra_errors=()):
     """The template context for formkit/shell.html. `route` is a list of step names shown in the summary
-    pane (display only, written by the module from its own routing rules)."""
+    pane (display only, written by the module from its own routing rules). `form` may be None for a page
+    made only of repeating lines; their errors go in `extra_errors` (plain text, listed first)."""
     sections, general = error_summary(spec, form)
+    general = general + list(extra_errors)   # e.g. errors of repeating lines: "Date 2: ..."
     first_error = next((s.key for s in sections if s.errors), "")
     error_count = len(general) + sum(len(s.errors) for s in sections)
     return {
@@ -103,4 +115,5 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
         "fk_requestor": requestor,
         "fk_filed_html": filed_html,
         "fk_route": list(route),
+        "fk_cancel_url": cancel_url,
     }

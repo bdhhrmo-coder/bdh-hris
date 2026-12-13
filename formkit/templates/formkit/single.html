@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static formkit %}
+{# Kaagapay form framework: the ONE-COLUMN layout for short forms (Part B inventory, approved 2026-12-13).
+   Same header, error summary and fields as the three-pane page, but every section shows at once, with no
+   section list, no summary pane and no completion figure. Modules extend this page, pass
+   formkit_context(...) and give each Section a `template` with its fields. #}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
+{% block content %}
+<div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
+<div class="fk fk-single" x-data="formkitSingle()">
+
+  <header class="fk-header">
+    {% if fk.breadcrumb %}<nav class="fk-crumbs" aria-label="Breadcrumb"><ol>{% for label, url in fk.breadcrumb %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
+    <div class="fk-title-row">
+      <h1>{% block fk_title %}{{ fk.title }}{% endblock %}</h1>
+      {% if fk_status_html %}<span class="fk-status">{{ fk_status_html }}</span>{% endif %}
+    </div>
+    {% if fk.description %}<p class="fk-desc">{{ fk.description }}</p>{% endif %}
+    {% if fk_route %}<p class="fk-route-line"><span class="muted">Route:</span> {% for step in fk_route %}<span class="fk-route-step">{{ step }}</span>{% endfor %}</p>{% endif %}
+    {% block fk_header_extra %}{% endblock %}
+  </header>
+
+  {% block fk_before %}{% endblock %}
+
+  {% include "formkit/_errors.html" with single=True %}
+
+  <form method="post" class="fk-main card" novalidate {% block fk_form_attrs %}{% endblock %}>
+    {% csrf_token %}
+    <p class="fk-legend muted">Fields marked <span class="fk-req">*</span> are required.</p>
+    {% for s in fk_sections %}
+    <section class="fk-section" data-fk-section="{{ s.key }}"{% if fk_sections|length > 1 %} aria-labelledby="fk-h-{{ s.key }}"{% endif %}>
+      {% if fk_sections|length > 1 %}<h2 id="fk-h-{{ s.key }}">{{ s.spec.title }}</h2>{% endif %}
+      {% if s.spec.description %}<p class="fk-sec-desc">{{ s.spec.description }}</p>{% endif %}
+      <div class="fk-fields">{% include s.spec.template %}</div>
+    </section>
+    {% endfor %}
+    {% if fk.guidance %}<ul class="fk-guidance fk-guidance-inline">{% for g in fk.guidance %}<li>{{ g }}</li>{% endfor %}</ul>{% endif %}
+    <div class="fk-actions">
+      {% block fk_cancel %}{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}{% endblock %}
+      <span class="fk-actions-gap"></span>
+      <button type="submit" class="fk-submit">{% block fk_submit_label %}Submit{% endblock %}</button>
+    </div>
+  </form>
+</div>
+</div>
+{% endblock %}
+{% block extra_scripts %}<script src="{% static 'js/formkit.js' %}"></script>{% endblock %}

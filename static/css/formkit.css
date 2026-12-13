@@ -151,3 +151,17 @@
 .fk-side-bal-value.bal-type-out { color: var(--red-700); }
 .fk-side-bal-value small { font-size: 0.8rem; font-weight: 400; color: var(--gray-600); }
 .fk-side-bal-sub { margin: 0 0 4px; font-size: 0.82rem; color: var(--gray-600); }
+
+/* One-column layout for short forms (formkit/single.html): the forms width (880 px), every section shown. */
+.fk-single { max-width: 880px; }
+.fk-single .fk-section + .fk-section { border-top: 1px solid var(--gray-200); margin-top: var(--space-3); padding-top: var(--space-2); }
+.fk-route-line { margin: 6px 0 0; font-size: 0.88rem; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.fk-route-step { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 999px; padding: 1px 10px; }
+.fk-route-step + .fk-route-step::before { content: "›"; margin: 0 6px 0 -2px; color: var(--gray-400); }
+.fk-guidance-inline { margin: var(--space-2) 0 0; }
+.fk-facts-strip { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); background: var(--surface);
+  border: 1px solid var(--gray-200); border-radius: var(--radius); padding: var(--space-1) var(--space-2); }
+.fk-facts-strip div { display: flex; flex-direction: column; }
+.fk-facts-strip dt { color: var(--gray-600); font-size: 0.8rem; }
+.fk-facts-strip dd { margin: 0; font-weight: 700; font-size: 1.05rem; color: var(--navy-900); }
+.fk-facts-strip dd small { font-weight: 400; font-size: 0.82rem; color: var(--gray-600); }

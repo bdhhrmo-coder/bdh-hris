@@ -20,18 +20,7 @@
 
   {% block fk_before %}{% endblock %}
 
-  {% if fk_error_count %}
-  <div class="fk-errors" role="alert" tabindex="-1" x-init="$nextTick(() => $el.focus())">
-    <h2><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>
-      {{ fk_error_count }} item{{ fk_error_count|pluralize }} need{{ fk_error_count|pluralize:"s," }} correction. Nothing was submitted.</h2>
-    {% for e in fk_general_errors %}<p>{{ e }}</p>{% endfor %}
-    {% for s in fk_sections %}{% if s.errors %}
-    <p class="fk-errors-sec">{{ s.number }}. {{ s.spec.title }}</p>
-    <ul>{% for fid, label, msg in s.errors %}
-      <li><a href="#{{ fid }}" @click.prevent="jump('{{ s.key }}', '{{ fid }}')">{{ label }}: {{ msg }}</a></li>{% endfor %}
-    </ul>{% endif %}{% endfor %}
-  </div>
-  {% endif %}
+  {% include "formkit/_errors.html" %}
 
   <div class="fk-grid">
     {# Left pane: section navigator (a drop-down list below 1024 px) #}

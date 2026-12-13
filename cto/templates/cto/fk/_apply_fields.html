@@ -1,0 +1,5 @@
+{% load formkit %}
+{% fk_field form.start_date required=True %}
+{% fk_field form.end_date required=True %}
+{% fk_field form.number_of_days required=True help="Half days allowed, for example 0.5 or 1.5." %}
+{% fk_field form.reason wide=True %}

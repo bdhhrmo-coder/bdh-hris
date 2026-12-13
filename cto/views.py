@@ -428,8 +428,22 @@ def cto_apply(request):
 
     from .balances import upcoming_text
 
-    return render(request, "cto/cto_apply.html", {"form": form, "balance": compute_available_cto_balance(employee),
-                                                  "upcoming": upcoming_text(employee)})
+    context = {"form": form, "balance": compute_available_cto_balance(employee), "upcoming": upcoming_text(employee)}
+    from formkit.spec import enabled
+    if not enabled("cto"):
+        return render(request, "cto/cto_apply.html", context)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import CTO_APPLY_SPEC, CTO_ROUTE
+    from dataclasses import replace
+    spec = replace(CTO_APPLY_SPEC, breadcrumb=(("My CTO", reverse("cto:my_cto")), ("Apply for CTO", None)))
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   route=CTO_ROUTE, cancel_url=reverse("cto:my_cto")))
+    return render(request, "cto/cto_apply_fk.html", context)
 
 
 @login_required
