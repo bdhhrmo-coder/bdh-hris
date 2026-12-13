@@ -513,7 +513,24 @@ def ambulance_new(request):
             messages.success(request, f"{vr.reference} recorded." + (" Record the return when the ambulance is "
                                                                      "back." if vr.status == V.OUT else ""))
             return redirect("vehicles:detail", vr.pk)
-    return render(request, "vehicles/ambulance_form.html", {"form": form})
+    from formkit.spec import enabled
+    if not enabled("ambulance"):
+        return render(request, "vehicles/ambulance_form.html", {"form": form})
+    # Kaagapay form framework (one column, owner exception 2026-12-13): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import AMBULANCE_ROUTE, AMBULANCE_SPEC
+    back = reverse("vehicles:ambulance")
+    spec = replace(AMBULANCE_SPEC, breadcrumb=(("Ambulance Log", back), ("Record Ambulance Trip", None)))
+    ctx = {"form": form}
+    ctx.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet recorded</span>'),
+                               cancel_url=back, route=AMBULANCE_ROUTE))
+    return render(request, "vehicles/ambulance_form_fk.html", ctx)
 
 
 @login_required

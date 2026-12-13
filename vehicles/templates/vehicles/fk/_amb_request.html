@@ -1,0 +1,12 @@
+{# Ambulance trip form part, shared by vehicles/ambulance_form.html and the formkit page (ambulance_form_fk.html). #}
+    <div class="jo-grid">
+      {% include "vehicles/_field.html" with fld=form.unit %}
+      {% include "vehicles/_field.html" with fld=form.received_at now=1 %}
+      {% include "vehicles/_field.html" with fld=form.destination full=1 %}
+      <div class="full"><label class="jo-lbl">{{ form.medical_purpose.label }}</label>
+        {% for k, lbl in form.medical_purpose.field.choices %}<label style="margin-right:14px"><input type="radio" name="medical_purpose" value="{{ k }}"{% if form.medical_purpose.value == k %} checked{% endif %} required> {{ lbl }}</label>{% endfor %}
+        {% for e in form.medical_purpose.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}</div>
+      {% include "vehicles/_field.html" with fld=form.purpose full=1 %}
+      <div class="full"><label class="jo-lbl">{{ form.available.label }}</label>
+        {% for k, lbl in form.available.field.choices %}<label style="margin-right:14px"><input type="radio" name="available" value="{{ k }}" x-model="avail" @change="if (avail === 'no') $nextTick(() => $refs.handling.focus())"> {{ lbl }}</label>{% endfor %}</div>
+    </div>

@@ -16,3 +16,21 @@ VEHICLE_SPEC = FormSpec(
                 template="vehicles/fk/_when.html"),
     ),
 )
+
+# Record Ambulance Trip (step veh-2): one column, owner exception 2026-12-13 (recorded right after the phone call).
+# No draft. No patient field exists; the page keeps the warning.
+AMBULANCE_SPEC = FormSpec(
+    key="ambulance",
+    title="Record Ambulance Trip",
+    description="Phone the ambulance driver first, then record the trip right after. The AO notes it; there is no approval step.",
+    request_type="Ambulance trip",
+    sections=(
+        Section("request", "The request", fields=("unit", "received_at", "destination", "medical_purpose", "purpose",
+                                                  "available"), template="vehicles/fk/_amb_request.html"),
+        Section("trip", "The trip", fields=("unavailable_handling", "vehicle", "driver", "actual_out", "odometer_out",
+                                            "actual_back", "odometer_in", "fuel_litres", "fuel_ref", "incident",
+                                            "incident_text", "incident_ref"),
+                template="vehicles/fk/_amb_trip_fk.html"),
+    ),
+)
+AMBULANCE_ROUTE = ("Unit staff, Dispatcher or driver records", "AO notes it")

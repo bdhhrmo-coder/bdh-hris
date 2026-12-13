@@ -1,4 +1,4 @@
 {% extends "base.html" %}
 {% load static vehicles_ui tz %}
 {% block page_background %}{% if page_watermark %}<div class="page-watermark is-faint{% if page_watermark_fixed %} is-fixed{% endif %}" aria-hidden="true"><img src="{% static 'images/bdh-logo.png' %}" alt=""><span>RIGHT CARE, RIGHT HERE</span></div>{% endif %}{% endblock %}
-{% block content %}<div class="veh">{% get_current_timezone as veh_tz %}<script>function vehSetNow(id){const f=new Intl.DateTimeFormat("en-CA",{timeZone:"{{ veh_tz }}",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}),q={};f.formatToParts(new Date()).forEach(x=>q[x.type]=x.value);const el=document.getElementById(id);el.value=`${q.year}-${q.month}-${q.day}T${q.hour}:${q.minute}`;el.dispatchEvent(new Event("input"));}</script>{% block veh_tabs %}{% endblock %}{% block veh_content %}{% endblock %}</div>{% endblock %}
+{% block content %}<div class="veh">{% include "vehicles/_setnow.html" %}{% block veh_tabs %}{% endblock %}{% block veh_content %}{% endblock %}</div>{% endblock %}

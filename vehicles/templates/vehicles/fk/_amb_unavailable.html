@@ -1,0 +1,6 @@
+{# Ambulance trip form part, shared by vehicles/ambulance_form.html and the formkit page (ambulance_form_fk.html). #}
+    <div class="jo-grid">
+      <div><label class="jo-lbl" for="{{ form.unavailable_handling.id_for_label }}">{{ form.unavailable_handling.label }}</label>{{ form.unavailable_handling }}
+        {% for e in form.unavailable_handling.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+        <div class="jo-help">"Other": say how in the short note above.</div></div>
+    </div>
