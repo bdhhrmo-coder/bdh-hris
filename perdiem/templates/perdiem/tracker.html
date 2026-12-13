@@ -75,7 +75,7 @@
     <tr><td>{{ r.trip.employee.full_name }}</td><td>{{ r.trip.destination }}</td><td>{{ r.trip.start_date|date:"M d" }} - {{ r.trip.end_date|date:"M d, Y" }}</td>
       <td>{{ r.rec.amount|default:"" }}</td><td>{{ r.rec.release_ref|default:"" }}</td><td>{{ r.rec.due_on|date:"M d, Y" }}</td>
       <td>{{ r.rec.liquidation_ref|default:"" }}</td>
-      <td><span class="badge {% if r.status == 'Overdue' %}badge-rejected{% elif r.status == 'Liquidated' %}badge-approved{% else %}badge-pending{% endif %}">{{ r.status }}</span></td>
+      <td><span class="badge {% if r.status == 'Overdue' %}badge-not-approved{% elif r.status == 'Liquidated' %}badge-approved{% else %}badge-pending{% endif %}">{{ r.status }}</span></td>
       <td><a href="?month={{ month|date:'Y-m' }}&amp;trip={{ r.trip.pk }}#focus">Open</a></td></tr>
     {% empty %}<tr><td colspan="9">No Travel Orders with Per Diem in this month.</td></tr>{% endfor %}
   </table></div>
