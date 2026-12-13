@@ -1,0 +1,6 @@
+{% extends "formkit/shell.html" %}
+{# Activity on the form framework (activities/formspec.py). Same fields, invite lines and POST as form.html. #}
+{% block title %}{% if a %}Change activity{% else %}New activity{% endif %}{% endblock %}
+{% block fk_title %}{% if a %}Change this activity{% else %}New activity{% endif %}{% endblock %}
+{% block fk_before %}{% if a and a.series %}<div class="msg info">This date is part of a repeat. Changes here apply to <strong>this date only</strong>.</div>{% endif %}{% endblock %}
+{% block fk_submit_label %}{% if a %}Save changes{% else %}Save and notify{% endif %}{% endblock %}

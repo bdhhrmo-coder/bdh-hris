@@ -131,6 +131,32 @@ def detail(request, pk):
     })
 
 
+def _form_page(request, form, a=None):
+    from formkit.spec import enabled
+    if not enabled("activity"):
+        return render(request, "activities/form.html", {"form": form, "a": a})
+    # Kaagapay form framework (three panes): same form, invite lines and POST; new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import ACTIVITY_SPEC
+    back = reverse("activities:detail", args=[a.pk]) if a else reverse("activities:calendar")
+    spec = ACTIVITY_SPEC
+    if a:   # repeats are set when the activity is created; a change touches one date only
+        spec = replace(spec, title="Change this activity", sections=tuple(s for s in spec.sections if s.key != "repeat"))
+    spec = replace(spec, breadcrumb=(("Activity Calendar", reverse("activities:calendar")),
+                                     ("Change activity" if a else "New activity", None)))
+    status = "Scheduled" if a else "New, not yet saved"
+    ctx = {"form": form, "a": a}
+    ctx.update(formkit_context(spec, form, cancel_url=back,
+                               status_html=format_html('<span class="badge fk-badge-new">{}</span>', status)))
+    return render(request, "activities/form_fk.html", ctx)
+
+
 @login_required
 def create(request):
     _require_encoder(request)
@@ -143,7 +169,7 @@ def create(request):
         extra = f" {len(made)} dates were created." if len(made) > 1 else ""
         messages.success(request, f"Activity saved and the invitees were notified.{extra}")
         return redirect("activities:detail", pk=made[0].pk)
-    return render(request, "activities/form.html", {"form": form})
+    return _form_page(request, form)
 
 
 @login_required
@@ -158,7 +184,7 @@ def edit(request, pk):
         moved = services.edit(a, form.cleaned_data, form.invite_lines(), request.user)
         messages.success(request, "Activity moved; the invitees were told." if moved else "Activity updated.")
         return redirect("activities:detail", pk=pk)
-    return render(request, "activities/form.html", {"form": form, "a": a})
+    return _form_page(request, form, a)
 
 
 @login_required

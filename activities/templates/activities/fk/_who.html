@@ -1,0 +1,18 @@
+{% load formkit %}{# Activity, formkit page: the same invite lines as form.html (same names). #}
+{% fk_field form.hospital_wide %}
+<fieldset class="fk-line fk-wide">
+  <legend>Required to attend</legend>
+  <div class="fk-fields">
+    {% fk_field form.req_sections %}
+    {% fk_field form.req_units %}
+  </div>
+  <div class="fk-field fk-wide"><span class="fk-label">People</span>{% include "components/people_checkgroup.html" with field=form.req_people legend="Required people" %}</div>
+</fieldset>
+<details class="fk-line fk-wide"{% if form.has_optional %} open{% endif %}>
+  <summary class="fk-label">Optional (invite without requiring attendance)</summary>
+  <div class="fk-fields">
+    {% fk_field form.opt_sections %}
+    {% fk_field form.opt_units %}
+  </div>
+  <div class="fk-field fk-wide"><span class="fk-label">People</span>{% include "components/people_checkgroup.html" with field=form.opt_people legend="Optional people" %}</div>
+</details>
