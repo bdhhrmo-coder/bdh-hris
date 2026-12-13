@@ -498,4 +498,4 @@ HR_DOCUMENT_OWNERS = [
 # layout (three panes or one column, per the Part B inventory). One key per form. Env
 # BDH_HRIS_FORMKIT_FORMS, comma-separated (default below); blank = every form keeps its
 # old one-page layout (the quick way back if something goes wrong on the test PC).
-FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave,cto,exchange,attendance,attendance_minor").split(",") if x.strip())
+FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave,cto,exchange,attendance,attendance_minor,official_request").split(",") if x.strip())

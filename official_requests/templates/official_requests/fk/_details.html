@@ -1,0 +1,16 @@
+{% load formkit %}
+<template x-if="t === 'OFFICIAL_BUSINESS' || t === 'TRAVEL'"><div class="fk-wide">
+  {% fk_field form.destination required=True wide=True %}
+</div></template>
+<template x-if="t === 'TRAVEL'"><div class="fk-wide">
+  {% fk_field form.vehicle wide=True %}
+</div></template>
+<template x-if="t === 'OFFICIAL_BUSINESS'"><div class="fk-wide fk-fields">
+  {% fk_field form.expenses_authorized required=True %}
+  {% fk_field form.transportation_allowed required=True %}
+</div></template>
+{% fk_field form.purpose wide=True %}
+<template x-if="t === 'OT_RESTDAY_HOLIDAY'"><div class="fk-wide fk-fields">
+  {% fk_field form.hours_requested required=True %}
+  {% fk_field form.is_restday_or_holiday %}
+</div></template>

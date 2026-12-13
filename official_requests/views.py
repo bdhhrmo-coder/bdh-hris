@@ -41,7 +41,25 @@ def request_apply(request):
     else:
         form = OfficialRequestForm(acting_employee=acting_employee)
 
-    return render(request, "official_requests/request_apply.html", {"form": form})
+    from formkit.spec import enabled
+    if not enabled("official_request"):
+        return render(request, "official_requests/request_apply.html", {"form": form})
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import REQUEST_SPEC, ROUTE_RECORDED, ROUTES
+    spec = replace(REQUEST_SPEC, breadcrumb=(("My Requests", reverse("official_requests:my_requests")),
+                                             ("File a request", None)))
+    context = {"form": form, "routes": ROUTES, "route_recorded": ROUTE_RECORDED,
+               "recorded_only": acting_employee.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)}
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   cancel_url=reverse("official_requests:my_requests")))
+    return render(request, "official_requests/request_apply_fk.html", context)
 
 
 @login_required

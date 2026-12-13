@@ -1,0 +1,13 @@
+{% extends "formkit/single.html" %}
+{# Single request on the form framework (official_requests/formspec.py). Same fields, same POST as request_apply.html. #}
+{% block title %}New request{% endblock %}
+{% block fk_scope_attrs %}x-data="{ t: '{{ form.request_type.value|default_if_none:''|escapejs }}' }"{% endblock %}
+{% block fk_header_extra %}
+{% if recorded_only %}
+<p class="fk-route-line"><span class="muted">Route:</span> {% for step in route_recorded %}<span class="fk-route-step">{{ step }}</span>{% endfor %}</p>
+{% else %}
+{% for code, steps in routes.items %}
+<p class="fk-route-line" x-show="t === '{{ code }}'" x-cloak><span class="muted">Route:</span> {% for step in steps %}<span class="fk-route-step">{{ step }}</span>{% endfor %}</p>
+{% endfor %}
+{% endif %}
+{% endblock %}
