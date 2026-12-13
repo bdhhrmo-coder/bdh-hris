@@ -1,7 +1,7 @@
 """Per Diem and Liquidation rules (plan F1-F6, 2026-11-29; CLAUDE.md §27).
 
 The system records, reminds and lists; HR releases and checks the
-liquidation, and the due date is the one HR types (no rule is invented)."""
+liquidation, and liquidation is due 5 working days after the trip."""
 
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
@@ -93,7 +93,15 @@ def _amount(value):
     return amount
 
 
-def record_release(actor, trip, amount, released_on, release_ref, due_on, description, user):
+def due_date(trip):
+    """Owner rule (2026-12-13): liquidation is due five (5) working days after the activity (the trip's last day).
+    Working days = Monday to Friday minus the Holidays list."""
+    from employees.holidays import add_working_days
+
+    return add_working_days(trip.end_date, settings.PER_DIEM_RULES["LIQUIDATE_WITHIN_WORKING_DAYS"])
+
+
+def record_release(actor, trip, amount, released_on, release_ref, description, user):
     err = entry_error(actor, trip)
     if err:
         raise ValidationError(err)
@@ -104,10 +112,9 @@ def record_release(actor, trip, amount, released_on, release_ref, due_on, descri
                               "release is a remark with its reference.")
     if not (release_ref or "").strip():
         raise ValidationError("The release reference no. is required.")
-    if released_on is None or due_on is None:
-        raise ValidationError("The release date and the liquidation due date are required.")
-    if due_on < released_on:
-        raise ValidationError("The liquidation due date cannot be before the release date.")
+    if released_on is None:
+        raise ValidationError("The release date is required.")
+    due_on = due_date(trip)
     rec = PerDiemRecord.objects.create(trip=trip, amount=_amount(amount), released_on=released_on,
                                        release_ref=release_ref.strip(), due_on=due_on,
                                        description=(description or "").strip(), entered_by=user)

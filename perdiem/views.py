@@ -63,8 +63,8 @@ def tracker(request):
             if action == "release":
                 trip = get_object_or_404(rules.per_diem_trips(), pk=request.POST.get("trip"))
                 rules.record_release(actor, trip, request.POST.get("amount"), parse_date(request.POST.get("released_on") or ""),
-                                     request.POST.get("release_ref", ""), parse_date(request.POST.get("due_on") or ""),
-                                     request.POST.get("description", ""), request.user)
+                                     request.POST.get("release_ref", ""), request.POST.get("description", ""),
+                                     request.user)
                 messages.success(request, "Release recorded.")
             else:
                 rec = get_object_or_404(PerDiemRecord, pk=request.POST.get("record"))
@@ -107,6 +107,7 @@ def tracker(request):
         "rows": rows, "month": month, "status_filter": status_filter, "statuses": rules.STATUSES,
         "overdue": _overdue(today), "today": today, "days_before": rules.days_before(),
         "focus_trip": focus_trip, "focus_rec": focus_rec,
+        "focus_due": rules.due_date(focus_trip) if focus_trip else None,
         "focus_error": rules.entry_error(actor, focus_trip) if focus_trip else None,
         "focus_actions": focus_rec.actions.select_related("acted_by") if focus_rec else [],
         "may_enter": rules.is_hr(actor),

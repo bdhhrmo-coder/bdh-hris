@@ -2,7 +2,7 @@
 {% block title %}Per Diem and Liquidation{% endblock %}
 {% block content %}
 <h1>Per Diem and Liquidation</h1>
-<p class="muted">One line per traveller on a Travel Order with Per Diem, once the COH has recommended it. HR records the release (amount, date, release reference no., liquidation due date) and later the liquidation (date and reference no.). A refund or an additional release is a remark with its reference no.; no balance is kept. The traveller is reminded {{ days_before }} days before the due date; once overdue, the traveller and their supervisor are told. Whoever assigned the trip's vehicle does not record its money.</p>
+<p class="muted">One line per traveller on a Travel Order with Per Diem, once the COH has recommended it. HR records the release (amount, date, release reference no.); the liquidation is due 5 working days after the trip's last day and later the liquidation (date and reference no.). A refund or an additional release is a remark with its reference no.; no balance is kept. The traveller is reminded {{ days_before }} days before the due date; once overdue, the traveller and their supervisor are told. Whoever assigned the trip's vehicle does not record its money.</p>
 
 {% if overdue %}
 <div class="card">
@@ -37,7 +37,8 @@
     <p><label>Amount <input type="text" name="amount" inputmode="decimal" required></label>
        <label>Released on <input type="date" name="released_on" required></label>
        <label>Release reference no. <input type="text" name="release_ref" maxlength="100" required></label>
-       <label>Liquidation due <input type="date" name="due_on" required></label></p>
+       </p>
+    <p>Liquidation due: <strong>{{ focus_due|date:"M d, Y" }}</strong> <span class="muted">(5 working days after the trip's last day)</span></p>
     <p><label>Description / details <textarea name="description" rows="2" cols="60"></textarea></label></p>
     <button type="submit">Record release</button>
   </form>

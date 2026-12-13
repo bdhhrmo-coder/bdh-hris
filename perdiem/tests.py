@@ -39,9 +39,9 @@ class Base(TestCase):
                                  end_date=date(2027, 2, 5), destination="Puerto Princesa", purpose="Seminar",
                                  expenses_authorized=expenses, status=status)
 
-    def release(self, actor=None, trip=None, due=date(2027, 3, 7)):
+    def release(self, actor=None, trip=None):
         return rules.record_release(actor or self.hr, trip or self.trip, "1500.00", date(2027, 2, 1), "DV 2027-02-011",
-                                    due, "Meals and lodging, 3 days", (actor or self.hr).user)
+                                    "Meals and lodging, 3 days", (actor or self.hr).user)
 
 
 class RuleTests(Base):
@@ -55,13 +55,20 @@ class RuleTests(Base):
 
     def test_release_and_liquidation(self):
         rec = self.release()
-        self.assertEqual(rules.status(rec, date(2027, 2, 10)), rules.RELEASED)
-        self.assertEqual(rules.status(rec, date(2027, 3, 3)), rules.DUE_SOON)
-        self.assertEqual(rules.status(rec, date(2027, 3, 8)), rules.OVERDUE)
+        self.assertEqual(rec.due_on, date(2027, 2, 12))  # trip ends Fri Feb 5: 5 working days after
+        self.assertEqual(rules.status(rec, date(2027, 2, 6)), rules.RELEASED)
+        self.assertEqual(rules.status(rec, date(2027, 2, 9)), rules.DUE_SOON)
+        self.assertEqual(rules.status(rec, date(2027, 2, 13)), rules.OVERDUE)
         rules.record_liquidation(self.hr, rec, date(2027, 3, 1), "LR-0045", self.hr.user)
         self.assertEqual(rules.status(rec, date(2027, 3, 8)), rules.LIQUIDATED)
         with self.assertRaises(ValidationError):  # one liquidation per trip
             rules.record_liquidation(self.hr, rec, date(2027, 3, 2), "LR-0046", self.hr.user)
+
+    def test_due_date_skips_weekends_and_holidays(self):
+        from employees.models import Holiday
+
+        Holiday.objects.create(date=date(2027, 2, 10), name="Made-up holiday", created_by=self.hr2.user)
+        self.assertEqual(rules.due_date(self.trip), date(2027, 2, 15))
 
     def test_one_release_per_trip_refund_is_a_remark(self):
         rec = self.release()
@@ -95,23 +102,20 @@ class RuleTests(Base):
         self.release(actor=self.hr2)
 
     def test_checks(self):
-        for kw in ({"due": date(2027, 1, 1)},):
-            with self.assertRaises(ValidationError):
-                self.release(**kw)
         with self.assertRaises(ValidationError):
-            rules.record_release(self.hr, self.trip, "-5", date(2027, 2, 1), "x", date(2027, 3, 1), "", self.hr.user)
+            rules.record_release(self.hr, self.trip, "-5", date(2027, 2, 1), "x", "", self.hr.user)
         with self.assertRaises(ValidationError):
-            rules.record_release(self.hr, self.trip, "100", date(2027, 2, 1), "", date(2027, 3, 1), "", self.hr.user)
+            rules.record_release(self.hr, self.trip, "100", date(2027, 2, 1), "", "", self.hr.user)
 
 
 class ReminderTests(Base):
     def test_reminder_then_overdue_once_each(self):
         self.release()
-        self.assertEqual(reminders.run(date(2027, 3, 1)), 0)
-        self.assertEqual(reminders.run(date(2027, 3, 2)), 1)  # 5 days before Mar 7
-        self.assertEqual(reminders.run(date(2027, 3, 3)), 0)
-        self.assertEqual(reminders.run(date(2027, 3, 8)), 1)
-        self.assertEqual(reminders.run(date(2027, 3, 9)), 0)
+        self.assertEqual(reminders.run(date(2027, 2, 6)), 0)
+        self.assertEqual(reminders.run(date(2027, 2, 7)), 1)  # 5 days before Feb 12
+        self.assertEqual(reminders.run(date(2027, 2, 8)), 0)
+        self.assertEqual(reminders.run(date(2027, 2, 13)), 1)
+        self.assertEqual(reminders.run(date(2027, 2, 14)), 0)
         self.assertEqual(Notification.objects.filter(recipient=self.staff).count(), 2)
         self.assertEqual(Notification.objects.filter(recipient=self.head).count(), 1)
         call_command("per_diem_reminders", stdout=open("/dev/null", "w"))
@@ -137,7 +141,7 @@ class PageTests(Base):
         self.client.force_login(self.hr.user)
         url = reverse("perdiem:tracker")
         self.client.post(url, {"action": "release", "trip": self.trip.pk, "amount": "1,200.50",
-                               "released_on": "2027-02-01", "release_ref": "DV-1", "due_on": "2027-03-03",
+                               "released_on": "2027-02-01", "release_ref": "DV-1",
                                "description": "Lodging"})
         rec = PerDiemRecord.objects.get()
         self.assertEqual(rec.amount, Decimal("1200.50"))

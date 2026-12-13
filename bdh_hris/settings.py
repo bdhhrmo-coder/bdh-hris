@@ -331,8 +331,9 @@ LICENSE_RULES = {
     "REMINDER_DAYS": (60, 30),
     "EXPIRING_WITHIN_DAYS": 90,
 }
-# Per Diem and Liquidation (CLAUDE.md §27): reminder this many days before the liquidation due date.
-PER_DIEM_RULES = {"REMINDER_DAYS_BEFORE": 5}
+# Per Diem and Liquidation (CLAUDE.md §27): liquidation due N working days after the trip (owner, 2026-12-13);
+# reminder this many days before the due date.
+PER_DIEM_RULES = {"LIQUIDATE_WITHIN_WORKING_DAYS": 5, "REMINDER_DAYS_BEFORE": 5}
 
 # Performance Management start date (owner decision 2026-12-02, Option A): the
 # module's code goes live with Deploy 1, but until this date its menu items,

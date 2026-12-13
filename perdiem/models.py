@@ -5,7 +5,7 @@ One record per traveller on a Travel Order with Per Diem (an
 OfficialRequest line). A plain tracker: HR records the release and the
 liquidation with their reference numbers; a refund or an additional release
 is a remark with its reference. No running balance, no Accounting access,
-no "unliquidated advance" rule. The due date is typed by HR.
+no "unliquidated advance" rule. Liquidation is due 5 working days after the trip.
 """
 
 from django.conf import settings
