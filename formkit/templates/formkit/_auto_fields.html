@@ -1,2 +1,2 @@
 {% load formkit %}{# Default section body: each field of the section in the shared look, in the order listed in the spec. #}
-{% for name in s.spec.fields %}{% with bf=form|fk_bf:name %}{% fk_field bf wide=bf.field.widget.attrs.fk_wide %}{% endwith %}{% endfor %}
+{% for name in s.spec.fields %}{% with bf=form|fk_bf:name %}{% if bf is not None %}{% fk_field bf wide=bf.field.widget.attrs.fk_wide %}{% endif %}{% endwith %}{% endfor %}

@@ -16,3 +16,36 @@ PROFILE_SPEC = FormSpec(
                 template="employees/fk/_profile_address.html"),
     ),
 )
+
+# Employee record (HR Administrator; employee_id and active status for the System Administrator), three panes
+# (Part B inventory #15, owner approval 2026-12-13). Layout only: the same EmployeeForm with its field locks, the
+# same education formset, the same "reason required for a change" rule and edit history. Key "employee_record".
+# No draft: every change is logged with its reason, so a half-saved record would be misleading.
+EMPLOYEE_SPEC = FormSpec(
+    key="employee_record",
+    title="Edit employee record",
+    description="Change only what is wrong or out of date. Every change is kept in the record's history with your reason.",
+    request_type="Employee master data",
+    sections=(
+        Section("account", "Account", "Employee ID and active status are changed by the System Administrator.",
+                fields=("employee_id", "is_active", "separation_date")),
+        Section("personal", "Personal information", "As on the Personal Data Sheet (CS Form No. 212).",
+                fields=("surname", "first_name", "middle_name", "name_extension", "date_of_birth", "sex_at_birth",
+                        "civil_status")),
+        Section("ids", "Government numbers and contact",
+                fields=("sss_number", "pagibig_number", "philhealth_number", "tin_number", "gsis_number",
+                        "residential_address", "permanent_address", "telephone_mobile", "email")),
+        Section("employment", "Employment and assignment",
+                fields=("position", "biometric_id", "item_plantilla_no", "salary_grade", "monthly_salary",
+                        "appointment_type", "employment_status", "cosp_under", "date_of_appointment", "date_hired",
+                        "original_appointment_date", "sections", "units")),
+        Section("education", "Education history", template="employees/fk/_education.html"),
+        Section("reason", "Reason for this change", fields=("reason",), template="employees/fk/_reason.html"),
+        Section("review", "Review and save", "Check what you entered. Use Edit to change a section.", review=True),
+    ),
+    guidance=(
+        "Fields you may not change are shown greyed out.",
+        "Once an employee has Assignment History lines, sections and units change only there.",
+        "The monthly salary is seen only by the HR Administrator and the employee.",
+    ),
+)

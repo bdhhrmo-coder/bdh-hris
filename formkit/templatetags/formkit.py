@@ -47,7 +47,7 @@ def fk_field(bf, required=None, help="", optional_label=True, wide=False, missin
 @register.filter
 def fk_bf(form, name):
     """form|fk_bf:"name" -> the bound field, for the generic field loop (formkit/_auto_fields.html)."""
-    return form[name]
+    return form[name] if name in form.fields else None
 
 
 @register.inclusion_tag("formkit/_embedded.html", takes_context=True)

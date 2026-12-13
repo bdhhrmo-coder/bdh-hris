@@ -1,0 +1,2 @@
+{% load formkit %}{# Employee record, formkit page: the reason kept with every change (hidden when the form is read-only). #}
+{% if form.fields.reason.widget.is_hidden %}{{ form.reason }}{% else %}{% fk_field form.reason required=True wide=True help="Required when you change anything. It is kept in the record's history." %}{% endif %}

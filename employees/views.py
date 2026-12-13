@@ -208,11 +208,32 @@ def employee_edit(request, pk):
         if not is_hr_admin:
             _lock_education_formset(education_formset)
 
-    return render(
-        request,
-        "employees/employee_form.html",
-        {"form": form, "employee": employee, "education_formset": education_formset},
-    )
+    context = {"form": form, "employee": employee, "education_formset": education_formset}
+    from formkit.spec import enabled
+    if not enabled("employee_record"):
+        return render(request, "employees/employee_form.html", context)
+    # Kaagapay form framework (three panes): same form, formset and POST; new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import EMPLOYEE_SPEC
+    back = reverse("employees:employee_detail", args=[employee.pk])
+    spec = replace(EMPLOYEE_SPEC, breadcrumb=(("Employees", reverse("employees:employee_list")),
+                                              (employee.full_name, back), ("Edit", None)))
+    extra = list(education_formset.non_form_errors()) if education_formset.is_bound else []
+    if education_formset.is_bound:
+        for i, errs in enumerate(education_formset.errors, start=1):
+            for name, msgs in errs.items():
+                for m in msgs:
+                    extra.append(f"Education entry {i}: {m}")
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge">Employee record</span>'),
+                                   reference=employee.employee_id, requestor=employee.full_name, cancel_url=back,
+                                   extra_errors=extra))
+    return render(request, "employees/employee_form_fk.html", context)
 
 
 @login_required
