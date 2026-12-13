@@ -1,0 +1,23 @@
+{# Job Order form section, shared by joborders/form.html and the formkit page (form_fk.html). #}
+<div class="fk-wide">
+    <div class="tiles t4" role="radiogroup" aria-label="Priority" id="id_priority" tabindex="-1">
+      {% for p in priorities %}
+      <label class="tile{% if p.priority == 'EMERGENCY' %} em{% endif %}" :class="pri === '{{ p.priority }}' && 'on'">
+        <input type="radio" name="priority" value="{{ p.priority }}" x-model="pri" {% if form.priority.value == p.priority %}checked{% endif %} required>
+        <b>{{ p.get_priority_display }}</b><span>{{ p.summary }}{% if p.priority == 'EMERGENCY' %} · also phone the technician{% endif %}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for e in form.priority.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+    <div class="jo-grid" style="margin-top:12px" x-show="pri === 'EMERGENCY'" x-cloak>
+      <div class="full">
+        <div class="jo-warn" style="margin-top:0"><strong>Emergency:</strong> phone the technician on duty first. This job order goes straight to GSU / ICTU; your office head and the AO note and approve it afterwards.</div>
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.call_received_at.id_for_label }}">{{ form.call_received_at.label }}</label>
+        {{ form.call_received_at }}
+        <div class="jo-help">{{ form.call_received_at.help_text }}</div>
+        {% for e in form.call_received_at.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+</div>

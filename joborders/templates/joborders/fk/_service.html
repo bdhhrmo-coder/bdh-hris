@@ -1,0 +1,53 @@
+{# Job Order form section, shared by joborders/form.html and the formkit page (form_fk.html). #}
+<div class="fk-wide">
+    <div class="tiles t4" role="radiogroup" aria-label="Type of Service" id="id_category" tabindex="-1">
+      {% for key, label, hint in categories %}
+      <label class="tile" :class="cat === '{{ key }}' && 'on'">
+        <input type="radio" name="category" value="{{ key }}" x-model="cat" @change="svc = ''; $refs.svc.value = ''" {% if form.category.value == key %}checked{% endif %} required>
+        <b>{{ label }}</b><span>{{ hint }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    {% for e in form.category.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+    <div class="jo-grid" style="margin-top:12px">
+      <div class="full">
+        <label class="jo-lbl" for="id_service_type">Service</label>
+        <div class="split-row" style="gap:8px;align-items:center;flex-wrap:wrap">
+          <select name="service_type" id="id_service_type" x-ref="svc" x-model="svc" required style="flex:1;min-width:240px">
+            <option value="">Choose a service</option>
+            {% for cat, items in services_by_cat.items %}{% for st in items %}
+            <option value="{{ st.pk }}" data-cat="{{ st.category }}" data-target="{{ st.target_label }}"
+                    data-others="{% if st.it_box == 'OTHERS' %}1{% endif %}" data-incident="{% if st.needs_incident_ref %}1{% endif %}"
+                    :hidden="cat && cat !== '{{ st.category }}'" :disabled="cat && cat !== '{{ st.category }}'"
+                    {% if form.service_type.value|stringformat:"s" == st.pk|stringformat:"s" %}selected{% endif %}>{{ st.name }}</option>
+            {% endfor %}{% endfor %}
+          </select>
+          <span class="jo-chip" x-show="target()" x-cloak x-text="'Target: ' + target()"></span>
+        </div>
+        <div class="jo-help" x-show="!cat">Choose the type of service first.</div>
+        {% for e in form.service_type.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full" x-show="flag('others')" x-cloak>
+        <label class="jo-lbl" for="{{ form.others_text.id_for_label }}">Others (specify)</label>
+        {{ form.others_text }}
+        {% for e in form.others_text.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full" x-show="flag('incident')" x-cloak>
+        <label class="jo-lbl" for="{{ form.incident_ref.id_for_label }}">Incident reference</label>
+        {{ form.incident_ref }}
+        <div class="jo-help">A CCTV review needs the incident report reference. It always goes through the AO.</div>
+        {% for e in form.incident_ref.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+    {% if duplicate %}
+    <div class="jo-warn">
+      Your office already has an open job order for this service:
+      {% if duplicate_visible %}<a href="{% url 'joborders:detail' duplicate.pk %}">{{ duplicate.reference }}</a>{% else %}{{ duplicate.reference }}{% endif %}
+      ({{ duplicate.get_status_display }}). If this is a different problem, file it anyway.
+      <div class="row-actions" style="margin-top:6px">
+        <button type="submit" name="continue_anyway" value="1" class="btn btn-secondary">File it anyway</button>
+        <a class="btn btn-secondary" href="{% url 'joborders:mine' %}">Don't file</a>
+      </div>
+    </div>
+    {% endif %}
+</div>

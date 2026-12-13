@@ -115,6 +115,33 @@ def _form_context(form, acting, job=None):
             "services_by_cat": services_by_cat, "pilot_error": services.pilot_error(acting) if acting else ""}
 
 
+def _render_form(request, ctx, acting):
+    """Job Order form: old page, or the form framework (one column) when "joborder" is on. Same form and POST."""
+    from formkit.spec import enabled
+    if not enabled("joborder"):
+        return render(request, "joborders/form.html", ctx)
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import formkit_context
+
+    from .formspec import JOBORDER_ROUTE, JOBORDER_SPEC
+    job = ctx.get("job")
+    if job is not None:
+        back = reverse("joborders:detail", args=[job.pk])
+        crumbs, status = ((job.reference, back), ("Correct and resubmit", None)), stage_badge(job)
+    else:
+        back = reverse("joborders:mine")
+        crumbs = (("My Job Orders", back), ("New Job Order", None))
+        status = format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    ctx.update(formkit_context(replace(JOBORDER_SPEC, breadcrumb=crumbs), ctx["form"], status_html=status,
+                               route=JOBORDER_ROUTE, cancel_url=back))
+    return render(request, "joborders/form_fk.html", ctx)
+
+
 @login_required
 @in_use_required
 def new(request):
@@ -131,7 +158,7 @@ def new(request):
             ctx = _form_context(form, acting)
             ctx["duplicate"] = dup
             ctx["duplicate_visible"] = access.can_view(acting, dup)
-            return render(request, "joborders/form.html", ctx)
+            return _render_form(request, ctx, acting)
         try:
             job = services.file_job(acting, request.user, fields)
         except ValidationError as e:
@@ -142,7 +169,7 @@ def new(request):
             else:
                 messages.success(request, f"{job.reference} filed.")
             return redirect("joborders:detail", job.pk)
-    return render(request, "joborders/form.html", _form_context(form, acting))
+    return _render_form(request, _form_context(form, acting), acting)
 
 
 @login_required
@@ -157,7 +184,7 @@ def edit(request, pk):
         services.resubmit(job, acting, request.user, form.job_fields())
         messages.success(request, f"{job.reference} resubmitted.")
         return redirect("joborders:detail", job.pk)
-    return render(request, "joborders/form.html", _form_context(form, acting, job))
+    return _render_form(request, _form_context(form, acting, job), acting)
 
 
 @login_required

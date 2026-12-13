@@ -1,0 +1,14 @@
+{% extends "formkit/single.html" %}
+{# Job Order on the form framework, one column (joborders/formspec.py). Same sections, fields and POST as form.html. #}
+{% block title %}{% if job %}Correct {{ job.reference }}{% else %}New Job Order{% endif %}{% endblock %}
+{% block fk_title %}{% if job %}Correct and resubmit {{ job.reference }}{% else %}New Job Order{% endif %}{% endblock %}
+{% block fk_scope_attrs %}x-data="{ cat: '{{ form.category.value|default:'' }}', svc: '{{ form.service_type.value|default:'' }}', pri: '{{ form.priority.value|default:'' }}',
+                opt() { this.svc; return this.$refs.svc ? this.$refs.svc.selectedOptions[0] : null },
+                flag(name) { const o = this.opt(); return !!(o && o.dataset[name] === '1') },
+                target() { const o = this.opt(); return o && o.value ? o.dataset.target : '' } }"
+     hx-get="{% url 'joborders:due_preview' %}" hx-trigger="load, change" hx-target="#jo-due" hx-swap="innerHTML" hx-include="#jo-form"{% endblock %}
+{% block fk_before %}{% if pilot_error %}<div class="jo-warn">{{ pilot_error }}</div>{% endif %}{% endblock %}
+{% block fk_form_attrs %}id="jo-form"{% endblock %}
+{% block fk_actions_extra %}<span class="sum jo-due-inline" id="jo-due" aria-live="polite">{% include "joborders/_due_preview.html" %}</span>{% endblock %}
+{% block fk_submit_attrs %}{% if pilot_error %}disabled{% endif %}{% endblock %}
+{% block fk_submit_label %}{% if job %}Resubmit job order{% else %}File job order{% endif %}{% endblock %}

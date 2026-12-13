@@ -1,0 +1,21 @@
+{# Job Order form section, shared by joborders/form.html and the formkit page (form_fk.html). #}
+<div class="fk-wide">
+    <div class="jo-grid">
+      <div>
+        <label class="jo-lbl" for="{{ form.location.id_for_label }}">Location</label>
+        {{ form.location }}
+        {% for e in form.location.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.equipment.id_for_label }}">Equipment / asset <span class="muted" style="font-weight:400">(optional)</span></label>
+        {{ form.equipment }}
+        {% for e in form.equipment.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div class="full">
+        <label class="jo-lbl" for="{{ form.details.id_for_label }}">Details of work</label>
+        {{ form.details }}
+        <div class="jo-help">What is wrong or what is needed. A photo can be attached on the job order page after filing.</div>
+        {% for e in form.details.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+</div>
