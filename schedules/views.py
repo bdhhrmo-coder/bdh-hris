@@ -130,7 +130,16 @@ def schedule_new(request):
         schedule = services.create_schedule(request.user, role, year, month,
                                             section=section if unit is None else None, unit=unit)
         return redirect("schedules:edit", pk=schedule.pk)
-    return render(request, "schedules/new.html", {"form": form})
+    from django.urls import reverse
+
+    from formkit.spec import form_spec, render_page
+    back = reverse("schedules:list")
+    spec = form_spec("schedule_forms", "New duty schedule", form, description=(
+        "The employees attached to the section or unit are added for you. You can add or remove people on the next "
+        "page."))
+    return render_page(request, "schedule_forms", "schedules/new.html", {"form": form}, spec, form,
+                       cancel_url=back, submit="Create and open the grid",
+                       breadcrumb=(("Duty schedules", back), ("New duty schedule", None)))
 
 
 @login_required
@@ -388,7 +397,14 @@ def shift_code_edit(request, pk=None):
         form.save()
         messages.success(request, "Shift code saved.")
         return redirect("schedules:shift_codes")
-    return render(request, "schedules/shift_code_form.html", {"form": form, "code": code})
+    from django.urls import reverse
+
+    from formkit.spec import form_spec, render_page
+    back = reverse("schedules:shift_codes")
+    title = f"Edit {code.code}" if code else "New shift code"
+    return render_page(request, "schedule_forms", "schedules/shift_code_form.html", {"form": form, "code": code},
+                       form_spec("schedule_forms", title, form), form, cancel_url=back, submit="Save",
+                       breadcrumb=(("Shift codes", back), (title, None)))
 
 
 # -- hospital-wide cut-off dates (owner decision 2026-11-03) ----------------------------
