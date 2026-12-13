@@ -79,7 +79,24 @@ def change_new(request, kind, pk):
             notify_change(change)
             messages.success(request, "Date change requested. Your approved dates stay in force until it is approved.")
             return redirect("datechange:detail", pk=change.pk)
-    return render(request, "datechange/change_new.html", {"form": form, "target": target, "kind": kind})
+    context = {"form": form, "target": target, "kind": kind}
+    from formkit.spec import enabled
+    if not enabled("datechange"):
+        return render(request, "datechange/change_new.html", context)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import DATECHANGE_SPEC
+    back = reverse("leave:leave_detail" if kind == "leave" else "cto:cto_detail", args=[target.pk])
+    spec = replace(DATECHANGE_SPEC, breadcrumb=(("Back to the request", back), ("Request date change", None)))
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   cancel_url=back))
+    return render(request, "datechange/change_new_fk.html", context)
 
 
 @login_required

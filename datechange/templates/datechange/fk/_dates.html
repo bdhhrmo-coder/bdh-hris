@@ -1,0 +1,11 @@
+{% load formkit %}
+<div class="fk-wide">
+<table class="detail-table compare-dates">
+  <tr><th></th><th>Approved dates (now)</th></tr>
+  <tr><th>Request</th><td>{% if kind == 'leave' %}{{ target.leave_type.name }}{% else %}CTO{% endif %} &middot; {{ target.number_of_days|floatformat:"-2" }} day(s)</td></tr>
+  <tr><th>Start</th><td>{{ target.start_date|date:"D, M d, Y" }}</td></tr>
+  <tr><th>End</th><td>{{ target.end_date|date:"D, M d, Y" }}</td></tr>
+</table>
+</div>
+{% fk_field form.new_start_date required=True %}
+{% fk_field form.new_end_date required=True %}
