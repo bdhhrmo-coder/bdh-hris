@@ -310,6 +310,9 @@ def record_capitol(acting, user, r, action, on_date, reference="", remark=""):
     if action == "forward":
         if r.status != RR.APPROVED:
             raise ValidationError("Already forwarded.")
+        approved = r.actions.filter(action="approve").order_by("-acted_at").first()
+        if approved and on_date < timezone.localtime(approved.acted_at).date():
+            raise ValidationError("The date sent cannot be before the COH approved it.")
         r.status, r.forwarded_on, r.forward_ref = RR.FORWARDED, on_date, reference
         notes = f"Sent {on_date:%b %d, %Y}" + (f", ref. {reference}" if reference else "")
     else:

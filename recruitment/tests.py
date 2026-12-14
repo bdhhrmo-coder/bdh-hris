@@ -235,9 +235,14 @@ class RequestTests(TestCase):
         r = self.file()
         Q.act(c.hradmin, c.hradmin.user, r, "endorse")
         Q.act(c.coh, c.coh.user, r, "approve")
+        with self.assertRaises(ValidationError):  # before the COH approved it
+            Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate() - timedelta(days=1))
         Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate())
         with self.assertRaises(ValidationError):
             Q.record_capitol(c.hradmin, c.hradmin.user, r, "capitol_return", timezone.localdate())  # no remark
+        with self.assertRaises(ValidationError):  # before it was forwarded
+            Q.record_capitol(c.hradmin, c.hradmin.user, r, "capitol_return", timezone.localdate() - timedelta(days=1),
+                             "", "x")
         Q.record_capitol(c.hradmin, c.hradmin.user, r, "capitol_return", timezone.localdate(), "", "Attach the PSIPOP")
         r.refresh_from_db()
         self.assertEqual(r.status, RR.RETURNED)
