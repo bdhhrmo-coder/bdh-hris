@@ -250,7 +250,7 @@ ACTION_MODELS = [
     "official_requests.OfficialRequestAction", "official_requests.OfficialRequestBatchAction",
     "datechange.DateChangeAction", "schedules.ScheduleAction", "outonpass.OutOnPassAction",
     "outonpass.MissedTapAction", "joborders.JobOrderAction",
-    "vehicles.VehicleRequestAction",
+    "vehicles.VehicleRequestAction", "recruitment.RecruitmentRequestAction",
 ]
 
 

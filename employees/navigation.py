@@ -77,6 +77,8 @@ MENU = [
         ("Ambulance Trips to Note", "vehicles:ambulance", "ambulance", "veh_amb_note", "Ambulance trips recorded, for the AO to note.", ""),
         ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
          "Performance results to review and contests to decide.", ""),
+        ("Recruitment Requests", "recruitment:requests", "user-round", "rec_approver",
+         "Requests to fill a vacancy, to endorse or approve.", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
          "Staff requests to change their records.", ""),
         ("Officer-in-Charge (OIC)", "oic_home", "calendar-clock", "can_designate_oic",
@@ -112,6 +114,11 @@ MENU = [
         ("Trip List", "vehicles:trips", "chart-column", "veh_trips", "Trips by month; After hours trips for HR review.", ""),
         ("Vehicle Report", "vehicles:report", "chart-column", "veh_trips", "Month, quarter or year: trips, km, use, response, incidents.", ""),
         ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
+    ]),
+    ("recruitment", "Recruitment", "user-round", "Plantilla list and recruitment requests.", [
+        ("Plantilla List", "recruitment:plantilla", "list", "rec_list", "Items, holders and vacancies (Provincial HRMO copy).", ""),
+        ("Recruitment Requests", "recruitment:requests", "file-plus", "rec_requests",
+         "Requests to fill a vacancy: plantilla and COSP.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
@@ -192,7 +199,8 @@ ALSO_CURRENT = {"performance:setup": ["performance:periods", "performance:deduct
 QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_queue",
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
-                    "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions"}
+                    "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions",
+                    "recruitment:requests"}
 
 
 def _flags(request, acting):
@@ -279,6 +287,13 @@ def _flags(request, acting):
     from perdiem.rules import sees_tracker
     f["pd_tracker"] = sees_tracker(acting)
     f["pd_mine"] = acting is not None and PerDiemRecord.objects.filter(trip__employee=acting).exists()
+    # Recruitment, Phase 1 (CLAUDE.md §29).
+    from recruitment.plantilla import sees_list as rec_sees_list
+    from recruitment.requests import may_prepare_any as rec_may_prepare, sees_all as rec_sees_all
+    f["rec_list"] = rec_sees_list(acting)
+    f["rec_requests"] = rec_sees_all(acting) or rec_may_prepare(acting)
+    f["rec_approver"] = acting is not None and (acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)
+                                                or acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER))
     f["all"] = True
     return f
 

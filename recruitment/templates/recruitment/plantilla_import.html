@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Load a plantilla copy{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:plantilla' %}">&larr; Plantilla List</a></p>
+<h1>Load a copy of the plantilla</h1>
+{% if not rows %}
+<div class="card">
+  <p class="mt-0">Load the plantilla copy the Provincial HRMO sent, typed or pasted into the Kaagapay layout (one row per item). You see what will change before anything is saved. Items already on the list are matched by Item No.; items not on the copy are listed for you and stay as they are.</p>
+  <p><a href="{% url 'recruitment:import_template' %}">Download the blank layout</a>, or use "Excel" on the Plantilla List to start from the list as it is now.</p>
+  <p class="muted">Columns: {% for k, t in columns %}{{ t }}{% if not forloop.last %}, {% endif %}{% endfor %}. Only Item No. and Position Title are required.</p>
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    <div class="grid-2">
+      <label>Copy as of <input type="date" name="as_of" max="{{ today|date:'Y-m-d' }}" required><span class="field-help">The date printed on the Provincial HRMO's copy. Changes of holder with no date of their own take this date.</span></label>
+      <label>Reference (optional) <input type="text" name="reference" maxlength="200" placeholder="e.g. PHRMO transmittal no. ..."></label>
+      <label>File (.xlsx) <input type="file" name="file" accept=".xlsx" required></label>
+    </div>
+    <button type="submit">Check the file</button>
+  </form>
+</div>
+{% else %}
+<div class="card">
+  <p class="mt-0"><strong>{{ file_name }}</strong>, copy as of {{ as_of|date:"M j, Y" }}{% if ref %}, ref. {{ ref }}{% endif %}: {{ rows|length }} rows. Nothing is saved yet.</p>
+  <p>{{ n_new }} new item(s) &middot; {{ n_changed }} changed &middot; {{ n_same }} no change &middot; {{ n_holder }} change(s) of holder{% if errors %} &middot; <strong class="text-danger">{{ errors }} row(s) with errors</strong>{% endif %}</p>
+  {% if errors %}<p class="text-danger">Fix the rows marked below and check the file again. Nothing can be loaded while a row has an error.</p>{% endif %}
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    {% if not errors %}<form method="post">{% csrf_token %}<input type="hidden" name="step" value="confirm"><button type="submit">Load this copy</button></form>{% endif %}
+    <form method="post" action="{% url 'recruitment:import_cancel' %}">{% csrf_token %}<button type="submit" class="btn-secondary">Cancel</button></form>
+  </div>
+</div>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Row</th><th>Item No.</th><th>Position</th><th>What happens</th></tr>
+  {% for r in rows %}{% if r.errors or r.kind != "same" %}<tr>
+    <td>{{ r.line }}</td><td>{{ r.item_no|default:"—" }}</td><td>{{ r.position|default:"—" }}</td>
+    <td>{% if r.errors %}<span class="text-danger">{% for e in r.errors %}{{ e }}{% if not forloop.last %} {% endif %}{% endfor %}</span>
+        {% elif r.kind == "new" %}New item{% if r.holder %}, held by {{ r.holder.full_name }}{% else %}, vacant{% endif %}
+        {% else %}{% for c in r.changes %}{{ c }}{% if not forloop.last %}; {% endif %}{% endfor %}{% if r.holder_change %}{% if r.changes %}; {% endif %}Holder: {{ r.holder_change }}{% endif %}{% endif %}</td>
+  </tr>{% endif %}{% endfor %}
+</table></div>
+{% if n_same %}<p class="muted">{{ n_same }} row(s) with no change are not listed.</p>{% endif %}
+</div>
+{% if missing %}<div class="card"><h2 class="mt-0">On the list but not on this copy ({{ missing|length }})</h2>
+<p class="muted">They stay as they are. If the Provincial HRMO abolished one, mark it on the item's page.</p>
+<ul>{% for i in missing %}<li><a href="{% url 'recruitment:item' i.pk %}">{{ i.item_no }}</a> {{ i.position_title }}</li>{% endfor %}</ul></div>{% endif %}
+{% endif %}
+{% endblock %}

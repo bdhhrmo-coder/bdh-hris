@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     "licenses",  # License and Certificate Register (owner decision D7, 2026-12-13)
     "formkit",  # Kaagapay form framework (owner 2026-12-13; Phase 2 layout, Leave as the reference form)
     "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
+    "recruitment",  # Recruitment Phase 1: plantilla list and recruitment requests (owner D1-D10, 2026-12-14)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 

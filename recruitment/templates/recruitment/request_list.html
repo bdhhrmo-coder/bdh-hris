@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Recruitment Requests{% endblock %}
+{% block content %}
+<h1>Recruitment Requests</h1>
+<p class="muted">A request to fill a vacancy. Plantilla: prepared by HR, endorsed by the HR Administrator, approved by the COH, then forwarded to the Capitol; HR records the Capitol's action (the Governor appoints). COSP: filed by the section head and decided inside BDH.</p>
+{% include "recruitment/_tabs.html" with section="requests" %}
+<div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
+  {% if may_plantilla %}<a class="btn" href="{% url 'recruitment:plantilla' %}?tab=vacant">New plantilla request (pick a vacant item)</a>{% endif %}
+  {% if may_cosp %}<a class="btn" href="{% url 'recruitment:request_new' %}?track=COSP">New COSP request</a>{% endif %}
+</div>
+<nav class="tab-row" aria-label="Request views">
+  <a class="tab{% if tab == 'waiting' %} is-active{% endif %}" href="?tab=waiting">Waiting for me{% if n_waiting %} <span class="pill">{{ n_waiting }}</span>{% endif %}</a>
+  <a class="tab{% if tab == 'all' %} is-active{% endif %}" href="?tab=all">All requests</a>
+</nav>
+{% if tab == "all" %}<form method="get" class="filter-bar card"><input type="hidden" name="tab" value="all">
+  <label>Kind <select name="track"><option value="">All</option>{% for k, l in tracks %}<option value="{{ k }}" {% if f.track == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <label>Status <select name="status"><option value="">All</option><option value="open" {% if f.status == "open" %}selected{% endif %}>Not yet closed</option>{% for k, l in statuses %}<option value="{{ k }}" {% if f.status == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <button type="submit">Show</button></form>{% endif %}
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Kind</th><th>Position</th><th>Section</th><th>Filed</th><th>Stage</th></tr>
+  {% for row in rows %}<tr>
+    <td style="white-space:nowrap"><a href="{% url 'recruitment:request' row.r.pk %}">{{ row.r.reference }}</a></td>
+    <td>{% if row.r.item %}Item {{ row.r.item.item_no }}{% else %}COSP{% if row.r.workers_needed > 1 %} ({{ row.r.workers_needed }}){% endif %}{% endif %}</td>
+    <td>{{ row.r.position_title }}</td><td>{{ row.r.section|default:"—" }}</td>
+    <td style="white-space:nowrap">{{ row.r.filed_at|date:"M j, Y" }}<br><span class="muted">{{ row.r.filed_by.full_name }}</span></td>
+    <td><span class="badge {% if row.r.status == 'REJECTED' or row.r.status == 'RETURNED' or row.r.status == 'CANCELLED' %}badge-not-approved{% elif row.r.status == 'CAPITOL_APPROVED' or row.r.status == 'APPROVED' and row.r.track == 'COSP' %}badge-approved{% else %}badge-pending{% endif %}">{{ row.stage }}</span></td>
+  </tr>{% empty %}<tr><td colspan="6" class="empty-note">{% if tab == "waiting" %}Nothing is waiting for you.{% else %}No requests yet.{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

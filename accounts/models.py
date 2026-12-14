@@ -36,6 +36,9 @@ class RoleAssignment(models.Model):
     # to approved vehicle requests and records trips. The main dispatcher plus one named backup. No other
     # approval authority; no scope.
     DISPATCHER = "DISPATCHER"
+    # HRMPSB secretariat (Recruitment, owner decision D7, 2026-12-14): prepares the board's papers. In Phase 1
+    # it only reads the plantilla list and the recruitment requests; board work comes in a later phase. No scope.
+    HRMPSB_SECRETARIAT = "HRMPSB_SECRETARIAT"
 
     ROLE_CHOICES = [
         (EMPLOYEE, "Employee"),
@@ -47,6 +50,7 @@ class RoleAssignment(models.Model):
         (SYSTEM_ADMINISTRATOR, "System Administrator"),
         (ICTU_STAFF, "ICTU Staff"),
         (DISPATCHER, "Dispatcher (Vehicles)"),
+        (HRMPSB_SECRETARIAT, "HRMPSB Secretariat (Recruitment)"),
     ]
 
     # Roles that can hold ad-hoc OIC delegation, per CLAUDE.md / confirmed

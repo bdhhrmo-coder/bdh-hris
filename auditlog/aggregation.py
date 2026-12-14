@@ -194,6 +194,22 @@ def _rows_from_licenses():
     return rows
 
 
+def _rows_from_recruitment():
+    """Recruitment, Phase 1 (CLAUDE.md §29): changes to the plantilla list and each request step."""
+    from recruitment.models import PlantillaChange, RecruitmentRequestAction
+
+    rows = []
+    for c in PlantillaChange.objects.select_related("changed_by"):
+        rows.append({"timestamp": c.changed_at, "module": "Recruitment", "action": f"Plantilla: {c.label}",
+                     "detail": c.text, "actor": c.changed_by, "employee_ids": set(), "employee_display": "—"})
+    for a in RecruitmentRequestAction.objects.select_related("request", "acted_by"):
+        r = a.request
+        rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": a.label,
+                     "detail": f"{r.reference} {r.position_title}" + (f": {a.notes}" if a.notes else ""),
+                     "actor": a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_cto_corrections():
     """CTO corrections (2026-12-09, CLAUDE.md §26): reductions of opening lines and Supervisors' reviews."""
     from cto.models import CTOOpeningReview, CTOReductionAction
@@ -541,6 +557,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_job_orders()
     rows += _rows_from_vehicles()
     rows += _rows_from_licenses()
+    rows += _rows_from_recruitment()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -578,6 +595,7 @@ MODULE_CHOICES = [
     "Job Order",
     "Vehicles",
     "Licenses",
+    "Recruitment",
     "CTO Correction",
     "Per Diem",
 ]

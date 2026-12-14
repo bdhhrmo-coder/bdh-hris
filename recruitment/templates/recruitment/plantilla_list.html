@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Plantilla List{% endblock %}
+{% block content %}
+<h1>Plantilla List</h1>
+<p class="muted">BDH's reference copy of the plantilla kept by the Provincial HRMO. {% if last_load %}Last copy loaded: {{ last_load.text }}{% else %}No copy loaded yet.{% endif %}
+  A vacant item does not start recruitment by itself: an approved recruitment request does.</p>
+{% include "recruitment/_tabs.html" with section="plantilla" %}
+
+<div style="display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:.8rem">
+  <a class="card" style="flex:1;min-width:140px;padding:.6rem .8rem;text-decoration:none" href="?status=ACTIVE"><strong style="font-size:1.5rem;font-variant-numeric:tabular-nums">{{ counts.active }}</strong><br>Active items</a>
+  <a class="card" style="flex:1;min-width:140px;padding:.6rem .8rem;text-decoration:none" href="?status=ACTIVE"><strong style="font-size:1.5rem;font-variant-numeric:tabular-nums">{{ counts.held }}</strong><br><span class="badge badge-approved">Held</span></a>
+  <a class="card" style="flex:1;min-width:140px;padding:.6rem .8rem;text-decoration:none" href="?tab=vacant"><strong style="font-size:1.5rem;font-variant-numeric:tabular-nums">{{ counts.vacant }}</strong><br><span class="badge badge-pending">Vacant</span></a>
+  {% if counts.abolished %}<a class="card" style="flex:1;min-width:140px;padding:.6rem .8rem;text-decoration:none" href="?status=ABOLISHED"><strong style="font-size:1.5rem;font-variant-numeric:tabular-nums">{{ counts.abolished }}</strong><br>Abolished</a>{% endif %}
+</div>
+
+<nav class="tab-row" aria-label="Plantilla views">
+  <a class="tab{% if tab == 'all' %} is-active{% endif %}" href="?tab=all">All items</a>
+  <a class="tab{% if tab == 'vacant' %} is-active{% endif %}" href="?tab=vacant">Vacant ({{ counts.vacant }})</a>
+  {% if is_hr %}<a class="tab{% if tab == 'checks' %} is-active{% endif %}" href="?tab=checks">Checks against employee records</a>{% endif %}
+</nav>
+
+{% if tab == "checks" %}
+<div class="card">
+  <p class="muted mt-0">Where this list and the employee records do not agree. Nothing is changed for you: correct the employee record, or record the change of holder on the item's page.</p>
+  <div class="table-scroll"><table>
+    <tr><th>Item</th><th>Employee</th><th>What to check</th></tr>
+    {% for item, e, why in checks %}<tr><td>{% if item %}<a href="{% url 'recruitment:item' item.pk %}">{{ item.item_no }}</a>{% else %}—{% endif %}</td><td>{{ e.full_name }} <span class="muted">({{ e.employee_id }})</span></td><td>{{ why }}</td></tr>
+    {% empty %}<tr><td colspan="3" class="empty-note">No differences found.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% else %}
+<form method="get" class="filter-bar card">
+  <input type="hidden" name="tab" value="{{ tab }}">
+  <label>Item, position or holder <input type="search" name="q" value="{{ f.q }}" size="20"></label>
+  <label>Section <select name="section"><option value="">All</option>{% for s in sections %}<option value="{{ s.pk }}" {% if f.section == s.pk|stringformat:"s" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+  {% if tab == "all" %}<label>Status <select name="status"><option value="">All</option><option value="ACTIVE" {% if f.status == "ACTIVE" %}selected{% endif %}>Active</option><option value="ABOLISHED" {% if f.status == "ABOLISHED" %}selected{% endif %}>Abolished</option></select></label>{% endif %}
+  <button type="submit">Show</button>
+  <a class="btn btn-secondary" href="?{{ request.GET.urlencode }}{% if request.GET %}&{% endif %}format=xlsx">Excel</a>
+  {% if may_keep %}<a class="btn btn-secondary" href="{% url 'recruitment:import' %}">Load a copy</a>{% endif %}
+</form>
+
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Item No.</th><th>Position</th><th>SG</th><th>Section</th><th>Holder</th><th>Vacant since</th><th>Request</th></tr>
+  {% for row in rows %}<tr>
+    <td style="white-space:nowrap"><a href="{% url 'recruitment:item' row.item.pk %}">{{ row.item.item_no }}</a>{% if row.item.status == "ABOLISHED" %} <span class="badge badge-not-approved">Abolished</span>{% endif %}</td>
+    <td>{{ row.item.position_title }}</td><td style="font-variant-numeric:tabular-nums">{{ row.item.salary_grade|default:"—" }}</td>
+    <td>{{ row.item.section|default:"—" }}</td>
+    <td>{% if row.holder %}{{ row.holder.full_name }}{% elif row.item.status == "ACTIVE" %}<span class="badge badge-pending">Vacant</span>{% else %}—{% endif %}</td>
+    <td style="font-variant-numeric:tabular-nums;white-space:nowrap">{% if not row.holder and row.item.vacant_since %}{{ row.item.vacant_since|date:"M j, Y" }} <span class="muted">({{ row.days }} day{{ row.days|pluralize }})</span>{% else %}—{% endif %}</td>
+    <td style="white-space:nowrap">{% if row.request %}<a href="{% url 'recruitment:request' row.request.pk %}">{{ row.request.reference }}</a> <span class="muted">{{ row.request.get_status_display }}</span>{% elif may_request and not row.holder and row.item.status == "ACTIVE" %}<a href="{% url 'recruitment:request_new' %}?track=PLANTILLA&amp;item={{ row.item.pk }}">Prepare request</a>{% else %}—{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="7" class="empty-note">{% if f.q or f.section or f.status %}Nothing for this filter.{% else %}No items yet.{% if may_keep %} Load the Provincial HRMO's copy with "Load a copy".{% endif %}{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+
+{% if may_keep %}<details class="card"><summary><strong>Add one item by hand</strong></summary>
+<form method="post" class="mt-1">{% csrf_token %}
+  <p class="muted">For an item the Capitol created after the last copy. It starts vacant from today; record its holder on its page.</p>
+  <div class="grid-2">
+    <label>Item No. <input type="text" name="item_no" maxlength="50" required></label>
+    <label>Position title <input type="text" name="position_title" maxlength="150" required></label>
+    <label>Salary grade <input type="text" name="salary_grade" maxlength="10"></label>
+    <label>Section <select name="section"><option value="">—</option>{% for s in sections %}<option value="{{ s.pk }}">{{ s }}</option>{% endfor %}</select></label>
+    <label>Remarks <input type="text" name="remarks" maxlength="255"></label>
+  </div>
+  <button type="submit">Add item</button>
+</form></details>{% endif %}
+{% endif %}
+{% endblock %}
