@@ -194,6 +194,10 @@ class RequestTests(TestCase):
         self.assertFalse(Q.may_act(c.coh, c.coh.user, r))  # HR Administrator first
         Q.act(c.hradmin, c.hradmin.user, r, "endorse")
         r.refresh_from_db()
+        self.assertEqual(Q.stage_text(r), "Waiting: AO")
+        self.assertFalse(Q.may_act(c.coh, c.coh.user, r))  # AO before COH
+        Q.act(c.ao, c.ao.user, r, "recommend")
+        r.refresh_from_db()
         self.assertEqual(Q.stage_text(r), "Waiting: COH")
         Q.act(c.coh, c.coh.user, r, "approve")
         r.refresh_from_db()
@@ -214,6 +218,9 @@ class RequestTests(TestCase):
         Q.act(c.hradmin2, c.hradmin2.user, r, "endorse")
         r.refresh_from_db()
         self.assertFalse(Q.may_act(c.hradmin2, c.hradmin2.user, r))  # already acted in this cycle
+        Q.act(c.ao, c.ao.user, r, "recommend")
+        r.refresh_from_db()
+        self.assertFalse(Q.may_act(c.hradmin2, c.hradmin2.user, r))  # holds COH too, but endorsed it
         self.assertTrue(Q.may_act(c.coh, c.coh.user, r))
 
     def test_return_needs_remark_and_resubmit_restarts(self):
@@ -222,6 +229,7 @@ class RequestTests(TestCase):
         with self.assertRaises(ValidationError):
             Q.act(c.hradmin, c.hradmin.user, r, "return", " ")
         Q.act(c.hradmin, c.hradmin.user, r, "endorse")
+        Q.act(c.ao, c.ao.user, r, "recommend")
         Q.act(c.coh, c.coh.user, r, "return", "Add the patient load figures.")
         r.refresh_from_db()
         self.assertEqual(r.status, RR.RETURNED)
@@ -234,6 +242,7 @@ class RequestTests(TestCase):
         c = self.c
         r = self.file()
         Q.act(c.hradmin, c.hradmin.user, r, "endorse")
+        Q.act(c.ao, c.ao.user, r, "recommend")
         Q.act(c.coh, c.coh.user, r, "approve")
         with self.assertRaises(ValidationError):  # before the COH approved it
             Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate() - timedelta(days=1))
@@ -283,6 +292,9 @@ class RequestTests(TestCase):
         self.assertEqual(Q.waiting_count(c.hradmin, c.hradmin.user), 1)
         self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 0)
         Q.act(c.hradmin, c.hradmin.user, r, "endorse")
+        self.assertEqual(Q.waiting_count(c.ao, c.ao.user), 1)
+        self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 0)
+        Q.act(c.ao, c.ao.user, r, "recommend")
         self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 1)
         acts = [x["action"] for x in audit_rows() if x["module"] == "Recruitment"]
         self.assertIn("Endorsed (HR Administrator)", acts)
@@ -327,10 +339,10 @@ class PageTests(TestCase):
         self.client.post(reverse("recruitment:request_act", args=[req.pk]), {"what": "endorse"})
         req.refresh_from_db()
         self.assertEqual(req.status, RR.ENDORSED)
-        self.client.force_login(c.coh.user)
+        self.client.force_login(c.ao.user)
         self.assertContains(self.client.get(reverse("homepage:home")), reverse("recruitment:requests"))
         page = self.client.get(reverse("recruitment:request", args=[req.pk]))
-        self.assertContains(page, "Your step: COH")
+        self.assertContains(page, "Your step: AO")
         self.client.force_login(c.nurse.user)
         self.assertEqual(self.client.get(reverse("recruitment:request", args=[req.pk])).status_code, 404)
 

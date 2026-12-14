@@ -24,7 +24,8 @@ from .models import PlantillaItem, RecruitmentRequest as RR, RecruitmentRequestA
 
 # (action, role that acts, status after it). Owner decisions of 2026-12-14 (see CLAUDE.md §29).
 ROUTES = {
-    RR.PLANTILLA: [("endorse", R.HR_ADMINISTRATOR, RR.ENDORSED), ("approve", R.CHIEF_OF_HOSPITAL, RR.APPROVED)],
+    RR.PLANTILLA: [("endorse", R.HR_ADMINISTRATOR, RR.ENDORSED), ("recommend", R.ADMINISTRATIVE_OFFICER, RR.RECOMMENDED),
+                   ("approve", R.CHIEF_OF_HOSPITAL, RR.APPROVED)],  # owner decision 2026-12-14
     RR.COSP: [("endorse", R.HR_ADMINISTRATOR, RR.ENDORSED), ("recommend", R.ADMINISTRATIVE_OFFICER, RR.RECOMMENDED),
               ("approve", R.CHIEF_OF_HOSPITAL, RR.APPROVED)],
 }

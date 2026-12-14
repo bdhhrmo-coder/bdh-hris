@@ -2,7 +2,7 @@
 {% block title %}Recruitment Requests{% endblock %}
 {% block content %}
 <h1>Recruitment Requests</h1>
-<p class="muted">A request to fill a vacancy. Plantilla: prepared by HR, endorsed by the HR Administrator, approved by the COH, then forwarded to the Capitol; HR records the Capitol's action (the Governor appoints). COSP: filed by the section head and decided inside BDH.</p>
+<p class="muted">A request to fill a vacancy. Plantilla: prepared by HR, endorsed by the HR Administrator, recommended by the AO, approved by the COH, then forwarded to the Capitol; HR records the Capitol's action (the Governor appoints). COSP: filed by the section head and decided inside BDH.</p>
 {% include "recruitment/_tabs.html" with section="requests" %}
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
   {% if may_plantilla %}<a class="btn" href="{% url 'recruitment:plantilla' %}?tab=vacant">New plantilla request (pick a vacant item)</a>{% endif %}

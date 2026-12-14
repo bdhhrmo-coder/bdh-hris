@@ -44,8 +44,8 @@ class MenuTests(TestCase):
         urls = [i["url"] for g in groups for i in g["items"]]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertNotIn(reverse("notifications:notification_list"), urls)
-        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Activities", "Performance",
-                                      "Reports", "HR Admin"])  # Part 1b seven links + Activities (Phase 3)
+        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Recruitment", "Activities",
+                                      "Performance", "Reports", "HR Admin"])  # Part 1b + Activities (Phase 3) + Recruitment (§29)
         self.assertEqual(menu["Activities"], ["Activity Calendar", "New Activity", "All Activities"])
         self.assertIn("Activity Venues", menu["HR Admin"])
 
@@ -154,7 +154,7 @@ class MenuLookTests(TestCase):
         self.login()
         html = self.client.get(reverse("leave:leave_queue")).content.decode()
         nav = html.split('<nav class="nav-main">')[1].split("</nav>")[0]
-        self.assertEqual(nav.count('class="nav-top-link'), 8)  # 7 + Activities (Phase 3)
+        self.assertEqual(nav.count('class="nav-top-link'), 9)  # 7 + Activities (Phase 3) + Recruitment (§29)
         self.assertEqual(nav.count('aria-current="page"'), 1)
         self.assertIn('data-group="approvals"', nav.split('aria-current="page"')[0].rsplit("<a ", 1)[1])
         self.assertNotIn("nav-sub", html)
