@@ -1,6 +1,31 @@
 {% load ui %}
 {% comment %}Stage 3b, HR Administrator tab: whole hospital. HR sees the leave type in the lists (CLAUDE.md 8B).{% endcomment %}
 {% include "homepage/_tab_figures.html" %}
+{# HR Admin console B (owner choice 2026-12-15): quick HR actions and the requests waiting longest. #}
+<nav class="hr-quick" aria-label="Quick HR actions">
+  <a href="{% url 'attendance:biometric_import' %}">{% icon "fingerprint" %}<span>Import biometric attendance</span></a>
+  <a href="{% url 'attendance:approved_corrections' %}">{% icon "list" %}<span>Post approved corrections</span></a>
+  <a href="{% url 'homepage:absent_list' %}">{% icon "user-round" %}<span>Absent today</span></a>
+  <a href="{% url 'menu_group' 'reports' %}">{% icon "chart-column" %}<span>Reports</span></a>
+</nav>
+<h3 class="role-subtitle">Waiting longest</h3>
+{% if urgent %}
+<div class="table-scroll">
+<table class="role-table hr-urgent">
+  <caption class="sr-only">Requests waiting longest, oldest first</caption>
+  <thead><tr><th scope="col">Employee</th><th scope="col">Section</th><th scope="col">Role</th><th scope="col">Request</th><th scope="col">Waiting at</th><th scope="col">Days</th></tr></thead>
+  <tbody>{% for r in urgent %}<tr>
+    <td>{{ r.employee.full_name|default:r.employee }}</td>
+    <td>{{ r.sections|default:"—" }}</td>
+    <td><span class="role-tag role-tag-{{ r.tag|lower }}">{{ r.tag }}</span></td>
+    <td>{{ r.type }}</td>
+    <td>{{ r.stage|default:"—" }}</td>
+    <td>{% if r.age is not None %}<span class="age-pill{% if r.level %} age-{{ r.level }}{% endif %}">{{ r.age }}</span>{% else %}—{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="mini-legend">Oldest first. Days = calendar days since filing (red: 5 or more, amber: 3 or 4). Role = the filer's own role: EMP employee, SUPV supervisor, AO, COH. <a href="{% url 'homepage:pending_applications_list' %}">See all pending</a></p>
+{% else %}<p class="home-empty">No pending requests.</p>{% endif %}
 <div class="role-chart-row">
   <div class="role-chart svg-chart-wrap">{{ chart2 }}</div>
   <div>

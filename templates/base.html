@@ -98,6 +98,7 @@
         {% if nav_pages %}{% include "components/page_jump.html" with where="side" %}{% endif %}
         <nav class="nav-main">
           {% for g in nav_groups %}
+          {% ifchanged g.section %}<p class="nav-section-label">{{ g.section }}</p>{% endifchanged %}
           <a class="nav-top-link{% if g.current %} is-current{% endif %}" href="{{ g.url }}" data-group="{{ g.key }}"{% if g.current %} aria-current="page"{% endif %}>
             {% icon g.icon %}<span>{{ g.label }}</span>
             {% if g.count %}<span class="count" title="Waiting for your action">{{ g.count }}</span>{% endif %}

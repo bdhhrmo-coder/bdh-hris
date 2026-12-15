@@ -826,6 +826,13 @@ Display only (`homepage/role_tabs.py`, view `homepage:role_tab` `/hris/home/role
 - **Speed:** `kpis.absent_today` and the month lists now prefetch sections (no query per row). Made-up data (75 staff, 26 pending), queries per tab: My sections 734, HR Processor 1,452, HR Administrator 38, AO / COH 736, System Administrator 26 (old role block: 929-939). Most of the cost is the existing queue rules (`visible_*_for`), not the tabs.
 - Tests: `homepage/test_stage3b.py`; Stage 2 tests now read the figures from the tabs.
 
+### 17B HR Admin console B (branch `hr-console-1`, from `pd-1`, not merged; owner chose mockup B 2026-12-15)
+Display only, nothing stored. Mockups: project files `hr-admin-console-mockup/`.
+- **Sidebar section labels** (`navigation.SECTIONS`, `_add_sections`): My work (Home, My Requests, Approvals, Duty Schedule), Services (Job Orders, Vehicles, Activities), then "HR management" for people with the HR Admin group, else "Performance and reports" / "Performance" / "Reports" by what is shown. A group not in `SECTIONS` (e.g. Recruitment on rec-1) goes under the third label. The menu itself (items, order, counts) is unchanged; the role-hierarchy sidebar (mockup A) was NOT chosen.
+- **"Go to a page... (Ctrl K)"**: Ctrl+K (Cmd+K on a Mac) focuses the top-bar box (`components/page_jump.html`).
+- **HR Administrator tab:** four quick HR actions (Import biometric attendance, Post approved corrections, Absent today, Reports) and "Waiting longest" (`role_tabs.urgent_rows`): the 8 oldest pending requests hospital-wide (same set as `kpis.pending_rows`), with section, the filer's role tag (EMP / SUPV / AO / COH), the office it waits at (`accounts.stage.stage_label`, worked out for the 8 rows only) and calendar days since filing (red 5+, amber 3-4). The stage-count board from the mockup is NOT built: counting every pending request by stage costs ~35 queries a request (same reason as the AO/COH tab).
+- Tests: `homepage/test_hr_console.py`.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.

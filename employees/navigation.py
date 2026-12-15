@@ -182,6 +182,29 @@ MENU = [
     ]),
 ]
 
+# Sidebar section labels (HR Admin console mockup B, owner choice 2026-12-15). Display only: a label shows above the
+# first visible group of its section. The third label reads "HR management" for people who have the HR Admin group
+# and otherwise names what is there ("Performance and reports", "Performance" or "Reports"). A group not listed here
+# (a later module) goes under the third.
+SECTIONS = {"home": "My work", "mine": "My work", "approvals": "My work", "schedule": "My work",
+            "services": "Services", "vehicles": "Services", "activities": "Services"}
+
+
+def _add_sections(groups):
+    keys = {g["key"] for g in groups}
+    if "admin" in keys:
+        last = "HR management"
+    elif {"performance", "reports"} <= keys:
+        last = "Performance and reports"
+    elif "reports" in keys:
+        last = "Reports"
+    else:
+        last = "Performance"
+    for g in groups:
+        g["section"] = SECTIONS.get(g["key"], last)
+    return groups
+
+
 # Groups whose sidebar link always opens one page instead of a card page.
 DIRECT = {"home": "homepage:home"}
 
@@ -358,7 +381,7 @@ def sidebar_menu(request):
                 g["open"] = g["current"] = True
     pages = [{"label": i["label"] if g["key"] in ("home",) else f"{g['label']}: {i['label']}", "url": i["url"]}
              for g in groups for i in g["items"]]
-    return {"nav_groups": groups, "nav_pages": pages, "quick_actions": _quick_actions(flags)}
+    return {"nav_groups": _add_sections(groups), "nav_pages": pages, "quick_actions": _quick_actions(flags)}
 
 
 def _quick_actions(flags):
