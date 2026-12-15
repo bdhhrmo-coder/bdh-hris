@@ -26,6 +26,7 @@
 </div>
 <p class="mini-legend">Oldest first. Days = calendar days since filing (red: 5 or more, amber: 3 or 4). Role = the filer's own role: EMP employee, SUPV supervisor, AO, COH. <a href="{% url 'homepage:pending_applications_list' %}">See all pending</a></p>
 {% else %}<p class="home-empty">No pending requests.</p>{% endif %}
+<div class="role-two">{# full width: headcount and pending side by side (owner 2026-12-15) #}
 <div class="role-chart-row">
   <div class="role-chart svg-chart-wrap">{{ chart2 }}</div>
   <div>
@@ -37,5 +38,6 @@
   </div>
 </div>
 {% include "homepage/_tab_pending.html" with group_label="Type" %}
+</div>
 <p class="role-links"><a href="{% url 'dashboard:leave_balance_report' %}">{% icon "chevron-right" %}Leave balance report</a></p>
 <div class="home-month">{% include "homepage/_month_lists.html" %}</div>
