@@ -204,7 +204,7 @@ def _fill(table, d):
     _put(dest, d["destination"])
     _tick(transport, MODE_LABELS.get(d["vehicle"]))
     if not d["vehicle"]:
-        _run(transport.paragraphs[1], "None (on foot)", size=Pt(8))
+        _run(transport.paragraphs[0], "  None (on foot)", bold=True)
     _put(riders, "\n".join(f"{i}. {e.full_name}" for i, e in enumerate(d["riders"], 1)), bold=False)
     _put(_cells(rows[6])[0], d["purpose"])
     expenses, _travel_order_no = _cells(rows[7])   # Travel Order No.: typed by HR
