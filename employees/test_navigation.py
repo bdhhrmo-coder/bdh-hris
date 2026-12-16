@@ -44,8 +44,8 @@ class MenuTests(TestCase):
         urls = [i["url"] for g in groups for i in g["items"]]
         self.assertEqual(len(urls), len(set(urls)))
         self.assertNotIn(reverse("notifications:notification_list"), urls)
-        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Recruitment", "Activities",
-                                      "Performance", "Reports", "HR Admin"])  # Part 1b + Activities (Phase 3) + Recruitment (§29)
+        self.assertEqual(list(menu), ["Home", "My Requests", "Approvals", "Duty Schedule", "Activities",
+                                      "Performance", "Reports", "Recruitment", "HR Admin"])  # Part 1b + Activities (Phase 3) + Recruitment (§29)
         self.assertEqual(menu["Activities"], ["Activity Calendar", "New Activity", "All Activities"])
         self.assertIn("Activity Venues", menu["HR Admin"])
 

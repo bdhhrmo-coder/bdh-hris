@@ -158,6 +158,41 @@ def hr_review_rows(acting, today=None, limit=5):
     return rows[:limit]
 
 
+def _role_tag(emp):
+    """Short tag for the filer's highest approving role (HR Admin console B, 2026-12-15): COH, AO, SUPV or EMP."""
+    if emp is None:
+        return "EMP"
+    for role, tag in ((R.CHIEF_OF_HOSPITAL, "COH"), (R.ADMINISTRATIVE_OFFICER, "AO"), (R.SUPERVISOR, "SUPV")):
+        if emp.has_role(role):
+            return tag
+    return "EMP"
+
+
+def urgent_rows(today=None, limit=8):
+    """HR Administrator tab (HR Admin console B, owner choice 2026-12-15): the requests waiting longest anywhere in
+    the hospital, oldest first, with the office each one waits at. Same requests as kpis.pending_rows(), but the
+    stage (accounts.stage, ~35 queries a request) is worked out only for the `limit` rows shown."""
+    from accounts.stage import stage_label
+
+    today = today or timezone.localdate()
+    picked = []
+    for label, qs, field in kpis._pending_querysets():
+        filed_field = "filed_at" if field == "employee_a_id" else "submitted_at"
+        for obj in qs.exclude(**{f"{filed_field}__isnull": True}).order_by(filed_field)[:limit]:
+            picked.append((getattr(obj, filed_field), label, obj))
+    picked.sort(key=lambda x: x[0])
+    rows = []
+    for filed, label, obj in picked[:limit]:
+        emp = getattr(obj, "employee", None) or getattr(obj, "employee_a", None)
+        age = _age_days(filed, today)
+        rows.append({"type": label, "employee": emp, "tag": _role_tag(emp),
+                     "sections": ", ".join(s.display_name for s in emp.sections.all()) if emp else "",
+                     "stage": stage_label(obj), "age": age,
+                     "level": "late" if age is not None and age >= 5 else "soon" if age is not None and age >= 3
+                     else ""})
+    return rows
+
+
 # -- chart --------------------------------------------------------------------------------------------------
 
 def bar_chart(rows, title, empty_message="Nothing to show"):

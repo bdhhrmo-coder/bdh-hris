@@ -826,6 +826,14 @@ Display only (`homepage/role_tabs.py`, view `homepage:role_tab` `/hris/home/role
 - **Speed:** `kpis.absent_today` and the month lists now prefetch sections (no query per row). Made-up data (75 staff, 26 pending), queries per tab: My sections 734, HR Processor 1,452, HR Administrator 38, AO / COH 736, System Administrator 26 (old role block: 929-939). Most of the cost is the existing queue rules (`visible_*_for`), not the tabs.
 - Tests: `homepage/test_stage3b.py`; Stage 2 tests now read the figures from the tabs.
 
+### 17B HR Admin console B (branch `hr-console-1`, from `pd-1`, not merged; owner chose mockup B 2026-12-15)
+Display only, nothing stored. Mockups: project files `hr-admin-console-mockup/`.
+- **Sidebar section labels** (`navigation.SECTIONS`, `_add_sections`): My work (Home, My Requests, Approvals, Duty Schedule), Services (Job Orders, Vehicles, Activities), then "HR management" for people with the HR Admin group, else "Performance and reports" / "Performance" / "Reports" by what is shown. A group not in `SECTIONS` (e.g. Recruitment on rec-1) goes under the third label. The menu itself (items, order, counts) is unchanged; the role-hierarchy sidebar (mockup A) was NOT chosen.
+- **"Go to a page... (Ctrl K)"**: Ctrl+K (Cmd+K on a Mac) focuses the top-bar box (`components/page_jump.html`).
+- **HR Administrator tab:** four quick HR actions (Import biometric attendance, Post approved corrections, Absent today, Reports) and "Waiting longest" (`role_tabs.urgent_rows`): the 8 oldest pending requests hospital-wide (same set as `kpis.pending_rows`), with section, the filer's role tag (EMP / SUPV / AO / COH), the office it waits at (`accounts.stage.stage_label`, worked out for the 8 rows only) and calendar days since filing (red 5+, amber 3-4). The stage-count board from the mockup is NOT built: counting every pending request by stage costs ~35 queries a request (same reason as the AO/COH tab).
+- **Home spacing (owner 2026-12-15, "fix and optimize the spaces"):** the "For my role" card now spans the full page width under both columns (`.home-wide`), so the right column no longer leaves an empty strip; inside the HR Administrator tab the headcount and pending blocks sit side by side (`.role-two`, stacked below 1100 px); paired cards (Announcements | My Pending Actions) are equal height. On narrow screens "For my role" now comes after the right-column cards.
+- Tests: `homepage/test_hr_console.py`.
+
 ## 18. Phase 3 — Activity Scheduler (owner plan of 2026-11-29, decisions E1-E6; branch `p3-activities`, from `p1-dark-mode`, not merged)
 
 Built ahead of Phases 1-2 at the owner's request (2026-11-29). App `activities`.
@@ -1027,3 +1035,7 @@ Plan: Claude Doc "BDH HRMS Recruitment Management Module: Stage 1 Review and Imp
 - **Who sees:** requests: HR, AO, COH, secretariat all; a section head their own section's COSP requests and their own. Menu group **Recruitment** (Plantilla List, Recruitment Requests); Approvals -> Recruitment Requests (AO, COH); count "Recruitment requests" (steps waiting for the person) in the sidebar and Home.
 - **Role** `RoleAssignment.HRMPSB_SECRETARIAT` ("HRMPSB Secretariat (Recruitment)", no scope; migration `accounts 0008`): reads the list and requests in Phase 1; board work comes in a later phase.
 - Not in Phase 1: applicants, postings, QS, assessment, HRMPSB, selection, appointment, handoff, reports. `Employee.item_plantilla_no` is unchanged (still free text; the Checks tab compares it). Tests: `recruitment/tests.py` (made-up data).
+- **Menu order with the HR Admin console (test-r6, 2026-12-16):** the `recruitment` group sits just before `admin` in `employees/navigation.py` GROUPS. Recruitment is not in `SECTIONS`, so it falls under the third sidebar label; placed between Vehicles and Activities it split the "Services" and "HR management" labels into two runs each.
+
+## 30. Combined test branch `test-r6` (owner "make that branch", 2026-12-16; not merged)
+`rec-1` (24052db) + `exec-dashboard` (3bb4d99) + `hr-console-1` (270f151), for the test PC. Merge conflicts were CLAUDE.md (both sections kept) and `static/css/app.css` (both blocks kept). New vs rec-1: migrations `dashboard 0001`, `0002`; env key `BDH_HRIS_DASHBOARD_V2` (default 0); no new packages.

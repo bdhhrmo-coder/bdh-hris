@@ -1127,6 +1127,7 @@ body .app-sidebar nav a.is-current { background: var(--nav-current); color: #fff
 .nav-group > summary { color: var(--nav-muted); font-size: 0.7rem; }
 .nav-group > summary:hover { background: var(--nav-hover); color: #fff; }
 .app-sidebar nav .nav-section-label { color: var(--nav-muted); }
+.app-sidebar .nav-main > .nav-section-label:first-of-type { margin-top: 0.1rem; }  /* sidebar groups (2026-12-15) */
 .app-sidebar { scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
 @media print { .app-sidebar { display: none !important; } }
 .print-wait { font-size: 0.85rem; color: var(--gray-600); font-style: italic; }
@@ -1490,6 +1491,7 @@ html:not(.js) .js-only { display: none; }
 .home-main, .home-side { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .home-main > .card, .home-side > .card, .home-pair > .card { margin: 0; }
 @media (max-width: 1100px) { .home-grid { grid-template-columns: 1fr; } }
+.home-grid > .home-wide { grid-column: 1 / -1; margin: 0; }  /* "For my role" spans both columns (owner 2026-12-15) */
 
 /* Banner: navy, the hospital photo on the right fading into the navy, gold curves. The navy stays navy in dark mode. */
 .home-banner { position: relative; overflow: hidden; border-radius: 12px; min-height: 210px; color: #fff;
@@ -1551,7 +1553,7 @@ html[data-theme="dark"] .tile-teal { background: #133330; color: #7ed3c7; }
 .home-card-head > a .icon { width: 14px; height: 14px; }
 .title-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5rem; height: 1.5rem; padding: 0 0.4rem;
   border-radius: 999px; background: #c9363e; color: #fff; font-size: 0.78rem; font-weight: 700; }
-.home-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+.home-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: stretch; }  /* equal heights, no gap under the shorter card (2026-12-15) */
 @media (max-width: 760px) { .home-pair { grid-template-columns: 1fr; } }
 .home-rows { list-style: none; margin: 0; padding: 0; }
 .home-rows li { border-top: 1px solid var(--gray-200); }
@@ -1837,3 +1839,32 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fk-drafts { padding: 1rem 1.25rem; }
 .fk-drafts-actions { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
 .fk-drafts-actions form { margin: 0; }
+
+/* HR Admin console B (owner choice 2026-12-15): Home > HR Administrator tab, quick HR actions and
+   "Waiting longest" with the filer's role tag (EMP green, SUPV amber, AO purple, COH blue). */
+.hr-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0 0 var(--space-3, 1rem); }
+.hr-quick a { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.75rem; border: 1px solid var(--gray-200);
+  border-radius: var(--radius); background: var(--surface); font-weight: 600; font-size: 0.88rem; color: var(--navy-900); }
+.hr-quick a:hover { background: var(--navy-100); text-decoration: none; }
+.hr-quick .icon { width: 17px; height: 17px; color: var(--navy-700); flex-shrink: 0; }
+.role-table.hr-urgent td, .role-table.hr-urgent th { text-align: left; white-space: normal; }
+.role-table.hr-urgent td:last-child, .role-table.hr-urgent th:last-child { text-align: right; }
+.role-tag { display: inline-block; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.04em; padding: 0.05rem 0.4rem; border-radius: 4px; }
+.role-tag-emp { background: var(--teal-100); color: var(--teal-600); }
+.role-tag-supv { background: var(--amber-100); color: var(--amber-600); }
+.role-tag-ao { background: #f3e8ff; color: #6b21a8; }
+.role-tag-coh { background: var(--navy-100); color: var(--navy-700); }
+.age-pill { display: inline-block; min-width: 2rem; text-align: center; font-weight: 700; font-size: 0.78rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--gray-200); }
+.age-pill.age-late { background: #fee2e2; color: #b91c1c; }
+.age-pill.age-soon { background: var(--amber-100); color: var(--amber-600); }
+@media screen {
+  html[data-theme="dark"] .role-tag-ao { background: #2e1f45; color: #d8b4fe; }
+  html[data-theme="dark"] .age-pill.age-late { background: #45191c; color: #f0868b; }
+  html[data-theme="dark"] .age-pill { background: #24344a; }
+}
+
+/* "For my role" at full width (owner 2026-12-15): two blocks side by side on wide screens. */
+.role-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+.role-two > .role-chart-row { grid-template-columns: 1fr; margin-bottom: var(--space-3); }
+.role-two .role-chart svg { max-width: 100%; height: auto; }
+@media (max-width: 1100px) { .role-two { grid-template-columns: 1fr; } }
