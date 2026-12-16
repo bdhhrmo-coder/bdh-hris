@@ -19,11 +19,34 @@ def _require_dashboard_access(request):
     return acting_employee
 
 
+def _log_export(request, report, fmt):
+    """Dashboard v2 logs every export (owner decision 2026-12-11); off = unchanged."""
+    from django.conf import settings
+
+    if getattr(settings, "DASHBOARD_V2", False):
+        from . import access_log
+        from .models import AccessLog
+
+        access_log.write(request.user, AccessLog.EXPORT, report, f"{fmt} {access_log.filters_text(request.GET)}")
+
+
 def _selected_section(request):
     section_id = request.GET.get("section")
     if not section_id:
         return None
     return Section.objects.filter(pk=section_id).first()
+
+
+@login_required
+def dashboard_entry(request):
+    """/dashboard/: the new Overview when DASHBOARD_V2 is on, else today's page."""
+    from django.conf import settings
+
+    if getattr(settings, "DASHBOARD_V2", False):
+        from .views_v2 import overview
+
+        return overview(request)
+    return dashboard_home(request)
 
 
 @login_required
@@ -92,6 +115,7 @@ def leave_balance_report(request):
 
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
+        _log_export(request, "Leave Balance report", fmt)
         return exports.export_leave_balance_report(leave_types, rows, fmt)
 
     return render(
@@ -118,6 +142,7 @@ def application_summary_report(request):
 
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
+        _log_export(request, "Application Summary report", fmt)
         return exports.export_application_summary_report(period_label, type_rows, totals, department_rows, fmt)
 
     return render(
