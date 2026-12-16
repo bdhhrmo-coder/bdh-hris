@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from .models import OfficialRequest
-from .vehicles import VEHICLE_CHOICES
+from .vehicles import VEHICLE_CHOICES, with_current
 
 
 class OfficialRequestForm(forms.ModelForm):
@@ -38,14 +38,15 @@ class OfficialRequestForm(forms.ModelForm):
             "purpose": forms.Textarea(attrs={"rows": 3}),
         }
 
-    # Local Official Errand: the vehicle for F59 "Type of Transport" (2026-11-03),
-    # stored in transportation_allowed.
-    vehicle = forms.ChoiceField(label="Type of transport", required=False, choices=[])
+    # Local Official Errand: F59 "Mode of Transport" (Rev 1, Dec 2026; Rev 0
+    # "Type of Transport" 2026-11-03), stored in transportation_allowed.
+    vehicle = forms.ChoiceField(label="Mode of transport", required=False, choices=[])
 
     def __init__(self, *args, acting_employee=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["vehicle"].choices = VEHICLE_CHOICES
         if self.instance.pk and self.instance.request_type == OfficialRequest.TRAVEL:
+            self.fields["vehicle"].choices = with_current(self.instance.transportation_allowed)
             self.initial.setdefault("vehicle", self.instance.transportation_allowed)
         labels = dict(OfficialRequest.REQUEST_TYPE_CHOICES)
         codes = list(OfficialRequest.ACTIVE_REQUEST_TYPES)
@@ -108,14 +109,14 @@ class BatchForm(forms.Form):
     destination = forms.CharField(max_length=255, required=False)
     expenses_authorized = forms.ChoiceField(choices=[("", "")] + OfficialRequest.EXPENSES_CHOICES, required=False)
     transportation_allowed = forms.CharField(max_length=100, required=False)
-    vehicle = forms.ChoiceField(required=False, choices=[])  # errand: F59 Type of Transport (2026-11-03)
+    vehicle = forms.ChoiceField(required=False, choices=[])  # errand: F59 Mode of Transport (Rev 1)
     past_date_reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}), required=False)
 
     def __init__(self, *args, acting_employee=None, batch=None, line_initial=None, **kwargs):
         from . import batch as batch_rules
 
         super().__init__(*args, **kwargs)
-        self.fields["vehicle"].choices = VEHICLE_CHOICES
+        self.fields["vehicle"].choices = with_current(getattr(batch, "transportation_allowed", "") or "")
         self.rules = batch_rules
         self.acting_employee = acting_employee
         self.batch = batch

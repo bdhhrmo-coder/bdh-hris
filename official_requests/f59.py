@@ -1,9 +1,12 @@
 """
-F59 printout - Travel Authorization and Transportation Request
-(BDH-ADM-AO-01F59, Rev 0), for an approved Local Official Errand (owner
-request 2026-11-03).
+F59 printout - Travel Authorization (BDH-ADM-AO-01F59 Rev 1), for an
+approved Local Official Errand (owner request 2026-11-03; Rev 1 per the
+DICR approved Dec 2026, which split the old "Travel Authorization and
+Transportation Request" (Rev 0, 01/2025) into this form and the Vehicle
+Request and Dispatch Slip).
 
-BDH's own form (printouts/assets/f59_base.docx, the file HR supplied) is
+BDH's own form (printouts/assets/f59_base_rev1.docx, made from the Rev 0
+file HR supplied, f59_base.docx, with the Rev 1 labels) is
 filled in as it is: two identical copies on one page with the cut line
 between them (one for the requestor, one for HR). Every value comes from the
 approved request; nothing is typed at print time. Like BDH's other forms
@@ -13,8 +16,11 @@ request's action log (current cycle) instead of wet signatures:
   Noted      - the Supervisor / unit head who endorsed (for a group request
                filed by a Supervisor, the filer's step counts as done);
   Approved   - the AO (or the COH when the AO is on the request).
-Type of Transport: Ambulance / Service Vehicle, ticked from the request
-(stored in transportation_allowed for an errand). Printable once approved.
+Mode of Transport: Hospital service vehicle / Own or private vehicle /
+Public transport / Air, ticked from the request (transportation_allowed; an
+older "Ambulance" errand ticks Hospital service vehicle). Expenses: an
+errand never carries per diem, so "None" is ticked. Travel Order No. stays
+blank for HR to type. Printable once approved.
 """
 
 from pathlib import Path
@@ -29,9 +35,9 @@ from leave.pdf_convert import docx_to_pdf
 from printouts.stamps import actor_name, actor_position
 
 from .models import OfficialRequest
-from .vehicles import AMBULANCE, SERVICE_VEHICLE, VEHICLE_CHOICES  # noqa: F401 (used by the printout and older imports)
+from .vehicles import AIR, AMBULANCE, HOSPITAL_VEHICLES, OWN_VEHICLE, PUBLIC_TRANSPORT, SERVICE_VEHICLE, VEHICLE_CHOICES  # noqa: F401
 
-BASE = Path(settings.BASE_DIR) / "printouts" / "assets" / "f59_base.docx"
+BASE = Path(settings.BASE_DIR) / "printouts" / "assets" / "f59_base_rev1.docx"
 FONT = "Arial Narrow"
 VALUE = Pt(10)
 STAMP = Pt(7)
@@ -147,16 +153,21 @@ def _put(cell, text, bold=True):
         _run(target, line, bold=bold)
 
 
-def _tick(cell, which):
-    """Tick the Ambulance (0) or Service Vehicle (1) box of the form's checkboxes."""
-    boxes = cell._tc.xpath(".//w:sdt")
-    if which is None or which >= len(boxes):
+MODE_LABELS = {SERVICE_VEHICLE: "Hospital service vehicle", AMBULANCE: "Hospital service vehicle",
+               OWN_VEHICLE: "Own / private vehicle", PUBLIC_TRANSPORT: "Public transport", AIR: "Air"}
+
+
+def _tick(cell, label):
+    """Tick the box (a run holding only "\u2610") whose next run starts with the label."""
+    if not label:
         return
-    sdt = boxes[which]
-    for el in sdt.xpath(".//*[local-name()='checked']"):
-        el.set(f"{{{W14}}}val", "1")
-    for t in sdt.xpath(".//*[local-name()='t']"):
-        t.text = "☒"
+    runs = cell._tc.xpath(".//w:r")
+    for box, nxt in zip(runs, runs[1:]):
+        bt = "".join(t.text or "" for t in box.xpath("./w:t"))
+        nt = "".join(t.text or "" for t in nxt.xpath("./w:t")).strip()
+        if bt == "\u2610" and nt.startswith(label):
+            box.xpath("./w:t")[0].text = "\u2612"
+            return
 
 
 def _sign(cell, stamp, empty_text):
@@ -191,12 +202,13 @@ def _fill(table, d):
     _put(count, str(len(d["riders"])))
     dest, transport, riders = _cells(rows[5])
     _put(dest, d["destination"])
-    _tick(transport, {AMBULANCE: 0, SERVICE_VEHICLE: 1}.get(d["vehicle"]))
+    _tick(transport, MODE_LABELS.get(d["vehicle"]))
     if not d["vehicle"]:
-        _run(transport.paragraphs[1], "None requested", size=Pt(8))
+        _run(transport.paragraphs[1], "None (on foot)", size=Pt(8))
     _put(riders, "\n".join(f"{i}. {e.full_name}" for i, e in enumerate(d["riders"], 1)), bold=False)
     _put(_cells(rows[6])[0], d["purpose"])
-    _put(_cells(rows[7])[0], d["special"] or "")
+    expenses, _travel_order_no = _cells(rows[7])   # Travel Order No.: typed by HR
+    _tick(expenses, "None")
     requested, noted, approved = _cells(rows[8])
     _sign(requested, d["requested"], "")
     _sign(noted, d["noted"], "NOT REQUIRED (FILED BY HR)" if d["noted"] is None and d["approved"] else "PENDING")
