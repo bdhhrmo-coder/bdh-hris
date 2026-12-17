@@ -470,22 +470,27 @@ def print_wait_reason(acting_employee, application):
     people's applications are unchanged (can_view_application decides)."""
     if acting_employee is None or acting_employee.pk != application.employee_id:
         return None
-    if application.status in PRINT_READY_STATUSES:
-        return None
     if application.status in (LeaveApplication.RETURNED, LeaveApplication.REJECTED, LeaveApplication.CANCELLED):
         return "A returned, rejected or cancelled application cannot be printed."
+    # Owner decision 2026-12-17 (replaces the 2026-11-18 timing for regular leave only): the
+    # employee may print their own CSC Form No. 6 as soon as it is submitted. The COSP form
+    # (01F04-A, digital stamps) keeps waiting for the COH's approval.
+    if not application.is_cosp_route:
+        return None
+    if application.status in PRINT_READY_STATUSES:
+        return None
     return PRINT_WAIT_MESSAGE
 
 
 CSC6_HR_ONLY_MESSAGE = ("Only HR can print another employee's CSC Form No. 6. "
-                        "You can print your own once it is For Capitol approval.")
+                        "You can print your own once you have submitted it.")
 
 
 def may_print_csc6(acting_employee, application):
     """Part B (owner decision 2026-11-27): who may print CSC Form No. 6 of a
     regular employee's leave. HR (HR Processor or HR Administrator) at any
-    stage; the filer only their own, and only once print_wait_reason allows
-    it (For Capitol approval, or the older Recorded). Nobody else: not the
+    stage; the filer only their own, once print_wait_reason allows it (since
+    2026-12-17: from submission on, never returned, rejected or cancelled). Nobody else: not the
     Chief Nurse, a Unit Head or Supervisor, the AO, the COH, an OIC or the
     System Administrator. Rights follow the person's relationship to the
     form: an HR person's own form follows the filer rule (decision 3, A)."""

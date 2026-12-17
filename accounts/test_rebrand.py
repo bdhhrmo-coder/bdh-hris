@@ -155,7 +155,7 @@ class NameFromSettingsTests(TestCase):
         r = c.get(reverse("homepage:home"))
         self.assertContains(r, "| Samplename</title>")
         self.assertContains(r, 'class="brand-text">Samplename<small>Sample Descriptor Line</small>')
-        self.assertContains(r, "Samplename v9.9.9")
+        self.assertNotContains(r, "Samplename v9.9.9")  # footer on the login page only (owner 2026-12-17)
         f = FormBuilder("SAMPLE FORM", "BDH-XXX-00F00")
         f.footer("REF-1")
         text = " ".join(str(c.value) for row in f.finish().active.iter_rows() for c in row if c.value)
