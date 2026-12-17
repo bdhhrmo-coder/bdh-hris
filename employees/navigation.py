@@ -135,6 +135,8 @@ MENU = [
          "Headcount, leave, CTO and applications at a glance.", ""),
         ("Out-on-Pass Monthly Report", "outonpass:report", "door-open", "oop_report", "Hours, exceptions and balances.", ""),
         ("Performance Report", "performance:report", "award", "pm_report", "Results by unit, no individual data.", ""),
+        ("Job Order Report", "joborders:report", "chart-column", "jo_report",
+         "Month, quarter or year: targets, ARTA and PM compliance.", ""),
         ("Audit Log", "auditlog:audit_log", "shield-check", "can_view_audit_log", "Who did what, and when.", ""),
     ]),
     ("admin", "HR Admin", "settings", "HR records and settings.", [

@@ -86,6 +86,8 @@ def _scoped(qs, scope):
     if scope == "all":
         return qs
     q = Q(pk__in=[])
+    if scope.get("all_offices"):  # HR Administrator: never a sensitive IT service
+        q |= Q(service_type__sensitive=False)
     if scope.get("offices"):
         q |= Q(service_type__receiving_office__in=scope["offices"])
     if scope.get("section_ids"):
@@ -97,6 +99,8 @@ def scope_words(scope):
     from orgstructure.models import Section
 
     if scope == "all":
+        return "All offices"
+    if scope.get("all_offices"):
         return "All offices"
     parts = []
     for off in scope.get("offices", []):
@@ -137,7 +141,8 @@ def build(kind, year, n, scope, viewer=None):
     base = _scoped(J.objects.select_related("service_type", "section", "unit", "pm_line"), scope)
     jobs = list(base)
     if scope != "all":  # narrowing only: never a job order the reader may not open
-        jobs = [j for j in jobs if access.can_view(viewer, j)]
+        everyone = scope.get("all_offices")  # HR Administrator: all but the sensitive IT services
+        jobs = [j for j in jobs if (everyone and not j.service_type.sensitive) or access.can_view(viewer, j)]
     now = timezone.now()
     today = timezone.localdate()
     filed = [j for j in jobs if not j.is_pm and start <= timezone.localtime(j.filed_at).date() < end]
