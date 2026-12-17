@@ -8,10 +8,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts import branding
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
-from . import access, services
+from . import access, f06, services
 from .availability import in_use_required
 from .forms import AmbulanceForm, DowntimeForm, DriverForm, ReturnForm, VehicleForm, VehicleRequestForm
 from .models import Driver, SettingChange, Vehicle, VehicleDowntime, VehicleRequest as V
@@ -155,7 +156,7 @@ def detail(request, pk):
     ctx = {"vr": vr, "f": f, "history": list(vr.actions.select_related("acted_by__employee")),
            "passengers": list(vr.passengers.order_by("surname", "first_name")),
            "before_governor": services.before_governor(vr), "now": timezone.localtime().strftime(DT_FMT),
-           "slip": vr.status in SLIP_STATUSES}
+           "slip": f06.printable(vr)}
     if vr.parent is not None:
         ctx["parent_label"] = services.parent_label(vr.parent)
         ctx["parent_status"] = vr.parent.get_status_display()
@@ -166,24 +167,27 @@ def detail(request, pk):
     return render(request, "vehicles/detail.html", ctx)
 
 
-SLIP_STATUSES = (V.ASSIGNED, V.OUT, V.COMPLETED)
-
-
 @login_required
 def slip(request, pk):
-    """Trip slip (plan B4: printed on request only; plain letterhead, no form code until HRMO assigns one).
-    Anyone who may open the trip may print it, once a vehicle and driver are assigned. The steps print as
-    the digital records they are; no signature lines."""
+    """Vehicle Request and Dispatch Slip, BDH-ADM-GS-01F06 Rev 0 (fix-r5 item 7; replaces the HTML trip slip).
+    Anyone who may open the trip may print it, from approval onward (owner decision 7-3 = B)."""
+    from django.http import HttpResponse
+
     vr = _vr_for(request, pk)
-    if vr.status not in SLIP_STATUSES:
+    if not f06.printable(vr):
         raise Http404
-    ctx = {"vr": vr, "history": list(vr.actions.select_related("acted_by__employee")),
-           "passengers": list(vr.passengers.order_by("surname", "first_name")),
-           "printed_at": timezone.localtime()}
-    if vr.parent is not None:
-        ctx["parent_label"] = services.parent_label(vr.parent)
-        ctx["parent_status"] = vr.parent.get_status_display()
-    return render(request, "vehicles/slip.html", ctx)
+    try:
+        pdf = f06.render_pdf(vr)
+    except RuntimeError as exc:
+        import logging
+
+        logging.getLogger(__name__).error("F06 PDF conversion failed: %s", exc)
+        messages.error(request, "The slip could not be generated right now. Please contact your System "
+                                "Administrator (the server's PDF converter may not be working).")
+        return redirect("vehicles:detail", pk=vr.pk)
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{branding.file_prefix()}_01F06_{vr.reference}.pdf"'
+    return response
 
 
 def _dt(raw):
@@ -198,6 +202,23 @@ def _int(raw):
     return int(raw) if raw.isdigit() else None
 
 
+def _board_row(request, vr, action, error=""):
+    """fix-r5 item 3: after an action from a board row, send back that row only (updated, or a short message
+    when it has left this person's list). The action itself ran through the code below, as on the detail page."""
+    from accounts.board_actions import done_message
+    from accounts.templatetags.boards import board_actions_for
+
+    vr = _rel(V.objects.filter(pk=vr.pk)).get()
+    board = request.POST.get("board", "")
+    ctx = {"v": vr, "act_board": board}
+    if error:
+        ctx["board_error"] = error
+    else:
+        ctx["board_msg"] = done_message(action, vr.reference)
+        ctx["gone"] = not board_actions_for(request, vr)["acts"]
+    return render(request, "vehicles/_row.html", ctx)
+
+
 @login_required
 @require_POST
 def act(request, pk):
@@ -206,6 +227,8 @@ def act(request, pk):
     p = request.POST
     action = p.get("action", "")
     u = request.user
+    from_board = bool(p.get("board")) and request.headers.get("HX-Request") == "true" \
+        and action in ("endorse", "approve", "return", "reject")
     try:
         if action == "endorse":
             services.endorse(vr, acting, u, p.get("notes", ""))
@@ -244,10 +267,16 @@ def act(request, pk):
         else:
             raise PermissionDenied
     except ValidationError as e:
+        if from_board:
+            return _board_row(request, vr, action, " ".join(e.messages) + " Nothing was changed.")
         messages.error(request, " ".join(e.messages))
     except PermissionDenied:
+        if from_board:
+            return _board_row(request, vr, action, "You cannot do that on this vehicle request now. Nothing was changed.")
         messages.error(request, "You cannot do that on this vehicle request now. Nothing was changed.")
     else:
+        if from_board:
+            return _board_row(request, vr, action)
         messages.success(request, "Saved.")
         nxt = p.get("next", "")
         if nxt.startswith("/vehicles/") and "//" not in nxt:  # e.g. back to the Ambulance Log after a return

@@ -75,5 +75,11 @@ def system_name(request):
     {{ system.full }}, {{ system.former }} (login page transition line, '' when off)."""
     from . import branding
 
+    from django.conf import settings
+
+    secs = getattr(settings, "KG_OVERLAY_SECONDS", {})
     return {"system": {"short": branding.short(), "descriptor": branding.descriptor(), "full": branding.full(),
-                       "former": branding.former_name_line()}}
+                       "former": branding.former_name_line()},
+            # Welcome / thank-you message times in milliseconds (fix-r5 item 1; read by kg_overlay.html).
+            "kg_overlay_ms": {k: int(round(float(secs.get(k, d)) * 1000))
+                              for k, d in (("welcome", 2.5), ("goodbye", 3))}}

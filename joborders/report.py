@@ -26,7 +26,7 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.pagebreak import Break
 
 from accounts import branding
-from printouts.sheet import FONT, FormBuilder, merge_set
+from printouts.sheet import FONT, FormBuilder, box_outline, merge_set
 
 from . import access, clocks, pm
 from .models import JobOrder as J, PriorityTarget, ServiceType
@@ -39,7 +39,8 @@ WORDS = {"met": "On time", "late": "Late", "running": "Running", "overdue": "Ove
 THIN = Side(style="thin", color="999999")
 BOX = Border(top=THIN, bottom=THIN, left=THIN, right=THIN)
 HEAD_FILL = PatternFill("solid", fgColor="DDDDDD")
-COLS = [24, 12, 12, 12, 12, 12, 10]  # A..G, A4 portrait
+STRIP_FILL = PatternFill("solid", fgColor="F2F2F2")
+COLS = [23, 11, 11, 12, 12, 11, 10]  # A..G, A4 portrait: about 500 pt, the full text width at 100% (fix-r5 item 6)
 NAVY = "173D72"
 NOTES = (
     "Working day = Monday to Friday, minus the holidays on the Holidays list.",
@@ -85,6 +86,8 @@ def _scoped(qs, scope):
     if scope == "all":
         return qs
     q = Q(pk__in=[])
+    if scope.get("all_offices"):  # HR Administrator: never a sensitive IT service
+        q |= Q(service_type__sensitive=False)
     if scope.get("offices"):
         q |= Q(service_type__receiving_office__in=scope["offices"])
     if scope.get("section_ids"):
@@ -96,6 +99,8 @@ def scope_words(scope):
     from orgstructure.models import Section
 
     if scope == "all":
+        return "All offices"
+    if scope.get("all_offices"):
         return "All offices"
     parts = []
     for off in scope.get("offices", []):
@@ -136,7 +141,8 @@ def build(kind, year, n, scope, viewer=None):
     base = _scoped(J.objects.select_related("service_type", "section", "unit", "pm_line"), scope)
     jobs = list(base)
     if scope != "all":  # narrowing only: never a job order the reader may not open
-        jobs = [j for j in jobs if access.can_view(viewer, j)]
+        everyone = scope.get("all_offices")  # HR Administrator: all but the sensitive IT services
+        jobs = [j for j in jobs if (everyone and not j.service_type.sensitive) or access.can_view(viewer, j)]
     now = timezone.now()
     today = timezone.localdate()
     filed = [j for j in jobs if not j.is_pm and start <= timezone.localtime(j.filed_at).date() < end]
@@ -247,8 +253,12 @@ def _row(ws, r, values, spans, *, bold=False, fill=None, size=9):
                                     wrap_text=True)
 
 
-def _table(f, headers, rows, spans, *, total=None):
-    _row(f.ws, f.row, headers, spans, bold=True, fill=HEAD_FILL, size=8)
+def _table(f, headers, rows, spans, *, total=None, keep=True):
+    """A table; its header row (and the heading just above it, see _keep) never ends a page alone."""
+    start = getattr(f, "sub_start", None) or f.row
+    f.sub_start = None
+    f.last_table_start = start
+    _row(f.ws, f.row, headers, spans, bold=True, fill=HEAD_FILL, size=9)
     f.row += 1
     for values in rows:
         _row(f.ws, f.row, values, spans)
@@ -256,17 +266,156 @@ def _table(f, headers, rows, spans, *, total=None):
     if total is not None:
         _row(f.ws, f.row, total, spans, bold=True)
         f.row += 1
+    if keep:
+        _keep(f, start)
 
 
-def _page_break(f):
-    f.ws.row_breaks.append(Break(id=f.row - 1))
+# -- page layout (fix-r5 item 6) -----------------------------------------------------------------------------
+# No forced page breaks. Each block (a heading with its table, a table with its chart) is kept on one page:
+# a break goes in only before a block that would not fit in what is left of the page. Row heights are set
+# here (worked out from the text and the column widths), so the layout is the same on every computer.
+
+PAGE_PT = 742  # A4 (842 pt) minus the top and bottom margins (43 + 54 pt), with 3 pt to spare
+MARGINS = {"left": 0.63, "right": 0.63, "top": 0.6, "bottom": 0.75, "header": 0.3, "footer": 0.3}  # inches
+CHART_ROW_PT = 14.25  # about 0.5 cm (19 screen pixels); chart rows get this height so a chart covers exactly the rows counted for it
+CHART_W_CM = 17.6  # the full text width
 
 
-def _chart(f, title, label_col, value_col, first, last, *, pct=False, top=None):
-    """A native horizontal bar chart under the table it reads (rows first..last)."""
+def _page_setup(f, footer_title):
+    """Margins about 16 mm and a footer on every page: the report title, the printed time and "Page X of Y"."""
+    ws = f.ws
+    ws.sheet_properties.pageSetUpPr.fitToPage = False  # printed at 100%, so the page breaks worked out here hold
+    ws.page_setup.scale = 100
+    for side, inches in MARGINS.items():
+        setattr(ws.page_margins, side, inches)
+    ws.oddFooter.left.text = f"{branding.short()}  |  {footer_title}"
+    ws.oddFooter.center.text = f"printed {timezone.localtime():%b %d, %Y %I:%M %p}"
+    ws.oddFooter.right.text = "Page &P of &N"
+    for part in (ws.oddFooter.left, ws.oddFooter.center, ws.oddFooter.right):
+        part.size, part.font = 8, "Arial,Regular"
+    f.blocks = []
+
+
+def _keep(f, start):
+    """Keep rows start .. f.row - 1 together on one page (if they fit on a page at all)."""
+    if f.row > start:
+        f.blocks.append((start, f.row - 1))
+
+
+def _note(f, text, *, size=8.5, italic=True):
+    f.note(text, size=size, italic=italic)
+
+
+def _sub(f, text):
+    """A small heading over a table; kept with the table below it."""
+    prev = getattr(f, "sub_start", None)
+    f.note(text, size=10, italic=False)
+    f.ws[f"A{f.row - 1}"].font = Font(bold=True, size=10, name=FONT)
+    f.sub_start = prev if prev == f.row - 2 else f.row - 1  # a section heading just above stays with it
+
+
+def _section(f, text):
+    f.section(text)
+    f.sub_start = f.row - 1
+
+
+def _strip(f, items, spans):
+    """The summary as a compact strip of boxes: a small label over a large figure."""
+    ws, r = f.ws, f.row
+    start = getattr(f, "sub_start", None) or r
+    for (label, value), (c1, c2) in zip(items, spans):
+        merge_set(ws, f"{c1}{r}:{c2}{r}", label, size=8.5, align="center", color="444444")
+        text = "" if value is None else str(value)
+        merge_set(ws, f"{c1}{r + 1}:{c2}{r + 1}", text, bold=True, size=13 if len(text) <= 9 else 10,
+                  align="center")
+        box_outline(ws, r, r + 1, c1, c2, color="777777")
+        for c in ws[f"{c1}{r}:{c2}{r}"][0]:
+            c.fill = STRIP_FILL
+    f.row = r + 2
+    f.blocks.append((start, f.row - 1))
+    f.sub_start = None
+
+
+def _text_width(ws):
+    widths = {col: ws.column_dimensions[col].width or 8.43 for col in "ABCDEFG"}
+    span = {}
+    for mr in ws.merged_cells.ranges:
+        if mr.min_row == mr.max_row:
+            span[(mr.min_row, mr.min_col)] = sum(widths[get_column_letter(c)]
+                                                 for c in range(mr.min_col, mr.max_col + 1) if c <= 7)
+    return widths, span
+
+
+def _lines(text, width, size):
+    per_line = max(4, int(12.0 * width / size))  # Arial: about 12 characters per width unit at 1 pt
+    n = 0
+    for part in str(text).split("\n"):
+        words, line = part.split(" "), 0
+        n += 1
+        for w in words:
+            add = len(w) + (1 if line else 0)
+            if line and line + add > per_line:
+                n, line = n + 1, len(w)
+            else:
+                line += add
+    return n
+
+
+def _set_heights(ws, last):
+    """Give every row an explicit height worked out from its text, font size and width."""
+    widths, span = _text_width(ws)
+    heights = {}
+    for r in range(1, last + 1):
+        dim = ws.row_dimensions[r]
+        if dim.height:
+            heights[r] = dim.height = round(dim.height / 0.75 + 0.49) * 0.75
+            continue
+        need = 0
+        for c in ws[r][:7]:
+            if c.value in (None, ""):
+                continue
+            size = (c.font.sz if c.font and c.font.sz else 11)
+            width = span.get((r, c.column), widths[get_column_letter(c.column)])
+            lines = _lines(c.value, width, size) if (c.alignment and c.alignment.wrap_text) else 1
+            need = max(need, lines * size * 1.2 + 3)
+        h = max(need, 11.0) if need else 7.5  # an empty row is a small gap
+        heights[r] = dim.height = round(h / 0.75 + 0.49) * 0.75  # whole screen pixels, as LibreOffice stores them
+    return heights
+
+
+def _paginate(f):
+    """Insert a page break only before a block that would not fit on the rest of the page."""
+    ws, last = f.ws, f.row - 1
+    heights = _set_heights(ws, last)
+    starts = {}
+    for a, b in f.blocks:
+        starts[a] = max(starts.get(a, a), b)
+    used, breaks = 0.0, []
+    for r in range(1, last + 1):
+        if r in starts and used > 0:
+            block = sum(heights[x] for x in range(r, starts[r] + 1))
+            if block > PAGE_PT:  # too long for one page: keep the heading with the first rows at least
+                block = sum(heights[x] for x in range(r, min(starts[r], r + 5) + 1))
+            if used + block > PAGE_PT:
+                breaks.append(r - 1)
+                used = 0.0
+        if used + heights[r] > PAGE_PT:  # a long table runs on to the next page by itself
+            used = 0.0
+        used += heights[r]
+    for r in breaks:
+        ws.row_breaks.append(Break(id=r))
+    f.page_breaks = breaks
+    return breaks
+
+
+def _chart(f, title, label_col, value_col, first, last, *, pct=False, top=None, start=None):
+    """A native horizontal bar chart under the table it reads (rows first..last), at full text width.
+    Navy bars with the value printed on each bar, so it reads in black and white."""
     ws = f.ws
     n = last - first + 1
-    h_cm = 1.3 * n + 2.6
+    if n < 2:  # one bar says no more than the table above it
+        return
+    h_cm = 0.7 * n + 1.7
     rows_used = int(h_cm / 0.5) + 1
     ch = BarChart()
     ch.type = "bar"
@@ -278,22 +427,29 @@ def _chart(f, title, label_col, value_col, first, last, *, pct=False, top=None):
     ch.y_axis.delete = False
     ch.x_axis.delete = False
     ch.x_axis.scaling.orientation = "maxMin"  # bars in the same order as the table above
+    ch.x_axis.tickLblSkip = 1  # a name beside every bar
     if pct:
         ch.y_axis.scaling.min, ch.y_axis.scaling.max = 0, 100
     elif top is not None and top <= 10:
-        ch.y_axis.majorUnit = 1  # whole job orders only
+        ch.y_axis.majorUnit = 1  # whole numbers only
     ch.add_data(Reference(ws, min_col=value_col, min_row=first, max_row=last), titles_from_data=False)
     ch.set_categories(Reference(ws, min_col=label_col, min_row=first, max_row=last))
     s = ch.series[0]
     s.graphicalProperties.solidFill = NAVY
-    s.graphicalProperties.line.solidFill = NAVY
+    s.graphicalProperties.line.solidFill = "000000"
+    ch.gapWidth = 60
     ch.dataLabels = DataLabelList()
     ch.dataLabels.showVal = True
+    ch.dataLabels.position = "outEnd"
     ch.dataLabels.showCatName = ch.dataLabels.showSerName = ch.dataLabels.showLegendKey = False
-    ch.width, ch.height = 16.5, h_cm
-    anchor = f.row + 2
+    ch.width, ch.height = CHART_W_CM, h_cm
+    anchor = f.row + 1
     ws.add_chart(ch, f"A{anchor}")
+    for r in range(anchor, anchor + rows_used + 1):
+        ws.row_dimensions[r].height = CHART_ROW_PT
     f.row = anchor + rows_used + 1
+    f.blocks.append((start if start is not None else anchor, f.row - 1))  # the chart is never cut; it may
+    # start a new page below its table, so a page is not left half empty
 
 
 STRIP = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D"), ("E", "F"), ("G", "G")]
@@ -305,6 +461,7 @@ def report_sheet(d):
     f = FormBuilder("JOB ORDER REPORT", "", subtitle=d["title"], paper=A4, column_widths=COLS)
     ws = f.ws
     ws.title = "Report"
+    _page_setup(f, f"Job Order Report, {d['title']}")
     for label, value in (("Reporting period:", f"{d['words']} (job orders filed in the period)"),
                          ("Scope:", d["scope_text"]),
                          ("Generated:", f"{d['generated']:%B %d, %Y, %I:%M %p}"),
@@ -312,21 +469,20 @@ def report_sheet(d):
         f.field(label, value)
     f.gap()
 
-    f.section("1.  SUMMARY")
+    _section(f, "1.  SUMMARY")
     if not d["total"] and not d["pm_jobs"]:
-        f.note("No job orders in this period.", size=11, italic=False)
+        _note(f, "No job orders in this period.", size=11, italic=False)
     st = d["status"]
-    _table(f, ["Filed", "Closed", "Done, not confirmed", "Still open", "Disapproved or cancelled",
-               "Overdue now*"],
-           [[d["total"], st["closed"], st["done"], st["open"], st["stopped"], len(d["overdue"])]], STRIP)
-    _table(f, [lbl for lbl, _ in d["rates"]], [[r["text"] for _, r in d["rates"]]], FOUR)
-    f.note(f"Office head's time to note a job order (average of {d['endorse_n']}): {d['endorse_avg']}. "
-           "Shown apart from the ARTA clock, which starts at the office head's note.", height=24)
-    f.note("* Overdue now: open job orders of any period that are past their target on the generated date.",
-           height=14)
+    _strip(f, [("Filed", d["total"]), ("Closed", st["closed"]), ("Done, not confirmed", st["done"]),
+               ("Still open", st["open"]), ("Disapproved or cancelled", st["stopped"]),
+               ("Overdue now*", len(d["overdue"]))], STRIP)
+    _strip(f, [(lbl, r["text"]) for lbl, r in d["rates"]], FOUR)
+    _note(f, f"Office head's time to note a job order (average of {d['endorse_n']}): {d['endorse_avg']}. "
+           "Shown apart from the ARTA clock, which starts at the office head's note.")
+    _note(f, "* Overdue now: open job orders of any period that are past their target on the generated date.")
     f.gap()
 
-    f.section("2.  ARE WE MEETING THE TIME TARGETS?")
+    _section(f, "2.  ARE WE MEETING THE TIME TARGETS?")
     first = f.row + 1
     _table(f, ["Time target", "On time", "Of", "% on time"],
            [[lbl, r["met"], r["n"], r["pct"] if r["pct"] is not None else "-"] for lbl, r in d["rates"]], FOUR)
@@ -334,8 +490,8 @@ def report_sheet(d):
     if any(r["n"] for _, r in d["rates"]):
         _chart(f, "Percent on time (counts in the table above)", 1, 6, first, first + shown - 1, pct=True)
 
-    _page_break(f)
-    f.section("3.  WHERE DOES THE WORK COME FROM? (by requesting office)")
+    f.gap()
+    _section(f, "3.  WHERE DOES THE WORK COME FROM? (by requesting office)")
     first = f.row + 1
     spans = [("A", "C"), ("D", "E"), ("F", "G")]
     _table(f, ["Requesting office", "Job orders", "Share"], [list(x) for x in d["by_office"]], spans,
@@ -345,7 +501,7 @@ def report_sheet(d):
                top=max(c for _, c, _ in d["by_office"]))
     f.gap()
 
-    f.section("4.  WHAT KIND OF WORK IS IT? (by type of service)")
+    _section(f, "4.  WHAT KIND OF WORK IS IT? (by type of service)")
     first = f.row + 1
     spans = [("A", "D"), ("E", "G")]
     _table(f, ["Type of service", "Job orders"], [list(x) for x in d["by_type"]], spans,
@@ -354,54 +510,69 @@ def report_sheet(d):
         _chart(f, "Job orders by type of service", 1, 5, first, first + len(d["by_type"]) - 1,
                top=max(c for _, c in d["by_type"]))
 
-    _page_break(f)
-    f.section("5.  BY SERVICE")
+    f.gap()
+    _section(f, "5.  BY SERVICE")
     _table(f, ["Service", "Job orders"], [list(x) for x in d["by_service"]] or [["None", 0]], spans,
            total=["Total", d["total"]])
     f.gap()
-    f.section("6.  BY PRIORITY")
+    _section(f, "6.  BY PRIORITY")
     _table(f, ["Priority", "Job orders"], [list(x) for x in d["by_priority"]], spans,
            total=["Total", d["total"]])
-    f.note("\"Emergency, reclassified\": filed as Emergency, then lowered by the AO; counted on that line only.",
-           height=14)
+    _note(f, "\"Emergency, reclassified\": filed as Emergency, then lowered by the AO; counted on that line only.")
 
-    _page_break(f)
-    f.section("7.  OPEN WORK ON THE GENERATED DATE (all periods)")
-    f.note("Open and overdue", italic=False, size=9)
-    _table(f, ["Reference", "Office", "Service", "Status", "Days open"],
-           [list(x) for x in d["overdue"]] or [["None", "", "", "", ""]], FIVE)
-    f.note("On hold, with reasons", italic=False, size=9)
-    _table(f, ["Reference", "Office", "Reason", "Requisition no.", "Days held"],
-           [list(x) for x in d["on_hold"]] or [["None", "", "", "", ""]], FIVE)
-    f.note("Done, not yet confirmed by the office", italic=False, size=9)
-    _table(f, ["Reference", "Office", "Service", "Done on", "Days waiting"],
-           [list(x) for x in d["not_confirmed"]] or [["None", "", "", "", ""]], FIVE)
-    f.note("Days are calendar days up to the generated date.", height=14)
+    f.gap()
+    _section(f, "7.  OPEN WORK ON THE GENERATED DATE (all periods)")
+    _sub(f, "Open and overdue")
+    if d["overdue"]:
+        _table(f, ["Reference", "Office", "Service", "Status", "Days open"], [list(x) for x in d["overdue"]], FIVE)
+    else:
+        _note(f, "None.", italic=False)
+        _keep(f, f.sub_start)
+        f.sub_start = None
+    _sub(f, "On hold, with reasons")
+    if d["on_hold"]:
+        _table(f, ["Reference", "Office", "Reason", "Requisition no.", "Days held"], [list(x) for x in d["on_hold"]], FIVE)
+    else:
+        _note(f, "None.", italic=False)
+        _keep(f, f.sub_start)
+        f.sub_start = None
+    _sub(f, "Done, not yet confirmed by the office")
+    if d["not_confirmed"]:
+        _table(f, ["Reference", "Office", "Service", "Done on", "Days waiting"], [list(x) for x in d["not_confirmed"]], FIVE)
+    else:
+        _note(f, "None.", italic=False)
+        _keep(f, f.sub_start)
+        f.sub_start = None
+    _note(f, "Days are calendar days up to the generated date.")
     f.gap()
 
-    f.section("8.  PREVENTIVE MAINTENANCE")
+    _section(f, "8.  PREVENTIVE MAINTENANCE")
     pmc = d["pm"]
     if pmc["due"]:
         _table(f, ["Due by the generated date", "Done on time", "Done late", "Not done"],
                [[pmc["due"], pmc["on_time"], pmc["late"], pmc["not_done"]]], FOUR)
-        f.note(f"Compliance: {pmc['text']}.", height=14)
+        _note(f, f"Compliance: {pmc['text']}.")
     else:
-        f.note("No preventive maintenance scheduled in this period.", italic=False, size=10)
+        _note(f, "No preventive maintenance scheduled in this period.", italic=False, size=10)
     f.gap()
 
-    f.section("NOTES")
+    _section(f, "NOTES")
+    f.sub_start = None
+    notes_start = f.row - 1
     for text in NOTES:
-        f.note("•  " + text, height=24 if len(text) > 110 else 13)
-    f.gap()
+        _note(f, "•  " + text)
+    f.blocks.append((notes_start, notes_start + 2))
     r = f.row + 1
     for c1, c2, label in (("A", "C", "Prepared by"), ("E", "G", "Noted by")):
         merge_set(ws, f"{c1}{r}:{c2}{r}", label + ":", size=9)
         merge_set(ws, f"{c1}{r + 3}:{c2}{r + 3}", "", border=Border(bottom=Side(style="thin")))
+        for x in (r + 1, r + 2, r + 3):
+            ws.row_dimensions[x].height = 12.75  # room to sign
         merge_set(ws, f"{c1}{r + 4}:{c2}{r + 4}", "Signature over printed name, position, date", italic=True,
-                  size=7, align="center")
-    f.row = r + 6
-    f.note(f"{branding.full()}  |  Job Order Report, {d['title']}  |  printed {timezone.localtime():%b %d, %Y %I:%M %p}",
-           size=7)
+                  size=8.5, align="center")
+    f.row = r + 5
+    f.blocks.append((r, f.row - 1))  # the signature lines stay together
+    _paginate(f)
     wb = f.finish()
     ws.page_setup.fitToHeight = 0
     return wb

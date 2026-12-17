@@ -57,7 +57,7 @@ MENU = [
         ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all",
          "Travel Orders, local errands and OT.", ""),
         ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine", "Personal pass slips.", ""),
-        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Per diem released to you and when to liquidate.", ""),
+        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Your per diem and liquidation for approved travel.", ""),
         ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch",
          "OT, errands or Travel Orders for several staff at once.", ""),
         ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee",
@@ -137,6 +137,8 @@ MENU = [
          "Headcount, leave, CTO and applications at a glance.", ""),
         ("Out-on-Pass Monthly Report", "outonpass:report", "door-open", "oop_report", "Hours, exceptions and balances.", ""),
         ("Performance Report", "performance:report", "award", "pm_report", "Results by unit, no individual data.", ""),
+        ("Job Order Report", "joborders:report", "chart-column", "jo_report",
+         "Month, quarter or year: targets, ARTA and PM compliance.", ""),
         ("Audit Log", "auditlog:audit_log", "shield-check", "can_view_audit_log", "Who did what, and when.", ""),
     ]),
     ("recruitment", "Recruitment", "user-round", "Plantilla list and recruitment requests.", [
@@ -307,9 +309,8 @@ def _flags(request, acting):
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
     # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
     from perdiem.models import PerDiemRecord
-    from perdiem.rules import sees_tracker
+    from perdiem.rules import per_diem_trips, sees_tracker
     f["pd_tracker"] = sees_tracker(acting)
-    f["pd_mine"] = acting is not None and PerDiemRecord.objects.filter(trip__employee=acting).exists()
     # Recruitment, Phase 1 (CLAUDE.md §29).
     from recruitment.plantilla import sees_list as rec_sees_list
     from recruitment.requests import may_prepare_any as rec_may_prepare, sees_all as rec_sees_all
@@ -317,6 +318,9 @@ def _flags(request, acting):
     f["rec_requests"] = rec_sees_all(acting) or rec_may_prepare(acting)
     f["rec_approver"] = acting is not None and (acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)
                                                 or acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER))
+    # fix-r5 item 4 (4-1 = B, 4-2 = A): only for people with a per diem record or an approved per diem trip
+    f["pd_mine"] = acting is not None and (PerDiemRecord.objects.filter(trip__employee=acting).exists()
+                                           or per_diem_trips().filter(employee=acting).exists())
     f["all"] = True
     return f
 
