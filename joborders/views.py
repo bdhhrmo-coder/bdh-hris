@@ -179,7 +179,9 @@ def due_preview(request):
     return render(request, "joborders/_due_preview.html", ctx)
 
 
-def _detail_context(acting, job):
+def action_flags(acting, job):
+    """What this person may do on this job order now. Used by the detail page AND the board rows (fix-r5
+    item 3), so the two always offer the same actions."""
     flags = {
         "endorse": access.may_endorse(acting, job) and job.endorsed_at is None and not job.is_pm
                    and (job.status == J.FILED or (job.emergency_path and job.status not in (J.REJECTED, J.CANCELLED,
@@ -206,6 +208,11 @@ def _detail_context(acting, job):
     }
     # Endorse by someone who also approves (a section head's job order needs no office head step).
     flags["any"] = any(v for k, v in flags.items())
+    return flags
+
+
+def _detail_context(acting, job):
+    flags = action_flags(acting, job)
     return {
         "job": job, "f": flags, "history": list(job.actions.select_related("acted_by__employee")),
         "holds": job.holds.all(),
@@ -240,6 +247,29 @@ ACTIONS = {
 }
 
 
+BOARD_ACTIONS = ("endorse", "approve", "return", "reject", "start", "resume", "hold", "done", "confirm", "assign")
+QUEUE_BOARDS = ("joq1", "joq2", "joq3")  # Job Order Queue lists show the due column
+
+
+def _board_row(request, job, action, error=""):
+    """fix-r5 item 3: after an action from a board row, send back that row only (updated, or a short message
+    when it has left this person's list). The action itself ran through act() below, as on the detail page."""
+    from accounts.board_actions import done_message
+    from accounts.templatetags.boards import board_actions_for
+
+    job = J.objects.select_related("service_type", "section", "unit", "employee", "technician").get(pk=job.pk)
+    board = request.POST.get("board", "")
+    show_due = board in QUEUE_BOARDS
+    row = (job, clocks.completion_state(job), clocks.effective_completion_due(job)) if show_due else job
+    ctx = {"row": row, "act_board": board, "show_due": show_due}
+    if error:
+        ctx["board_error"] = error
+    else:
+        ctx["board_msg"] = done_message(action, job.reference)
+        ctx["gone"] = not board_actions_for(request, job)["acts"]
+    return render(request, "joborders/_row.html", ctx)
+
+
 @login_required
 @require_POST
 def act(request, pk):
@@ -248,6 +278,8 @@ def act(request, pk):
     acting = _acting(request)
     job = _job_for(request, pk)
     action = request.POST.get("action", "")
+    from_board = bool(request.POST.get("board")) and request.headers.get("HX-Request") == "true" \
+        and action in BOARD_ACTIONS
     try:
         if action == "assign":
             tech = Employee.objects.filter(pk=request.POST.get("technician") or 0).first()
@@ -266,10 +298,16 @@ def act(request, pk):
         else:
             raise PermissionDenied
     except ValidationError as e:
+        if from_board:
+            return _board_row(request, job, action, " ".join(e.messages) + " Nothing was changed.")
         messages.error(request, " ".join(e.messages))
     except PermissionDenied:
+        if from_board:
+            return _board_row(request, job, action, "You cannot do that on this job order now. Nothing was changed.")
         messages.error(request, "You cannot do that on this job order now. Nothing was changed.")
     else:
+        if from_board:
+            return _board_row(request, job, action)
         messages.success(request, "Saved.")
     return redirect("joborders:detail", job.pk)
 

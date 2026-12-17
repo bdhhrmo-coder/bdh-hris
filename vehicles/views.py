@@ -180,6 +180,23 @@ def _int(raw):
     return int(raw) if raw.isdigit() else None
 
 
+def _board_row(request, vr, action, error=""):
+    """fix-r5 item 3: after an action from a board row, send back that row only (updated, or a short message
+    when it has left this person's list). The action itself ran through the code below, as on the detail page."""
+    from accounts.board_actions import done_message
+    from accounts.templatetags.boards import board_actions_for
+
+    vr = _rel(V.objects.filter(pk=vr.pk)).get()
+    board = request.POST.get("board", "")
+    ctx = {"v": vr, "act_board": board}
+    if error:
+        ctx["board_error"] = error
+    else:
+        ctx["board_msg"] = done_message(action, vr.reference)
+        ctx["gone"] = not board_actions_for(request, vr)["acts"]
+    return render(request, "vehicles/_row.html", ctx)
+
+
 @login_required
 @require_POST
 def act(request, pk):
@@ -188,6 +205,8 @@ def act(request, pk):
     p = request.POST
     action = p.get("action", "")
     u = request.user
+    from_board = bool(p.get("board")) and request.headers.get("HX-Request") == "true" \
+        and action in ("endorse", "approve", "return", "reject")
     try:
         if action == "endorse":
             services.endorse(vr, acting, u, p.get("notes", ""))
@@ -226,10 +245,16 @@ def act(request, pk):
         else:
             raise PermissionDenied
     except ValidationError as e:
+        if from_board:
+            return _board_row(request, vr, action, " ".join(e.messages) + " Nothing was changed.")
         messages.error(request, " ".join(e.messages))
     except PermissionDenied:
+        if from_board:
+            return _board_row(request, vr, action, "You cannot do that on this vehicle request now. Nothing was changed.")
         messages.error(request, "You cannot do that on this vehicle request now. Nothing was changed.")
     else:
+        if from_board:
+            return _board_row(request, vr, action)
         messages.success(request, "Saved.")
         nxt = p.get("next", "")
         if nxt.startswith("/vehicles/") and "//" not in nxt:  # e.g. back to the Ambulance Log after a return

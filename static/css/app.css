@@ -1834,3 +1834,30 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 .veh .vr-charts .svg-chart-wrap { margin: 0; width: 100%; max-width: none; background: var(--surface); border: 1px solid var(--gray-200); border-radius: var(--radius); padding: 8px; }
 .veh .vr-notes { margin-top: 14px; font-size: .82rem; }
 @media print { .veh .vr-filter, .veh .vr-export { display: none; } }
+
+/* Act from the summary boards (fix-r5 item 3): the actions sit on a line under each row, so on a phone they
+   stack under the row instead of widening the table. Text buttons only; Return / Disapprove / Hold open a
+   small box on the row (no pop-up window). */
+.board-table > tbody + tbody { border-top: 1px solid var(--gray-200); }
+.board-table .board-act-row > td { padding-top: 0; border-top: 0; }
+.board-table tbody > tr:first-child > td { border-bottom: 0; }
+.board-acts { display: flex; flex-direction: column; gap: 6px; }
+.board-act-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.board-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+.board-inline select { max-width: 16rem; }
+.board-open-link { margin-left: 4px; font-size: .85rem; }
+.board-panel { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--gray-200);
+  border-left: 3px solid var(--navy-800); border-radius: var(--radius); background: var(--gray-50); max-width: 60rem; margin: 0; }
+.board-panel .board-q { margin: 0; font-size: .9rem; }
+.board-panel-btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.board-panel-btns input[type="text"] { flex: 1 1 18rem; min-width: 12rem; }
+.board-msg-row > td { font-size: .9rem; }
+.board-ok { color: var(--green-700); font-weight: 600; }
+.board-err { color: var(--red-700); font-weight: 600; }
+@media (max-width: 640px) {
+  /* The table scrolls sideways on a phone; the actions stay in view under the row, one button per line. */
+  .board-acts { position: sticky; left: 0; width: calc(100vw - 72px); max-width: 100%; }
+  .board-act-buttons > *, .board-inline, .board-inline select, .board-panel-btns > * { width: 100%; max-width: none; }
+  .board-act-buttons .btn, .board-panel-btns .btn { width: 100%; }
+}
+

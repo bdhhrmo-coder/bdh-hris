@@ -4,7 +4,7 @@
 <h1>Vehicle Requests to Act On</h1>
 <p class="muted">Only trips with no traveller come here. A trip for an approved errand or Travel Order goes straight to the Dispatcher.</p>
 <h2>To note (office head)</h2>
-{% include "vehicles/_rows.html" with rows=note empty="Nothing to note." %}
+{% include "vehicles/_rows.html" with rows=note act_board="vrn" empty="Nothing to note." %}
 <h2>To approve</h2>
-{% include "vehicles/_rows.html" with rows=approve empty="Nothing to approve." %}
+{% include "vehicles/_rows.html" with rows=approve act_board="vra" empty="Nothing to approve." %}
 {% endblock %}

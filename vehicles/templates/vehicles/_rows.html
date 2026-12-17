@@ -1,19 +1,10 @@
 {% load ui badges %}
 <div class="card"><div class="table-scroll">
-<table>
-  <tr><th>Reference</th><th>Leave</th><th>Back by</th><th>Office</th><th>Destination</th><th>Vehicle and driver</th><th>Status</th></tr>
-  {% for v in rows %}
-  <tr>
-    <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a>{% if not v.is_standalone %}<br><small class="muted">{{ v.parent.get_request_type_display }}</small>{% endif %}</td>
-    <td class="nowrap">{{ v.depart_at|date:"M d, g:i A" }}</td>
-    <td class="nowrap">{% if v.actual_back %}{{ v.actual_back|date:"M d, g:i A" }} <small class="muted">(back)</small>{% elif v.return_by > v.depart_at %}{{ v.return_by|date:"M d, g:i A" }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
-    <td>{{ v.office }}</td>
-    <td>{{ v.destination }}</td>
-    <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not yet assigned</span>{% endif %}</td>
-    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}. For HR review; no OT or CTO is created.">After hours</span>{% endif %}</td>
-  </tr>
+<table{% if act_board %} class="board-table"{% endif %}>
+  <thead><tr><th>Reference</th><th>Leave</th><th>Back by</th><th>Office</th><th>Destination</th><th>Vehicle and driver</th><th>Status</th></tr></thead>
+  {% for v in rows %}{% include "vehicles/_row.html" with v=v act_board=act_board %}
   {% empty %}
-  <tr><td colspan="7" class="empty-note">{{ empty|default:"None." }}</td></tr>
+  <tbody><tr><td colspan="7" class="empty-note">{{ empty|default:"None." }}</td></tr></tbody>
   {% endfor %}
 </table>
 </div></div>
