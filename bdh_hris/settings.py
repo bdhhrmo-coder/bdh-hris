@@ -401,6 +401,15 @@ SYSTEM_FORMER_NAME = "BDH HRMS"
 SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
 SHOW_FORMER_NAME_UNTIL = os.environ.get("BDH_HRIS_FORMER_NAME_UNTIL", "2026-12-31")
 
+# Welcome / thank-you message (owner 2026-12-17, fix-r5 item 1): how long each shows before it fades, in
+# seconds. Welcome = Home after the first login of the day; goodbye = the login page right after Log out.
+# A click, a tap or any key still closes it at once. Change here (or in .env) only; the CSS and the script
+# read these numbers from the page.
+KG_OVERLAY_SECONDS = {
+    "welcome": float(os.environ.get("BDH_HRIS_WELCOME_SECONDS", "2.5")),
+    "goodbye": float(os.environ.get("BDH_HRIS_GOODBYE_SECONDS", "3")),
+}
+
 # HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
 # MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
 # deploys raises PATCH; MAJOR changes only by the owner's decision. Set here in the code of each release;
