@@ -1,5 +1,6 @@
-"""Page footer (owner 2026-12-09): copyright left, HRMS version and developer right; on every page, the
-login page and the public help pages; never in print. Made-up names only."""
+"""Page footer (owner 2026-12-09): copyright left, version and developer right; never in print.
+Since 2026-12-17 (owner): on the login page only, not on logged-in pages or the public help pages.
+Made-up names only."""
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -12,22 +13,24 @@ FOOTER = {"copyright_before": "© 2026", "organization": "Bataraza District Hosp
 
 @override_settings(HRMS_FOOTER=FOOTER, HRIS_VERSION="9.8.7")
 class SiteFooterTests(TestCase):
-    def test_footer_on_logged_in_pages(self):
+    def test_no_footer_on_logged_in_pages(self):
         e = make_employee("footer1", "FT-0001")
         self.client.force_login(e.user)
         for name in ("homepage:home", "settings_page", "help_support"):
             r = self.client.get(reverse(name))
-            self.assertContains(r, 'class="site-footer"', msg_prefix=name)
-            self.assertContains(r, '© 2026 <strong class="sf-org">Bataraza District Hospital</strong>. All rights reserved.')
-            self.assertContains(r, "Kaagapay v9.8.7")
-            self.assertContains(r, "Developed by</span> <span class=\"sf-dev\">Sample Developer")
+            self.assertEqual(r.status_code, 200, name)
+            self.assertNotContains(r, "site-footer", msg_prefix=name)
+            self.assertNotContains(r, "Developed by", msg_prefix=name)
 
-    def test_footer_on_login_and_help_pages(self):
-        for url in (reverse("login"), reverse("help_it_support")):  # centred-card login uses the shared footer
-            r = self.client.get(url)
-            self.assertContains(r, "site-footer-login")
-            self.assertContains(r, "Kaagapay v9.8.7")
-            self.assertContains(r, "Developed by</span> <span class=\"sf-dev\">Sample Developer")
+    def test_footer_on_login_page_only(self):
+        r = self.client.get(reverse("login"))
+        self.assertContains(r, "site-footer-login")
+        self.assertContains(r, '© 2026 <strong class="sf-org">Bataraza District Hospital</strong>. All rights reserved.')
+        self.assertContains(r, "Kaagapay v9.8.7")
+        self.assertContains(r, "Developed by</span> <span class=\"sf-dev\">Sample Developer")
+        r = self.client.get(reverse("help_it_support"))
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "site-footer")
 
     def test_copyright_year_comes_from_the_date(self):
         from unittest import mock
@@ -37,9 +40,6 @@ class SiteFooterTests(TestCase):
         with override_settings(HRMS_FOOTER=footer), mock.patch("django.utils.timezone.localdate", return_value=date(2027, 1, 4)):
             r = self.client.get(reverse("login"))
             self.assertContains(r, "\u00a9 2027 <strong class=\"sf-org\">Bataraza District Hospital</strong>. All rights reserved.")
-            e = make_employee("footer2", "FT-0002")
-            self.client.force_login(e.user)
-            self.assertContains(self.client.get(reverse("homepage:home")), "\u00a9 2027 <strong")
 
     def test_default_version_and_hidden_in_print(self):
         import re

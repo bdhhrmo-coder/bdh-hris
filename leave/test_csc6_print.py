@@ -1,6 +1,7 @@
 """Part B (owner decisions 2026-11-27): who may print CSC Form No. 6 of a
-regular employee's leave. HR at any stage; the filer only their own, once it
-is For Capitol approval (or the older Recorded); nobody else. Made-up data."""
+regular employee's leave. HR at any stage; the filer only their own, from
+submission on (owner decision 2026-12-17; was: once For Capitol approval), never
+returned, rejected or cancelled; nobody else. Made-up data."""
 
 from datetime import date, timedelta
 from decimal import Decimal
@@ -74,22 +75,22 @@ class CscForm6PrintRightsTests(TestCase):
             for who in (self.chief_nurse, self.unit_head, self.ao, self.coh, self.sysadmin):
                 self.assertFalse(may_print_csc6(who, a), (who, st))
 
-    def test_filer_only_after_for_capitol_approval(self):
-        for st in PENDING + CLOSED:
+    def test_filer_from_submission_never_when_closed(self):
+        for st in CLOSED:
             self.assertFalse(may_print_csc6(self.nurse, self.app(self.nurse, st)), st)
-        for st in DONE:
+        for st in PENDING + DONE:
             self.assertTrue(may_print_csc6(self.nurse, self.app(self.nurse, st)), st)
 
-    def test_approver_prints_own_form_after_approval_only(self):
+    def test_approver_prints_own_form_not_anothers(self):
         for me in (self.chief_nurse, self.ao, self.coh, self.unit_head):
-            self.assertFalse(may_print_csc6(me, self.app(me, A.PROCESSED_BY_HR)), me)
+            self.assertTrue(may_print_csc6(me, self.app(me, A.PROCESSED_BY_HR)), me)
             self.assertTrue(may_print_csc6(me, self.app(me, A.FOR_CAPITOL_APPROVAL)), me)
             self.assertFalse(may_print_csc6(me, self.app(self.nurse, A.FOR_CAPITOL_APPROVAL)), me)
 
     def test_hr_person_own_form_follows_the_filer_rule(self):
         # Decision 3, Option A: rights follow the relationship to the form.
-        self.assertFalse(may_print_csc6(self.hrp, self.app(self.hrp, A.SUBMITTED)))
-        self.assertTrue(may_print_csc6(self.hrp, self.app(self.hrp, A.FOR_CAPITOL_APPROVAL)))
+        self.assertTrue(may_print_csc6(self.hrp, self.app(self.hrp, A.SUBMITTED)))
+        self.assertFalse(may_print_csc6(self.hrp, self.app(self.hrp, A.RETURNED)))
 
     def test_person_with_hr_and_approver_roles_can_print(self):
         R.objects.create(employee=self.hra, role=R.SUPERVISOR, section=self.nursing)
@@ -124,8 +125,9 @@ class CscForm6PrintRightsTests(TestCase):
         self.assertEqual(self.get("b_hrp", a).status_code, 200)
         self.assertEqual(self.get("b_hra", a).status_code, 200)
 
-    def test_filer_link_waits_then_works(self):
-        self.assertEqual(self.get("b_nurse", self.app(self.nurse, A.RECOMMENDED_BY_AO)).status_code, 302)
+    def test_filer_link_works_from_submission(self):
+        for st in (A.SUBMITTED, A.RECOMMENDED_BY_AO):
+            self.assertEqual(self.get("b_nurse", self.app(self.nurse, st)).status_code, 200, st)
         for st in CLOSED:
             self.assertEqual(self.get("b_nurse", self.app(self.nurse, st)).status_code, 302, st)
         self.assertEqual(self.get("b_nurse", self.app(self.nurse, A.FOR_CAPITOL_APPROVAL)).status_code, 200)
