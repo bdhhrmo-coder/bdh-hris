@@ -126,6 +126,7 @@ class F06Tests(TestCase):
 
     def test_effective_date_from_the_setting(self):
         vr = self._done_standalone()
+        self.assertIn("01/2027", text_of(vr))  # default: January 2027 (owner 2026-12-17)
         with override_settings(F06_EFFECTIVE=""):
             self.assertIn("__/2027", text_of(vr))
         with override_settings(F06_EFFECTIVE="01/2027"):

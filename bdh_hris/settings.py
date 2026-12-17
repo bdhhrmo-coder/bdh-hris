@@ -411,8 +411,8 @@ KG_OVERLAY_SECONDS = {
 }
 
 # Vehicle Request and Dispatch Slip BDH-ADM-GS-01F06 Rev 0 (fix-r5 item 7): the effective date printed in the
-# form's header, e.g. "01/2027". Blank keeps the form's own "__/2027" until HRMO sets it.
-F06_EFFECTIVE = os.environ.get("BDH_HRIS_F06_EFFECTIVE", "").strip()
+# form's header: January 2027 (owner 2026-12-17). Set BDH_HRIS_F06_EFFECTIVE to change it; blank prints "__/2027".
+F06_EFFECTIVE = os.environ.get("BDH_HRIS_F06_EFFECTIVE", "01/2027").strip()
 
 # HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
 # MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
