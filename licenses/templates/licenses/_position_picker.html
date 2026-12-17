@@ -1,0 +1,17 @@
+{% comment %}Tick-box list of positions (fix-r5 item 5; static/js/checkgroup.js). Posts the same "positions"
+  field as the old multi-select box, so the save and its checks are unchanged. Arguments: positions (A-Z), sel
+  (set of ticked ids), uid (unique id part).{% endcomment %}
+<fieldset class="checkgroup pos-picker" data-checkgroup data-noun="position">
+  <legend class="pos-legend">Needed by positions</legend>
+  <div class="checkgroup-head">
+    <input type="search" data-checkgroup-filter placeholder="Search positions" aria-label="Search positions" id="pos-q-{{ uid }}">
+    <span class="checkgroup-count" data-checkgroup-count aria-live="polite"></span>
+  </div>
+  <div class="pos-tools">
+    <button type="button" class="btn btn-sm btn-secondary" data-checkgroup-all>Tick all shown</button>
+    <button type="button" class="btn btn-sm btn-secondary" data-checkgroup-none>Clear all shown</button>
+    <label class="pos-only"><input type="checkbox" data-checkgroup-only> Show selected only</label>
+  </div>
+  <div class="checkgroup-list pos-list">{% for p in positions %}<label data-name="{{ p.title }}"><input type="checkbox" name="positions" value="{{ p.pk }}"{% if p.pk in sel %} checked{% endif %}> <span>{{ p.title }}</span></label>{% empty %}<p class="muted">No positions on record yet.</p>{% endfor %}</div>
+  <p class="field-help">Leave all clear if no position must hold it.</p>
+</fieldset>
