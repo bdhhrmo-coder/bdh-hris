@@ -57,7 +57,7 @@ MENU = [
         ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all",
          "Travel Orders, local errands and OT.", ""),
         ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine", "Personal pass slips.", ""),
-        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Per diem released to you and when to liquidate.", ""),
+        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Your per diem and liquidation for approved travel.", ""),
         ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch",
          "OT, errands or Travel Orders for several staff at once.", ""),
         ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee",
@@ -278,9 +278,11 @@ def _flags(request, acting):
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
     # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
     from perdiem.models import PerDiemRecord
-    from perdiem.rules import sees_tracker
+    from perdiem.rules import per_diem_trips, sees_tracker
     f["pd_tracker"] = sees_tracker(acting)
-    f["pd_mine"] = acting is not None and PerDiemRecord.objects.filter(trip__employee=acting).exists()
+    # fix-r5 item 4 (4-1 = B, 4-2 = A): only for people with a per diem record or an approved per diem trip
+    f["pd_mine"] = acting is not None and (PerDiemRecord.objects.filter(trip__employee=acting).exists()
+                                           or per_diem_trips().filter(employee=acting).exists())
     f["all"] = True
     return f
 
