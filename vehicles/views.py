@@ -8,10 +8,11 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts import branding
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
-from . import access, services
+from . import access, f06, services
 from .availability import in_use_required
 from .forms import AmbulanceForm, DowntimeForm, DriverForm, ReturnForm, VehicleForm, VehicleRequestForm
 from .models import Driver, SettingChange, Vehicle, VehicleDowntime, VehicleRequest as V
@@ -137,7 +138,7 @@ def detail(request, pk):
     ctx = {"vr": vr, "f": f, "history": list(vr.actions.select_related("acted_by__employee")),
            "passengers": list(vr.passengers.order_by("surname", "first_name")),
            "before_governor": services.before_governor(vr), "now": timezone.localtime().strftime(DT_FMT),
-           "slip": vr.status in SLIP_STATUSES}
+           "slip": f06.printable(vr)}
     if vr.parent is not None:
         ctx["parent_label"] = services.parent_label(vr.parent)
         ctx["parent_status"] = vr.parent.get_status_display()
@@ -148,24 +149,27 @@ def detail(request, pk):
     return render(request, "vehicles/detail.html", ctx)
 
 
-SLIP_STATUSES = (V.ASSIGNED, V.OUT, V.COMPLETED)
-
-
 @login_required
 def slip(request, pk):
-    """Trip slip (plan B4: printed on request only; plain letterhead, no form code until HRMO assigns one).
-    Anyone who may open the trip may print it, once a vehicle and driver are assigned. The steps print as
-    the digital records they are; no signature lines."""
+    """Vehicle Request and Dispatch Slip, BDH-ADM-GS-01F06 Rev 0 (fix-r5 item 7; replaces the HTML trip slip).
+    Anyone who may open the trip may print it, from approval onward (owner decision 7-3 = B)."""
+    from django.http import HttpResponse
+
     vr = _vr_for(request, pk)
-    if vr.status not in SLIP_STATUSES:
+    if not f06.printable(vr):
         raise Http404
-    ctx = {"vr": vr, "history": list(vr.actions.select_related("acted_by__employee")),
-           "passengers": list(vr.passengers.order_by("surname", "first_name")),
-           "printed_at": timezone.localtime()}
-    if vr.parent is not None:
-        ctx["parent_label"] = services.parent_label(vr.parent)
-        ctx["parent_status"] = vr.parent.get_status_display()
-    return render(request, "vehicles/slip.html", ctx)
+    try:
+        pdf = f06.render_pdf(vr)
+    except RuntimeError as exc:
+        import logging
+
+        logging.getLogger(__name__).error("F06 PDF conversion failed: %s", exc)
+        messages.error(request, "The slip could not be generated right now. Please contact your System "
+                                "Administrator (the server's PDF converter may not be working).")
+        return redirect("vehicles:detail", pk=vr.pk)
+    response = HttpResponse(pdf, content_type="application/pdf")
+    response["Content-Disposition"] = f'inline; filename="{branding.file_prefix()}_01F06_{vr.reference}.pdf"'
+    return response
 
 
 def _dt(raw):
