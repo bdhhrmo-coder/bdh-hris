@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% load outonpass_tags %}
-{% block title %}Out-on-Pass Setup — BDH HRIS{% endblock %}
+{% load outonpass_tags formkit %}
+{% block title %}Out-on-Pass Setup{% endblock %}
 {% block content %}
 <h1>Out-on-Pass Setup</h1>
 <p class="muted">Permanent staff get 12 hours a year automatically. COSP and PGSS personnel get 1 hour per full month of contract (up to 12), from the contract periods below. A wrong line is voided with a reason and entered again; nothing is edited or deleted. Your own records are entered by another HR Administrator.</p>
 
 <div class="card form-card">
   <h2 class="mt-0">COSP / PGSS contract periods</h2>
-  <form method="post" class="form-2col">{% csrf_token %}<input type="hidden" name="what" value="contract">
+  {% if fk_contract %}{% fk_embedded fk_contract contract_form submit="Add contract period" hidden="what=contract" %}{% else %}<form method="post" class="form-2col">{% csrf_token %}<input type="hidden" name="what" value="contract">
     {{ contract_form.non_field_errors }}
     {% include "official_requests/_field.html" with field=contract_form.employee %}
     {% include "official_requests/_field.html" with field=contract_form.start_date %}
     {% include "official_requests/_field.html" with field=contract_form.end_date %}
     <button type="submit">Add contract period</button>
-  </form>
+  </form>{% endif %}
 </div>
 <div class="card"><div class="table-scroll"><table>
   <tr><th>Employee</th><th>Contract</th><th>Entered</th><th>Status</th><th></th></tr>
@@ -28,8 +28,8 @@
 
 <div class="card form-card">
   <h2 class="mt-0">Hours already used, Jan 1-10, 2027 (from the Google Sheets tracker)</h2>
-  <p class="muted">One line per employee. The HRIS takes over on Jan 11, 2027.</p>
-  <form method="post" class="form-2col">{% csrf_token %}<input type="hidden" name="what" value="opening">
+  <p class="muted">One line per employee. {{ system.short }} takes over on Jan 11, 2027.</p>
+  {% if fk_opening %}{% fk_embedded fk_opening opening_form submit="Save" hidden="what=opening" %}{% else %}<form method="post" class="form-2col">{% csrf_token %}<input type="hidden" name="what" value="opening">
     {{ opening_form.non_field_errors }}
     {% include "official_requests/_field.html" with field=opening_form.employee %}
     {% include "official_requests/_field.html" with field=opening_form.year %}
@@ -38,7 +38,7 @@
     {% include "official_requests/_field.html" with field=opening_form.passes_used_in_month %}
     {% include "official_requests/_field.html" with field=opening_form.reason %}
     <button type="submit">Save</button>
-  </form>
+  </form>{% endif %}
 </div>
 <div class="card"><div class="table-scroll"><table>
   <tr><th>Employee</th><th>Year</th><th>Used</th><th>Passes in January</th><th>Reason</th><th>Status</th><th></th></tr>

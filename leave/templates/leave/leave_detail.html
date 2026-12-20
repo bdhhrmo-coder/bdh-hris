@@ -1,17 +1,18 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load badges documents_tags leave_print %}
-{% block title %}Leave application — BDH HRIS{% endblock %}
+{% block title %}Leave application{% endblock %}
 {% block content %}
 {% if a.employee.user_id == request.user.pk %}<p><a href="{% url 'leave:my_applications' %}">&larr; My leave applications</a></p>
 {% else %}<p><a href="{% url 'leave:leave_queue' %}">&larr; Leave queue</a></p>{% endif %}
 <div class="split-row spread">
   <h1>{{ a.leave_type.name }}</h1>
-  {% status_badge a.status a.status_label %}
+  {% stage_badge a %}
 </div>
 <div class="card form-card">
   <table class="detail-table">
-    <tr><th>Employee</th><td>{{ a.employee.full_name }} ({{ a.employee.employee_id }}){% if a.employee.position %} &middot; {{ a.employee.position }}{% endif %}</td></tr>
-    <tr><th>Date filed</th><td>{{ a.submitted_at|date:"M d, Y" }}</td></tr>
+    <tr><th>Employee</th><td>{% avatar a.employee "sm" %} {{ a.employee.full_name }} ({{ a.employee.employee_id }}){% if a.employee.position %} &middot; {{ a.employee.position }}{% endif %}</td></tr>
+    <tr><th>Date and time filed</th><td>{% filed a %}</td></tr>
     <tr><th>6.A Type of leave</th><td>{{ a.leave_type.name }}</td></tr>
     {% for label, value in a.details_6b %}
     <tr><th>{% if forloop.first %}6.B {% endif %}{{ label }}</th><td>{{ value }}</td></tr>
@@ -24,8 +25,9 @@
     <tr><th>Approval</th><td>{{ a.get_route_display }}</td></tr>
   </table>
   <p class="row-actions">
-    {% print_wait a as wait %}
-    {% if wait %}
+    {% print_wait a as wait %}{% csc6_hidden a as no_print %}
+    {% if no_print %}
+    {% elif wait %}
       <button type="button" class="btn btn-secondary" disabled title="{{ wait }}">{% if a.is_cosp_route %}Print COSP Leave Form{% else %}Print CSC Form 6{% endif %}</button>
       <span class="print-wait">{{ wait }}</span>
     {% elif a.is_cosp_route %}
@@ -50,10 +52,12 @@
   <form method="post" action="{% url 'leave:leave_action' a.pk %}" x-data="{ remark: '' }" class="capitol-box">
     {% csrf_token %}<input type="hidden" name="next" value="detail">
     <h2>Record the Capitol's decision</h2>
-    <p class="help">Use only when the Capitol returns or rejects this leave. The leave days are given back automatically and the employee is told.</p>
-    <input type="text" name="notes" maxlength="255" x-model="remark" class="remark-input" placeholder="Remark (required): what the Capitol said" aria-label="Remark (required)">
-    <button type="submit" name="action" value="capitol_return" :disabled="!remark.trim()">Returned by the Capitol</button>
-    <button type="submit" name="action" value="capitol_reject" :disabled="!remark.trim()">Rejected by the Capitol</button>
+    <p class="help"><strong>Approved:</strong> the leave days stay deducted; give the date the approved form came back. <strong>Returned for correction</strong> or <strong>Disapproved:</strong> type what the Capitol said; the leave days are given back automatically. The employee is told in each case.</p>
+    <label>Date the form came back <input type="date" name="capitol_date" max="{% now 'Y-m-d' %}"></label>
+    <input type="text" name="notes" maxlength="255" x-model="remark" class="remark-input" placeholder="Remark (required to return or disapprove)" aria-label="Remark">
+    <button type="submit" name="action" value="capitol_approve">Approved by the Capitol</button>
+    <button type="submit" name="action" value="capitol_return" class="btn-secondary" :disabled="!remark.trim()">Returned by the Capitol for correction</button>
+    <button type="submit" name="action" value="capitol_reject" class="btn-secondary" :disabled="!remark.trim()">Disapproved by the Capitol</button>
   </form>
   {% endif %}
 </div>
@@ -64,7 +68,7 @@
   <tr><th>When</th><th>Action</th><th>By</th><th>Remarks</th></tr>
   {% for h in history %}
   <tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.label }}</td>
-      <td>{{ h.acted_by.employee.full_name|default:h.acted_by.username }}</td><td>{{ h.notes|default:"—" }}</td></tr>
+      <td>{% processed_by h %}</td><td>{{ h.notes|default:"—" }}</td></tr>
   {% endfor %}
 </table>
 </div></div>

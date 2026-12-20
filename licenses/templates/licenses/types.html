@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}License and certificate types{% endblock %}
+{% block content %}
+<p><a href="{% url 'licenses:register' %}">&larr; Licenses and Certificates</a></p>
+<h1>Types and positions</h1>
+<p class="muted">The licenses and certificates HR keeps on file, and which positions must hold each one (for the "Missing or lapsed" list). {% if not is_admin %}Only the HR Administrator changes this list.{% endif %}</p>
+<div class="card"><div class="table-scroll"><table class="lic-types">
+  <thead><tr><th>Name</th><th>Kind</th><th>Issued by</th><th>Needed by positions</th><th>In use</th>{% if is_admin %}<th><span class="sr-only">Change</span></th>{% endif %}</tr></thead>
+  {% for t in types %}<tbody x-data="{ edit: false }">
+  <tr{% if not t.is_active %} class="muted"{% endif %}>
+    <td>{{ t.name }}</td><td>{{ t.get_kind_display }}</td><td>{{ t.issued_by|default:"—" }}</td>
+    <td>{% with n=t.sel|length %}{% if n %}<details class="pos-show"><summary>{{ n }} position{{ n|pluralize }} <span class="pos-show-link">Show list</span></summary>
+      <ul class="pos-show-list">{% for p in t.sel_titles %}<li>{{ p }}</li>{% endfor %}</ul></details>{% else %}—{% endif %}{% endwith %}</td>
+    <td>{{ t.is_active|yesno:"Yes,Switched off" }}</td>
+    {% if is_admin %}<td class="nowrap"><button type="button" class="btn btn-sm btn-secondary" @click="edit = !edit; if (edit) $nextTick(() => $refs.name.focus())" :aria-expanded="edit.toString()" aria-controls="edit-{{ t.pk }}">Change</button></td>{% endif %}
+  </tr>
+  {% if is_admin %}<tr class="lic-edit-row" id="edit-{{ t.pk }}" x-show="edit" x-cloak><td colspan="6">
+    <form method="post" class="lic-edit" x-ref="form">{% csrf_token %}<input type="hidden" name="pk" value="{{ t.pk }}">
+      <h2 class="lic-edit-title">Change: {{ t.name }}</h2>
+      <div class="lic-edit-top">
+        <label>Name <input name="name" value="{{ t.name }}" maxlength="120" required x-ref="name"></label>
+        <label>Kind <select name="kind">{% for v, l in kinds %}<option value="{{ v }}" {% if v == t.kind %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+        <label>Issued by <input name="issued_by" value="{{ t.issued_by }}" maxlength="120"></label>
+      </div>
+      {% include "licenses/_position_picker.html" with positions=positions sel=t.sel uid=t.pk %}
+      <div class="row-actions">
+        <button type="submit" class="btn">Save</button>
+        <button type="button" class="btn btn-secondary" @click="$refs.form.reset(); edit = false">Cancel</button>
+      </div>
+    </form>
+    <form method="post" class="row-actions lic-toggle">{% csrf_token %}<input type="hidden" name="what" value="toggle"><input type="hidden" name="pk" value="{{ t.pk }}"><button type="submit" class="btn btn-sm btn-secondary">{% if t.is_active %}Switch off this type{% else %}Switch on this type{% endif %}</button></form>
+  </td></tr>{% endif %}
+  </tbody>{% empty %}<tbody><tr><td colspan="6" class="empty-note">No types yet.</td></tr></tbody>{% endfor %}
+</table></div></div>
+{% if is_admin %}<form method="post" class="card lic-edit" x-data x-ref="form">{% csrf_token %}
+  <h2 class="mt-0">Add a type</h2>
+  <div class="lic-edit-top">
+    <label>Name <input name="name" maxlength="120" required placeholder="e.g. PRC License (Nurse), BLS"></label>
+    <label>Kind <select name="kind">{% for v, l in kinds %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></label>
+    <label>Issued by <input name="issued_by" maxlength="120" placeholder="e.g. PRC"></label>
+  </div>
+  {% include "licenses/_position_picker.html" with positions=positions sel=none_selected uid="new" %}
+  <div class="row-actions"><button type="submit" class="btn">Add</button><button type="reset" class="btn btn-secondary">Clear</button></div>
+</form>{% endif %}
+{% endblock %}

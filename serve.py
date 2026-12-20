@@ -51,5 +51,5 @@ if __name__ == "__main__":
     port = int(os.environ.get("BDH_HRIS_PORT", "8000"))
     threads = int(os.environ.get("BDH_HRIS_THREADS", "4"))
 
-    print(f"BDH HRIS: serving on http://{host}:{port} ({threads} threads)")
+    print(f"BDH HRMS: serving on http://{host}:{port} ({threads} threads)")
     serve(application, host=host, port=port, threads=threads)

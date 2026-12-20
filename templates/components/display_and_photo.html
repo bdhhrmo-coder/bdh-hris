@@ -1,0 +1,35 @@
+{% load ui %}
+{# Appearance and profile photo: shared by My Profile and Settings (homepage Stage 1, 2026-12-06). #}
+<div class="card">
+  <h2 class="mt-0">{{ display_heading|default:"Display" }}</h2>
+  <form method="post" action="{% url 'set_theme' %}" class="theme-choice">{% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <fieldset>
+      <legend class="sr-only">Light or dark mode</legend>
+      {% for value, label in ui_theme_choices %}
+      <label class="theme-option"><input type="radio" name="theme" value="{{ value }}"{% if ui_theme == value %} checked{% endif %}> {{ label }}</label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn-sm">Save display</button>
+  </form>
+  <p class="muted mb-0">Printed forms are always in light colours.</p>
+</div>
+<div class="card photo-card">
+  {% avatar request.user.employee "lg" %}
+  <div>
+    <h2 class="mt-0">My photo</h2>
+    <p class="muted">Optional. JPG or PNG, up to {{ photo_max_mb }} MB. It is cropped square and shown only to you, HR, the AO, the COH and your supervisors. Never on printed forms.</p>
+    <form method="post" action="{% url 'employees:my_photo' %}" enctype="multipart/form-data" class="row-actions">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <label class="sr-only" for="id_photo">Photo</label>
+      <input type="file" id="id_photo" name="photo" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+      <button type="submit" class="btn-primary">{% if has_photo %}Change photo{% else %}Save photo{% endif %}</button>
+    </form>
+    {% if has_photo %}
+    <form method="post" action="{% url 'employees:my_photo' %}" class="inline-form">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <input type="hidden" name="remove" value="1"><button type="submit" class="btn-sm btn-secondary">Remove my photo</button>
+    </form>
+    {% endif %}
+  </div>
+</div>

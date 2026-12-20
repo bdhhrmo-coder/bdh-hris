@@ -13,7 +13,9 @@ from django.utils import timezone
 
 from .forms import EmployeeCreateForm, EmployeeForm, SelfServiceProfileForm
 from . import archive as archive_rules
-from .models import EducationHistory, Employee, EmployeeEditHistory, EmployeeProfileEditRequest
+from .models import EducationHistory, Employee, EmployeeEditHistory, EmployeePhoto, EmployeeProfileEditRequest
+from . import photos as photo_rules
+from django.conf import settings
 from .permissions import (
     can_create_employee,
     can_list_employees,
@@ -112,7 +114,18 @@ def employee_create(request):
     else:
         form = EmployeeCreateForm()
 
-    return render(request, "employees/employee_create_form.html", {"form": form})
+    from django.urls import reverse
+
+    from formkit.spec import render_page
+
+    from .formspec import NEW_EMPLOYEE_SPEC
+    back = reverse("employees:employee_list")
+    return render_page(request, "employee_new", "employees/employee_create_form.html", {"form": form},
+                       NEW_EMPLOYEE_SPEC, form, breadcrumb=(("Employees", back), ("New employee", None)),
+                       cancel_url=back, submit="Create", status="New, not yet saved")
+
+
+HIDDEN_AMOUNT_FIELDS = {"monthly_salary"}
 
 
 @login_required
@@ -139,6 +152,9 @@ def employee_detail(request, pk):
             "history": employee.edit_history.select_related("changed_by")[:50],
             "can_archive": archive_rules.can_archive(acting_employee, employee),
             "education_history": employee.education_history.all(),
+            # Part 1d: an HR Administrator may remove anyone's photo.
+            "can_remove_photo": EmployeePhoto.objects.filter(employee=employee).exists()
+            and photo_rules.may_remove(acting_employee, employee),
         },
     )
 
@@ -176,6 +192,8 @@ def employee_edit(request, pk):
                 employee = form.save()
                 education_formset.save()
                 for field_name, (old_value, new_value) in changes.items():
+                    if field_name in HIDDEN_AMOUNT_FIELDS:  # Item 3: amounts never kept in the history
+                        old_value = new_value = "(amount not shown)"
                     EmployeeEditHistory.objects.create(
                         employee=employee,
                         field_name=field_name,
@@ -198,11 +216,32 @@ def employee_edit(request, pk):
         if not is_hr_admin:
             _lock_education_formset(education_formset)
 
-    return render(
-        request,
-        "employees/employee_form.html",
-        {"form": form, "employee": employee, "education_formset": education_formset},
-    )
+    context = {"form": form, "employee": employee, "education_formset": education_formset}
+    from formkit.spec import enabled
+    if not enabled("employee_record"):
+        return render(request, "employees/employee_form.html", context)
+    # Kaagapay form framework (three panes): same form, formset and POST; new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import EMPLOYEE_SPEC
+    back = reverse("employees:employee_detail", args=[employee.pk])
+    spec = replace(EMPLOYEE_SPEC, breadcrumb=(("Employees", reverse("employees:employee_list")),
+                                              (employee.full_name, back), ("Edit", None)))
+    extra = list(education_formset.non_form_errors()) if education_formset.is_bound else []
+    if education_formset.is_bound:
+        for i, errs in enumerate(education_formset.errors, start=1):
+            for name, msgs in errs.items():
+                for m in msgs:
+                    extra.append(f"Education entry {i}: {m}")
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge">Employee record</span>'),
+                                   reference=employee.employee_id, requestor=employee.full_name, cancel_url=back,
+                                   extra_errors=extra))
+    return render(request, "employees/employee_form_fk.html", context)
 
 
 @login_required
@@ -247,10 +286,27 @@ def my_profile_edit_request(request):
 
     pending = acting_employee.profile_edit_requests.filter(status=EmployeeProfileEditRequest.PENDING)
     recent = acting_employee.profile_edit_requests.exclude(status=EmployeeProfileEditRequest.PENDING)[:20]
+    from formkit.spec import enabled
+    fk = {}
+    if enabled("profile"):   # Kaagapay form framework: formkit fields and error summary; same form and POST
+        from formkit.spec import formkit_context
+
+        from .formspec import PROFILE_SPEC
+        fk = formkit_context(PROFILE_SPEC, form)
     return render(
         request,
         "employees/my_profile_edit_request.html",
-        {"form": form, "pending": pending, "recent": recent},
+        {
+            **fk,
+            "form": form,
+            "pending": pending,
+            "recent": recent,
+            # Pilot Item 3: the employee sees their own salary (read-only).
+            "monthly_salary": acting_employee.monthly_salary,
+            # Part 1d: profile photo.
+            "has_photo": EmployeePhoto.objects.filter(employee=acting_employee).exists(),
+            "photo_max_mb": getattr(settings, "PROFILE_PHOTO_MAX_MB", 2),
+        },
     )
 
 

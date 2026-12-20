@@ -89,6 +89,20 @@ def manage(request):
     return render(request, "announcements/manage.html", {"announcements": Announcement.objects.all()})
 
 
+def _form_page(request, form, a=None):
+    from django.urls import reverse
+
+    from formkit.spec import render_page
+
+    from .formspec import ANNOUNCEMENT_SPEC
+    back = reverse("announcements:detail", args=[a.pk]) if a else reverse("announcements:manage")
+    return render_page(request, "announcement", "announcements/form.html", {"form": form, "a": a}, ANNOUNCEMENT_SPEC,
+                       form, template="announcements/form_fk.html", cancel_url=back, submit="Save draft",
+                       breadcrumb=(("Manage announcements", reverse("announcements:manage")),
+                                   ("Edit draft" if a else "New announcement", None)),
+                       status="Draft" if a else "New, not yet saved")
+
+
 def _save(request, form, created):
     a = form.save(commit=False)
     if created:
@@ -106,12 +120,17 @@ def _save(request, form, created):
 @login_required
 def create(request):
     _require_manager(request)
-    form = AnnouncementForm(request.POST or None, request.FILES or None)
+    # HR Documents (owner plan 2026-12-06): "Write an announcement" after publishing opens this form with the
+    # title and a pointer filled in. Only these plain text fields are taken from the link; no file is copied.
+    initial = {k: request.GET[k][:500] for k in ("title", "summary", "reference_no") if request.GET.get(k)}
+    if request.GET.get("announcement_type") in dict(Announcement.TYPE_CHOICES):
+        initial["announcement_type"] = request.GET["announcement_type"]
+    form = AnnouncementForm(request.POST or None, request.FILES or None, initial=initial)
     if request.method == "POST" and form.is_valid():
         a = _save(request, form, created=True)
         messages.success(request, "Announcement saved as a draft. Publish it when it is ready.")
         return redirect("announcements:detail", pk=a.pk)
-    return render(request, "announcements/form.html", {"form": form})
+    return _form_page(request, form)
 
 
 @login_required
@@ -126,7 +145,7 @@ def edit(request, pk):
         _save(request, form, created=False)
         messages.success(request, "Draft updated.")
         return redirect("announcements:detail", pk=pk)
-    return render(request, "announcements/form.html", {"form": form, "a": a})
+    return _form_page(request, form, a)
 
 
 @login_required

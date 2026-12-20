@@ -1,0 +1,17 @@
+{% load formkit %}{# Employee record, formkit page: the same education formset as employee_form.html (same names). #}
+<div class="fk-wide">
+{{ education_formset.management_form }}
+{% for ed_form in education_formset %}
+  <fieldset class="fk-line">
+    <legend>Entry {{ forloop.counter }}{% if not ed_form.instance.pk %} (new, optional){% endif %}</legend>
+    {{ ed_form.id }}
+    <div class="fk-fields">
+      {% fk_field ed_form.education_level required=False %}
+      {% fk_field ed_form.school required=False %}
+      {% fk_field ed_form.degree_course required=False %}
+      {% fk_field ed_form.units_earned required=False %}
+    </div>
+    {% if ed_form.instance.pk %}<label class="fk-check">{{ ed_form.DELETE }} Remove this entry</label>{% endif %}
+  </fieldset>
+{% endfor %}
+</div>

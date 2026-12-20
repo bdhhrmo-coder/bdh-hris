@@ -62,7 +62,24 @@ def exchange_apply(request):
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
         cutoff = DutySchedule.default_cutoff(y, m)
         deadlines.append((date(y, m, 1), cutoff - timedelta(days=7)))
-    return render(request, "exchange/exchange_apply.html", {"form": form, "deadlines": deadlines})
+    context = {"form": form, "deadlines": deadlines}
+    from formkit.spec import enabled
+    if not enabled("exchange"):
+        return render(request, "exchange/exchange_apply.html", context)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import EXCHANGE_ROUTE, EXCHANGE_SPEC
+    spec = replace(EXCHANGE_SPEC, breadcrumb=(("My Exchanges", reverse("exchange:my_exchanges")),
+                                              ("Request duty exchange", None)))
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   route=EXCHANGE_ROUTE, cancel_url=reverse("exchange:my_exchanges")))
+    return render(request, "exchange/exchange_apply_fk.html", context)
 
 
 @login_required
@@ -151,6 +168,15 @@ def exchange_action(request, pk):
     status = exchange_request.status
     # Neither party acts on their own exchange (owner decision 2026-10-26).
     filers = [exchange_request.employee_a, exchange_request.employee_b]
+    from accounts.models import RoleAssignment as RA
+    from leave.permissions import oic_repeat_guard
+
+    oic_error, notes = oic_repeat_guard(acting_employee, exchange_request, {
+        DutyExchangeRequest.PROCESSED_BY_HR: RA.ADMINISTRATIVE_OFFICER,
+        DutyExchangeRequest.RECOMMENDED_BY_AO: RA.CHIEF_OF_HOSPITAL}.get(status), notes, action=action)
+    if oic_error:  # Item 5
+        messages.error(request, oic_error)
+        return redirect("exchange:exchange_queue")
 
     def apply_transition(new_status, action_name):
         exchange_request.status = new_status
@@ -163,7 +189,47 @@ def exchange_action(request, pk):
 
     allowed = False
 
-    if status == DutyExchangeRequest.SUBMITTED and can_endorse(acting_employee, filers):
+    from .permissions import can_endorse_remaining_side, second_endorsers_for, unit_sides
+
+    sides = unit_sides(exchange_request) if status in (DutyExchangeRequest.SUBMITTED,
+                                                       DutyExchangeRequest.ENDORSED_BY_ONE_UNIT_HEAD) else {}
+
+    def after_both_unit_heads():
+        """Both unit heads have endorsed: on to the section head, if any."""
+        if second_endorsers_for(filers):
+            apply_transition(DutyExchangeRequest.ENDORSED_BY_UNIT_HEAD, "endorse_unit")
+        else:
+            apply_transition(DutyExchangeRequest.ENDORSED_BY_SUPERVISOR, "endorse")
+
+    if status == DutyExchangeRequest.SUBMITTED and sides and can_endorse(acting_employee, filers):
+        # Cross-unit (2026-11-26): each party's unit head endorses, in either order.
+        mine = [side for side, heads in sides.items() if acting_employee.pk in {h.pk for h in heads}]
+        if not mine:
+            raise PermissionDenied("You are not the unit head of either employee.")
+        if action == "endorse":
+            allowed = True
+            if len(mine) == 2:  # heads both units (e.g. an OIC of both)
+                after_both_unit_heads()
+            else:
+                exchange_request.first_unit_side = mine[0]
+                exchange_request.save(update_fields=["first_unit_side", "updated_at"])
+                apply_transition(DutyExchangeRequest.ENDORSED_BY_ONE_UNIT_HEAD, "endorse_unit_first")
+        elif action in ("reject", "return"):
+            allowed = True
+            apply_transition(
+                DutyExchangeRequest.REJECTED if action == "reject" else DutyExchangeRequest.RETURNED, action
+            )
+    elif status == DutyExchangeRequest.ENDORSED_BY_ONE_UNIT_HEAD and can_endorse_remaining_side(
+            acting_employee, exchange_request):
+        if action == "endorse":
+            allowed = True
+            after_both_unit_heads()
+        elif action in ("reject", "return"):
+            allowed = True
+            apply_transition(
+                DutyExchangeRequest.REJECTED if action == "reject" else DutyExchangeRequest.RETURNED, action
+            )
+    elif status == DutyExchangeRequest.SUBMITTED and can_endorse(acting_employee, filers):
         if action == "endorse":
             allowed = True
             # Two-level endorsement (2026-10-27): the unit head first, then the section head.
@@ -292,3 +358,17 @@ def approved_exchanges(request):
     prev = date(first.year - (first.month == 1), (first.month - 2) % 12 + 1, 1)
     return render(request, "exchange/approved_exchanges.html", {
         "exchanges": qs, "first": first, "prev": prev, "next": last})
+
+
+@login_required
+def exchange_detail(request, pk):
+    """Part A, decision 2 (2026-11-27): a view-only page with the request and
+    who processed each step. Open to the same people who may print it today
+    (can_view_exchange_request); nothing new is shown to anyone else."""
+    acting_employee = get_acting_employee(request.user)
+    req = get_object_or_404(DutyExchangeRequest.objects.select_related("employee_a", "employee_b"), pk=pk)
+    if not can_view_exchange_request(acting_employee, req):
+        raise PermissionDenied("You are not authorized to view this exchange request.")
+    return render(request, "exchange/exchange_detail.html", {
+        "r": req, "history": req.actions.select_related("acted_by__employee").order_by("acted_at", "pk"),
+    })

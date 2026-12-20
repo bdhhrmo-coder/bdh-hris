@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Item {{ item.item_no }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:plantilla' %}">&larr; Plantilla List</a></p>
+<h1>Item {{ item.item_no }}: {{ item.position_title }}</h1>
+<div class="card">
+  <table>
+    <tr><th>Position</th><td>{{ item.position_title }}</td></tr>
+    <tr><th>Salary grade</th><td>{{ item.salary_grade|default:"—" }}</td></tr>
+    <tr><th>Section</th><td>{{ item.section|default:"—" }}</td></tr>
+    <tr><th>Status</th><td>{% if item.status == "ACTIVE" %}Active{% else %}<span class="badge badge-not-approved">Abolished</span>{% endif %}</td></tr>
+    <tr><th>Holder</th><td>{% if cur %}{{ cur.employee.full_name }} <span class="muted">({{ cur.employee.employee_id }}{% if cur.start_date %}, since {{ cur.start_date|date:"M j, Y" }}{% endif %})</span>{% elif item.status == "ACTIVE" %}<span class="badge badge-pending">Vacant</span>{% if item.vacant_since %} since {{ item.vacant_since|date:"M j, Y" }} ({{ item.vacant_since|timesince:today }}){% endif %}{% else %}—{% endif %}</td></tr>
+    {% if item.remarks %}<tr><th>Remarks</th><td>{{ item.remarks }}</td></tr>{% endif %}
+    <tr><th>From the copy as of</th><td>{{ item.as_of|date:"M j, Y"|default:"Added by hand" }}</td></tr>
+  </table>
+  {% if may_request %}<p><a class="btn" href="{% url 'recruitment:request_new' %}?track=PLANTILLA&amp;item={{ item.pk }}">Prepare a recruitment request</a></p>{% endif %}
+</div>
+
+{% if requests %}<div class="card"><h2 class="mt-0">Recruitment requests</h2>
+<table><tr><th>Reference</th><th>Filed</th><th>Status</th></tr>
+{% for r in requests %}<tr><td><a href="{% url 'recruitment:request' r.pk %}">{{ r.reference }}</a></td><td>{{ r.filed_at|date:"M j, Y" }}</td><td>{{ r.get_status_display }}</td></tr>{% endfor %}
+</table></div>{% endif %}
+
+<div class="card"><h2 class="mt-0">Holders</h2>
+<table><tr><th>Employee</th><th>From</th><th>To</th></tr>
+{% for o in lines %}<tr><td>{{ o.employee.full_name }}</td><td>{{ o.start_date|date:"M j, Y"|default:"Before the list was loaded" }}</td><td>{{ o.end_date|date:"M j, Y"|default:"Now" }}</td></tr>
+{% empty %}<tr><td colspan="3" class="empty-note">No holder on record.</td></tr>{% endfor %}
+</table></div>
+
+{% if may_keep %}
+{% if item.status == "ACTIVE" %}
+<details class="card"><summary><strong>Record a change of holder</strong></summary>
+<form method="post" class="mt-1">{% csrf_token %}<input type="hidden" name="what" value="holder">
+  <p class="muted">The present holder's line ends the day before. Choose "Vacant" when the holder left and no one replaced them. If the new holder held another item, that item becomes vacant.</p>
+  <div class="grid-2">
+    <label>New holder <select name="employee" data-picker><option value="">Vacant (no holder)</option>{% for e in pick_list %}<option value="{{ e.pk }}">{{ e }}</option>{% endfor %}</select></label>
+    <label>Takes effect on <input type="date" name="effective" required></label>
+    <label>Basis (optional) <input type="text" name="note" maxlength="200" placeholder="e.g. appointment dated ..., resignation accepted ..."></label>
+  </div>
+  <button type="submit">Record</button>
+</form></details>
+{% endif %}
+<details class="card"><summary><strong>Change the item's details</strong></summary>
+<form method="post" class="mt-1">{% csrf_token %}<input type="hidden" name="what" value="edit">
+  <div class="grid-2">
+    <label>Item No. <input type="text" name="item_no" value="{{ item.item_no }}" maxlength="50" required></label>
+    <label>Position title <input type="text" name="position_title" value="{{ item.position_title }}" maxlength="150" required></label>
+    <label>Salary grade <input type="text" name="salary_grade" value="{{ item.salary_grade }}" maxlength="10"></label>
+    <label>Section <select name="section"><option value="">—</option>{% for s in sections %}<option value="{{ s.pk }}" {% if s.pk == item.section_id %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Remarks <input type="text" name="remarks" value="{{ item.remarks }}" maxlength="255"></label>
+  </div>
+  <button type="submit">Save</button>
+</form></details>
+<details class="card"><summary><strong>{% if item.status == "ACTIVE" %}Mark as abolished{% else %}Make active again{% endif %}</strong></summary>
+<form method="post" class="mt-1" x-data="{ r: '' }">{% csrf_token %}<input type="hidden" name="what" value="{% if item.status == 'ACTIVE' %}abolish{% else %}restore{% endif %}">
+  <p class="muted">Only when the Provincial HRMO has done so. Nothing is deleted.</p>
+  <label>Reason (required) <input type="text" name="reason" x-model="r" maxlength="300" size="60"></label>
+  <button type="submit" class="btn-secondary" :disabled="!r.trim()">{% if item.status == "ACTIVE" %}Mark as abolished{% else %}Make active{% endif %}</button>
+</form></details>
+{% endif %}
+
+<div class="card"><h2 class="mt-0">History</h2>
+{% for c in changes %}<div><span class="muted">{{ c.changed_at|date:"M j, Y g:i A" }}</span> {{ c.label }}: {{ c.text }} <span class="muted">({{ c.changed_by.employee.full_name|default:c.changed_by.username }})</span></div>
+{% empty %}<p class="empty-note">No changes recorded.</p>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% load formkit %}
+{% if not is_cosp %}{# COSP employees' leave is not on CSC Form 6: no commutation #}
+<div class="fk-full" x-show="code && code !== 'COSP_LEAVE'" x-cloak>{% fk_field form.commutation required=False %}</div>
+{% endif %}
+{% fk_field form.justification wide=True %}

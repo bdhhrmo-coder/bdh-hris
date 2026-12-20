@@ -7,6 +7,10 @@ matplotlib==3.10.9
 # (filled in, then converted to PDF by LibreOffice).
 python-docx==1.2.0
 
+# Part 1d: profile photos are checked, cropped and saved again without EXIF.
+# Already installed with matplotlib and reportlab; listed so a fresh install has it.
+Pillow>=10.0
+
 # Deployment (CLAUDE.md §2): Waitress serves the app as a Windows Service
 # (via NSSM); WhiteNoise serves static files directly from Waitress so no
 # separate IIS/nginx is needed.

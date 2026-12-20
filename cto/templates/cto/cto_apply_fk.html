@@ -1,0 +1,10 @@
+{% extends "formkit/single.html" %}
+{# CTO application on the form framework (cto/formspec.py). Same fields, same POST as cto_apply.html. #}
+{% block title %}Apply for CTO{% endblock %}
+{% block fk_before %}
+<dl class="fk-facts-strip">
+  <div><dt>Available CTO balance</dt><dd>{{ balance }} <small>day(s)</small></dd></div>
+  {% if upcoming %}<div><dt>Also earned:</dt><dd><span class="badge badge-pending">{{ upcoming }}</span></dd></div>{% endif %}
+</dl>
+{% if upcoming %}<p class="field-help">Approved credit counts from the 1st of the month after the work was done (or from the COH's approval, if later). It is not counted as available yet; you can file for dates from then on.</p>{% endif %}
+{% endblock %}

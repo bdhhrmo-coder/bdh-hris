@@ -1,0 +1,20 @@
+{% extends "formkit/single.html" %}
+{# Exchange of Duty request on the form framework (exchange/formspec.py). Same fields, same POST as exchange_apply.html. #}
+{% block title %}Request duty exchange{% endblock %}
+{% block fk_before %}
+{% if deadlines %}
+<dl class="fk-facts-strip">
+  {% for month, last in deadlines %}<div><dt>Last day to file a regular exchange for {{ month|date:"F Y" }}</dt><dd>{{ last|date:"M j, Y" }}</dd></div>{% endfor %}
+</dl>
+{% endif %}
+<details class="fk-balances">
+  <summary><span class="balance-panel-title">Which kind of exchange is this?</span> <span class="muted">The system decides from that month's duty schedule.</span></summary>
+  <ul>
+    <li><strong>Regular</strong>: the schedule is not submitted yet. File at least 7 days before the schedule cut-off and pick both shifts. Once approved, it is filled into the supervisor's draft.</li>
+    <li><strong>Change to an approved schedule</strong>: at least 24 hours' notice. The shifts are read from the schedule.</li>
+    <li><strong>Emergency</strong>: tick "Documented emergency"; same day allowed, written follow-up within 24 hours.</li>
+  </ul>
+  <p class="mb-0">While the schedule is under review (submitted, not yet approved), only an emergency exchange can be filed. With a partner in another unit, both unit heads endorse.</p>
+</details>
+{% endblock %}
+{% block fk_submit_label %}File request{% endblock %}

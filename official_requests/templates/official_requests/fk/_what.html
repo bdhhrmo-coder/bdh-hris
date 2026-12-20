@@ -1,0 +1,8 @@
+{% load formkit %}
+{% fk_field form.request_type required=True wide=True %}
+{% fk_field form.start_date required=True %}
+{% fk_field form.end_date required=True %}
+<template x-if="t === 'TRAVEL' || t === 'OT_RESTDAY_HOLIDAY'"><div class="fk-wide fk-fields">
+  {% fk_field form.time_from %}
+  {% fk_field form.time_to %}
+</div></template>

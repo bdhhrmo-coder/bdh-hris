@@ -1,0 +1,146 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% load ui badges %}
+{% block title %}{{ vr.reference }}{% endblock %}
+{% block veh_tabs %}{% if vr.is_ambulance %}{% vehicle_tabs "amb" %}{% else %}{% vehicle_tabs "dispatch" %}{% endif %}{% endblock %}
+{% block veh_content %}
+{% if vr.is_ambulance %}<p><a href="{% url 'vehicles:ambulance' %}">&larr; Ambulance Log</a></p>{% elif vr.employee.user_id == request.user.pk %}<p><a href="{% url 'vehicles:mine' %}">&larr; My Vehicle Requests</a></p>{% endif %}
+<div class="split-row spread">
+  <h1>{% if vr.is_ambulance %}Ambulance trip {% endif %}{{ vr.reference }}</h1>
+  <span>{% stage_badge vr %}{% if vr.after_hours %} <span class="jo-chip">After hours</span>{% endif %}</span>
+</div>
+{% if vr.status == "RETURNED" or vr.status == "REJECTED" or vr.status == "CANCELLED" or vr.status == "NOT_SERVED" %}
+{% with h=history|last %}{% if h.notes %}<div class="jo-warn">{{ h.label }}{% processed_by h as by %}{% if by %} by {{ by }}{% endif %}: {{ h.notes }}</div>{% endif %}{% endwith %}
+{% endif %}
+{% if before_governor %}<div class="jo-note">Travelled before the Governor's approval. Shown until HR records the decision on the Travel Order.</div>{% endif %}
+{% if vr.after_hours %}<div class="jo-note"><strong>After hours:</strong> {{ vr.after_hours_note }}. For HR's review and consideration if an OT or CTO request is filed. The trip itself does not create OT or CTO.</div>{% endif %}
+
+<div class="card form-card">
+  {% include "vehicles/_detail_table.html" %}
+</div>
+
+<p class="row-actions">
+  {% if slip %}<a class="btn btn-secondary" href="{% url 'vehicles:slip' vr.pk %}" target="_blank">Print trip slip</a>{% endif %}
+  {% if f.edit %}<a class="btn" href="{% url 'vehicles:edit' vr.pk %}">Correct and resubmit</a>{% endif %}
+</p>
+
+{% if f.any %}
+<h2>Actions</h2>
+<div class="card form-card">
+  {% if f.endorse or f.approve %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack">{% csrf_token %}
+    <label class="jo-lbl" for="note-ok">Remark <span class="muted" style="font-weight:400">(optional)</span></label>
+    <input type="text" name="notes" id="note-ok" maxlength="500">
+    <div class="row-actions">
+      {% if f.endorse %}<button type="submit" name="action" value="endorse" class="btn">Note (office head)</button>{% endif %}
+      {% if f.approve %}<button type="submit" name="action" value="approve" class="btn">Approve</button>{% endif %}
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.return %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" x-data="{ remark: '' }" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <label class="jo-lbl" for="note-stop">Remark <span class="muted" style="font-weight:400">(required to return or disapprove)</span></label>
+    <input type="text" name="notes" id="note-stop" maxlength="500" x-model="remark">
+    <div class="row-actions">
+      <button type="submit" name="action" value="return" class="btn btn-secondary" :disabled="!remark.trim()">Return</button>
+      <button type="submit" name="action" value="reject" class="btn btn-secondary" :disabled="!remark.trim()">Disapprove</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.assign %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:12px"
+        x-data="{ vClash: false, dClash: false, pick(e, key) { const o = e.target.selectedOptions[0]; this[key] = !!(o && o.dataset.clash); } }"
+        x-init="vClash = !!($refs.veh.selectedOptions[0] || {dataset:{}}).dataset.clash; dClash = !!($refs.drv.selectedOptions[0] || {dataset:{}}).dataset.clash">{% csrf_token %}
+    <input type="hidden" name="action" value="assign">
+    <label class="jo-lbl">{% if vr.status == "ASSIGNED" %}Change the vehicle or driver (before departure){% else %}Assign a vehicle and a driver{% endif %}
+      <span class="muted num" style="font-weight:400">&middot; trip {{ vr.depart_at|date:"M d, g:i A" }} to {{ vr.return_by|date:"g:i A" }}</span></label>
+    <div class="jo-grid">
+      <div><label class="jo-lbl" for="as-veh">Vehicle</label>
+        <select name="vehicle" id="as-veh" x-ref="veh" required @change="pick($event, 'vClash')">
+          <option value="">Choose a vehicle</option>
+          {% for o in vehicle_opts %}<option value="{{ o.obj.pk }}"{% if o.obj.pk == vr.vehicle_id %} selected{% endif %}{% if o.down %} disabled{% endif %}{% if o.clash %} data-clash="1"{% endif %}>{{ o.obj }}{% if o.down %} - out of service: {{ o.down.reason }}{% elif o.clash %} - {{ o.clash }}{% else %} - free{% endif %}</option>{% endfor %}
+        </select></div>
+      <div><label class="jo-lbl" for="as-drv">Driver</label>
+        <select name="driver" id="as-drv" x-ref="drv" required @change="pick($event, 'dClash')">
+          <option value="">Choose a driver</option>
+          {% for o in driver_opts %}<option value="{{ o.obj.pk }}"{% if o.obj.pk == vr.driver_id %} selected{% endif %}{% if o.passenger %} disabled{% endif %}{% if o.clash %} data-clash="1"{% endif %}>{{ o.obj.full_name }}{% if o.passenger %} - a passenger on this trip{% else %}{% if o.clash %} - {{ o.clash }}{% endif %}{% if o.schedule %} - {{ o.schedule }}{% endif %}{% if not o.clash and not o.schedule %} - free, on duty{% endif %}{% endif %}</option>{% endfor %}
+        </select></div>
+    </div>
+    {% if vr.status == "ASSIGNED" %}<input type="text" name="change_reason" placeholder="Reason for the change (required; the requester and driver are told)" maxlength="250" required>{% endif %}
+    <div x-show="vClash || dClash" x-cloak class="jo-note" style="margin-top:4px">
+      <label class="jo-lbl" for="as-ovr">Double booking: type an override reason to go ahead</label>
+      <input type="text" name="override_reason" id="as-ovr" maxlength="250" :required="vClash || dClash" :disabled="!(vClash || dClash)" style="width:100%">
+    </div>
+    <div class="jo-help">Out-of-service vehicles cannot be chosen. "Off duty per schedule" is a warning only: you may still assign that driver.</div>
+    <div class="row-actions"><button type="submit" class="btn">{% if vr.status == "ASSIGNED" %}Change{% else %}Assign{% endif %}</button></div>
+  </form>
+  <div class="veh-box" x-data="{ open: false, remark: '' }">
+    <div class="split-row spread" style="margin:0"><span><strong>No vehicle or driver can be given?</strong> <span class="muted">The requester is told, with your reason.</span></span>
+      <button type="button" class="btn btn-secondary btn-sm" @click="open = !open" x-show="!open">Mark as not served&hellip;</button></div>
+    <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:10px" x-show="open" x-cloak>{% csrf_token %}
+      <label class="jo-lbl" for="ns">Reason (required)</label>
+      <input type="text" name="notes" id="ns" maxlength="500" x-model="remark" required>
+      <div class="row-actions"><button type="submit" name="action" value="not_served" class="btn btn-danger" :disabled="!remark.trim()">Confirm: not served</button>
+        <button type="button" class="btn btn-secondary" @click="open = false">Keep it open</button></div>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if f.depart %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:12px">{% csrf_token %}
+    <input type="hidden" name="action" value="depart">
+    <label class="jo-lbl">The vehicle leaves</label>
+    <div class="row-actions" style="margin:0">
+      <input type="datetime-local" name="actual_out" value="{{ now }}" required>
+      <input type="number" name="odometer_out" min="0" placeholder="Odometer out" required>
+      <button type="submit" class="btn">Record time out</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if f.complete %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" class="jo-stack" style="margin-top:12px" x-data="{ inc: 'NONE' }">{% csrf_token %}
+    <input type="hidden" name="action" value="complete">
+    <label class="jo-lbl">The vehicle is back</label>
+    <div class="jo-grid">
+      <div><label class="jo-lbl">Time back</label>{{ return_form.actual_back }}</div>
+      <div><label class="jo-lbl">Odometer in <span class="muted" style="font-weight:400">(out: {{ vr.odometer_out }})</span></label>{{ return_form.odometer_in }}</div>
+      <div><label class="jo-lbl">Fuel (litres)</label>{{ return_form.fuel_litres }}</div>
+      <div><label class="jo-lbl">Fuel slip no.</label>{{ return_form.fuel_ref }}</div>
+      <div class="full"><label class="jo-lbl">Incident</label>
+        {% for k, lbl in return_form.fields.incident.choices %}<label style="margin-right:14px"><input type="radio" name="incident" value="{{ k }}" x-model="inc"{% if k == "NONE" %} checked{% endif %}> {{ lbl }}</label>{% endfor %}</div>
+      <div class="full" x-show="inc !== 'NONE'"><label class="jo-lbl">What happened</label>{{ return_form.incident_text }}</div>
+      <div x-show="inc !== 'NONE'"><label class="jo-lbl">Report reference</label>{{ return_form.incident_ref }}</div>
+    </div>
+    <div class="row-actions"><button type="submit" class="btn">Record the return</button></div>
+  </form>
+  {% endif %}
+
+  {% if f.ao_note %}
+  <form method="post" action="{% url 'vehicles:ambulance_note' %}" class="jo-stack">{% csrf_token %}
+    <input type="hidden" name="pk" value="{{ vr.pk }}"><input type="hidden" name="next" value="{% url 'vehicles:detail' vr.pk %}">
+    <label class="jo-lbl" for="ao-note">Remark <span class="muted" style="font-weight:400">(optional)</span></label>
+    <input type="text" name="notes" id="ao-note" maxlength="500">
+    <div class="row-actions"><button type="submit" class="btn">Note (AO)</button></div>
+  </form>
+  {% endif %}
+
+  {% if f.cancel %}
+  <form method="post" action="{% url 'vehicles:act' vr.pk %}" style="margin-top:12px">{% csrf_token %}
+    <button type="submit" name="action" value="cancel" class="btn btn-secondary">Cancel my request</button>
+    <span class="muted" style="font-size:.8rem">A change of date, time or destination: cancel and file again.</span>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<h2>History</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Date and time</th><th>Step</th><th>By</th><th>Remark</th></tr>
+  {% for h in history %}
+  <tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.label }}</td><td>{% if h.acted_by_id %}{% processed_by h %}{% else %}<span class="muted">System</span>{% endif %}</td><td>{{ h.notes }}</td></tr>
+  {% endfor %}
+</table></div></div>
+{% endblock %}

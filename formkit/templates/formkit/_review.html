@@ -1,0 +1,33 @@
+{# Review step: a read-only copy of what was entered, built in the browser from the sections above. #}
+<div class="fk-review">
+  <template x-for="sec in review()" :key="sec.key">
+    <div class="fk-review-sec">
+      <div class="fk-review-head">
+        <h3 x-text="sec.title"></h3>
+        <button type="button" class="btn-link" @click="go(sec.key)">Edit<span class="sr-only" x-text="' ' + sec.title"></span></button>
+      </div>
+      <dl>
+        <template x-for="row in sec.rows" :key="row.label">
+          <div :class="{ 'is-missing': row.missing }"><dt x-text="row.label"></dt>
+            <dd><span x-text="row.value"></span>
+              <template x-if="row.missing"><a :href="'#' + row.fid" class="fk-fix" @click.prevent="jump(sec.key, row.fid)">Edit<span class="sr-only" x-text="' ' + row.label"></span></a></template></dd></div>
+        </template>
+      </dl>
+    </div>
+  </template>
+  <div class="fk-errors fk-errors-warn" x-show="missing() > 0" x-cloak role="status">
+    <h3><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>
+      <span x-text="missing() === 1 ? '1 required item is still blank:' : missing() + ' required items are still blank:'"></span></h3>
+    <ul>
+      <template x-for="m in missingList()" :key="m.fid">
+        <li><a :href="'#' + m.fid" @click.prevent="jump(m.key, m.fid)" x-text="m.custom ? m.text : m.label + ': ' + m.text"></a>
+          <span class="muted" x-text="'(' + m.sec + ')'"></span></li>
+      </template>
+    </ul>
+    <p class="m-0">You can still submit. The system checks the form again and lists anything that is missing.</p>
+  </div>
+  {% if fk.certification %}
+  <label class="fk-check fk-certify"><input type="checkbox" name="fk_certify" value="1" x-model="certified"> {{ fk.certification }}</label>
+  {% endif %}
+  <noscript><p>Check the details above, then submit.</p></noscript>
+</div>

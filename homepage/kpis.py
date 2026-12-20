@@ -20,6 +20,7 @@ from collections import OrderedDict
 from django.db.models import Q
 from django.utils import timezone
 
+from accounts.stage import stage_label
 from attendance.models import AttendanceCorrectionRequest
 from cto.models import CTOUsageApplication
 from employees.models import Employee
@@ -116,7 +117,9 @@ def _limit(qs, ids, field="employee_id"):
 
 
 def headcount():
-    return Employee.objects.filter(is_active=True, archived_at__isnull=True).count()
+    from employees.headcount import headcount as shared_headcount
+
+    return shared_headcount()
 
 
 # -- absent today ------------------------------------------------------------------
@@ -127,9 +130,10 @@ def absent_today(today=None, ids=None, with_type=False):
     today = today or timezone.localdate()
     rows = OrderedDict()
     leave = _limit(LeaveApplication.objects.filter(LeaveApplication.counted_q(), start_date__lte=today, end_date__gte=today),
-                   ids).select_related("employee", "leave_type")
+                   ids).select_related("employee", "leave_type").prefetch_related("employee__sections")
     cto = _limit(CTOUsageApplication.standalone().filter(status=CTOUsageApplication.APPROVED, start_date__lte=today,
-                                                    end_date__gte=today), ids).select_related("employee")
+                                                    end_date__gte=today), ids).select_related("employee").prefetch_related(
+        "employee__sections")
     for app in leave:
         label = app.leave_type.name if with_type else "Leave"
         rows.setdefault(app.employee_id, {"employee": app.employee, "what": [], "dates": []})
@@ -174,7 +178,7 @@ def on_leave_this_month(today=None, ids=None, with_type=False):
     """Approved or recorded leave with any day in the current month."""
     first, last = _month_bounds(today)
     qs = _limit(LeaveApplication.objects.filter(LeaveApplication.counted_q(), start_date__lte=last, end_date__gte=first),
-                ids).select_related("employee", "leave_type").order_by("start_date")
+                ids).select_related("employee", "leave_type").prefetch_related("employee__sections").order_by("start_date")
     return _month_rows(qs, lambda a: a.leave_type.name if with_type else "Leave")
 
 
@@ -182,8 +186,8 @@ def on_cto_this_month(today=None, ids=None):
     """Approved CTO with any day in the current month."""
     first, last = _month_bounds(today)
     qs = _limit(CTOUsageApplication.standalone().filter(status=CTOUsageApplication.APPROVED, start_date__lte=last,
-                                                   end_date__gte=first), ids).select_related("employee").order_by(
-        "start_date")
+                                                   end_date__gte=first), ids).select_related("employee").prefetch_related(
+        "employee__sections").order_by("start_date")
     return _month_rows(qs, lambda a: "CTO")
 
 
@@ -198,14 +202,14 @@ def pending_leave_cto(ids=None, with_type=False, only=None):
         leave = leave.filter(pk__in=only["Leave"])
     for app in leave.select_related("employee", "leave_type"):
         rows.append({"employee": app.employee, "what": [app.leave_type.name if with_type else "Leave"],
-                     "dates": [(app.start_date, app.end_date)], "status": app.get_status_display()})
+                     "dates": [(app.start_date, app.end_date)], "status": stage_label(app)})
     cto = _limit(CTOUsageApplication.standalone().exclude(status__in=list(CTOUsageApplication.TERMINAL_STATUSES)
                                                      + [CTOUsageApplication.RETURNED]), ids)
     if only is not None:
         cto = cto.filter(pk__in=only["CTO"])
     for app in cto.select_related("employee"):
         rows.append({"employee": app.employee, "what": ["CTO"], "dates": [(app.start_date, app.end_date)],
-                     "status": app.get_status_display()})
+                     "status": stage_label(app)})
     return _sorted_by_section(rows)
 
 
@@ -256,7 +260,7 @@ def pending_rows(ids=None, only=None):
         for obj in _only(_in_scope(qs, field, ids), label, only):
             emp = getattr(obj, "employee", None) or getattr(obj, "employee_a", None)
             filed = getattr(obj, "submitted_at", None) or getattr(obj, "filed_at", None)
-            rows.append({"type": label, "employee": emp, "filed": filed, "status": obj.get_status_display()})
+            rows.append({"type": label, "employee": emp, "filed": filed, "status": stage_label(obj)})
     return sorted(rows, key=lambda r: (r["filed"] is None, r["filed"]))
 
 
@@ -293,7 +297,126 @@ def waiting_for_me(acting_employee, user):
         ("Out-on-Pass", len(waiting_passes(acting_employee)) + len(missed_waiting(acting_employee)),
          "outonpass:queue"),
     ]
+    from employees.models import EmployeeProfileEditRequest
+    from employees.permissions import can_review_profile_requests
+
+    if can_review_profile_requests(acting_employee):  # homepage Stage 2: counted nowhere before (Image 3)
+        items.append(("Profile changes", EmployeeProfileEditRequest.objects.filter(
+            status=EmployeeProfileEditRequest.PENDING).exclude(employee=acting_employee).count(),
+            "employees:profile_edit_request_queue"))
+    from performance.result_views import waiting_count as pm_waiting
+
+    items.append(("Performance reviews", pm_waiting(acting_employee), "performance:reviews"))
+    from cto.corrections import waiting_for as cto_red_waiting
+    items.append(("CTO reductions", len(cto_red_waiting(acting_employee)), "cto:reductions"))
     from outonpass.availability import in_use as oop_in_use
     if not oop_in_use():  # before the Out-on-Pass start date (2026-11-24)
         items = [i for i in items if i[2] != "outonpass:queue"]
+    from performance.availability import in_use as pm_in_use
+    if not pm_in_use():  # before the Performance start date (2026-12-02)
+        items = [i for i in items if i[2] != "performance:reviews"]
+    from joborders.availability import in_use as jo_in_use
+    if jo_in_use():  # Job Orders (Phase 1, 2026-12-08): to note / approve, and work to assign or do
+        from joborders.views import approvals_count, work_count
+
+        items.append(("Job orders to note or approve", approvals_count(acting_employee), "joborders:approvals"))
+        items.append(("Job orders to do", work_count(acting_employee), "joborders:queue"))
+    from vehicles.availability import in_use as veh_in_use
+    if veh_in_use():  # Vehicles (Phase 2, 2026-12-12): trips to note / approve, and to assign (Dispatcher)
+        from vehicles.views import ambulance_note_count, approvals_count as veh_approvals, dispatch_count
+
+        items.append(("Vehicle requests to note or approve", veh_approvals(acting_employee), "vehicles:approvals"))
+        items.append(("Vehicle requests to assign", dispatch_count(acting_employee), "vehicles:board"))
+        items.append(("Ambulance trips to note", ambulance_note_count(acting_employee), "vehicles:ambulance"))
+    from recruitment.requests import waiting_count as rec_waiting  # Recruitment Phase 1 (CLAUDE.md §29)
+    items.append(("Recruitment requests", rec_waiting(acting_employee, user), "recruitment:requests"))
     return [i for i in items if i[1]]
+
+
+def waiting_for_me_once(request, acting_employee, user):
+    """waiting_for_me, worked out once per page: Home and the sidebar counts share it (homepage plan Stage 1,
+    2026-12-06; before, every Home load did it twice). Same rules, same result."""
+    if request is None:
+        return waiting_for_me(acting_employee, user)
+    cached = getattr(request, "_bdh_waiting_for_me", None)
+    if cached is None or cached[0] != getattr(acting_employee, "pk", None):
+        cached = (getattr(acting_employee, "pk", None), waiting_for_me(acting_employee, user))
+        request._bdh_waiting_for_me = cached
+    return cached[1]
+
+
+# -- Homepage plan Stage 2 (owner, 2026-12-06) -------------------------------------------------------
+
+def returned_to_me(acting_employee, user):
+    """[(label, count, url name)] of the person's OWN requests sent back for correction (decision H1:
+    the "Returned to me" tile). Same records the My Requests pages list; nothing new is read."""
+    if acting_employee is None:
+        return []
+    from cto.models import CTOClaim
+    from outonpass.availability import in_use as oop_in_use
+    from schedules.models import DutySchedule
+
+    me = acting_employee
+    rows = [
+        ("Leave", LeaveApplication.objects.filter(employee=me, status=LeaveApplication.RETURNED).count(),
+         "leave:my_applications"),
+        ("CTO", CTOUsageApplication.standalone().filter(employee=me, status=CTOUsageApplication.RETURNED).count()
+         + CTOClaim.objects.filter(employee=me, status=CTOClaim.RETURNED).count(), "cto:my_cto"),
+        ("Exchange of Duty", DutyExchangeRequest.objects.filter(
+            employee_a=me, status=DutyExchangeRequest.RETURNED).count(), "exchange:my_exchanges"),
+        ("Attendance correction", AttendanceCorrectionRequest.objects.filter(
+            employee=me, correction_type=AttendanceCorrectionRequest.FORMAL,
+            status=AttendanceCorrectionRequest.RETURNED).count(), "attendance:my_attendance"),
+        ("Official Business/Errand/OT", OfficialRequest.objects.filter(
+            employee=me, batch__isnull=True, status=OfficialRequest.RETURNED).count()
+         + OfficialRequest.objects.filter(batch__filed_by=user, status=OfficialRequest.RETURNED)
+         .values("batch").distinct().count(), "official_requests:my_requests"),
+        ("Duty schedule", DutySchedule.objects.filter(prepared_by=user, status=DutySchedule.RETURNED).count(),
+         "schedules:list"),
+    ]
+    if oop_in_use():
+        from outonpass.models import OutOnPass
+
+        rows.append(("Out-on-Pass", OutOnPass.objects.filter(employee=me, status=OutOnPass.RETURNED).count(),
+                     "outonpass:mine"))
+    from joborders.availability import in_use as jo_in_use
+    if jo_in_use():
+        from joborders.models import JobOrder
+
+        rows.append(("Job Order", JobOrder.objects.filter(employee=me, status=JobOrder.RETURNED).count(),
+                     "joborders:mine"))
+    from vehicles.availability import in_use as veh_in_use
+    if veh_in_use():
+        from vehicles.models import VehicleRequest
+
+        rows.append(("Vehicle Request", VehicleRequest.objects.filter(employee=me,
+                                                                       status=VehicleRequest.RETURNED).count(),
+                     "vehicles:mine"))
+    return [r for r in rows if r[1]]
+
+
+def my_pending_count(acting_employee):
+    """The person's own requests not yet final (the Pending Requests tile); the same rule as before."""
+    if acting_employee is None:
+        return 0
+    return sum(n for _, n in pending_applications(ids=[acting_employee.pk]))
+
+
+def my_upcoming_leave_cto(acting_employee, today=None, limit=5):
+    """Decision H6 (owner, 2026-12-06): the employee's OWN approved leave and CTO from today on, in place of the
+    hospital-wide "Absent today". Leave counts once its days are taken (LeaveApplication.counted_q, the same rule
+    as balances); CTO once approved; CTO covering a COSP leave shows as that leave (standalone())."""
+    if acting_employee is None:
+        return []
+    today = today or timezone.localdate()
+    rows = []
+    for a in (LeaveApplication.objects.filter(LeaveApplication.counted_q(), employee=acting_employee,
+                                              end_date__gte=today).select_related("leave_type")):
+        rows.append({"kind": "Leave", "what": a.leave_type.name, "start": a.start_date, "end": a.end_date,
+                     "url_name": "leave:leave_detail", "pk": a.pk})
+    for c in CTOUsageApplication.standalone().filter(employee=acting_employee, end_date__gte=today,
+                                                     status=CTOUsageApplication.APPROVED):
+        rows.append({"kind": "CTO", "what": "CTO", "start": c.start_date, "end": c.end_date,
+                     "url_name": "cto:cto_detail", "pk": c.pk})
+    rows.sort(key=lambda r: r["start"])
+    return rows[:limit]

@@ -1,0 +1,6 @@
+{% extends "formkit/single.html" %}
+{# Announcement on the form framework (announcements/formspec.py). Same fields and POST as form.html. #}
+{% block title %}{% if a %}Edit{% else %}New{% endif %} announcement{% endblock %}
+{% block fk_title %}{% if a %}Edit draft{% else %}New announcement{% endif %}{% endblock %}
+{% block fk_scope_attrs %}x-data="{ vis: '{{ form.visibility.value|default:'ALL'|escapejs }}' }" @change="if ($event.target.name === 'visibility') vis = $event.target.value"{% endblock %}
+{% block fk_form_attrs %}enctype="multipart/form-data"{% endblock %}

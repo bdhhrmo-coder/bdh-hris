@@ -1,3 +1,4 @@
+from accounts import branding
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -75,6 +76,41 @@ def _line_editor_context(formset, *, formal):
     }
 
 
+def _render_fk(request, key, context, *, formset, emp_form=None, correction=None):
+    """Kaagapay form framework (one column) for the correction pages, when `key` is switched on
+    (settings.FORMKIT_FORMS). Same line editor, same POST; layout only. Returns None when off."""
+    from formkit.spec import enabled
+    if not enabled(key):
+        return None
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import Section, formkit_context
+
+    from .formspec import FORMAL_ROUTE, FORMAL_SPEC, MINOR_ROUTE, MINOR_SPEC, line_errors
+    formal = key == "attendance"
+    spec, route = (FORMAL_SPEC, FORMAL_ROUTE) if formal else (MINOR_SPEC, MINOR_ROUTE)
+    if correction is not None:
+        spec = replace(spec, sections=tuple(s for s in spec.sections if s.key == "lines")
+                       + (Section("note", "Note to the approver", template="attendance/fk/_resubmit_note.html"),))
+        crumbs = (("Request", reverse("attendance:correction_detail", args=[correction.pk])), ("Edit and resubmit", None))
+        cancel, status = reverse("attendance:correction_detail", args=[correction.pk]), stage_badge(correction)
+    elif formal:
+        crumbs = (("My Attendance", reverse("attendance:my_attendance")), ("Request a correction", None))
+        cancel, status = reverse("attendance:my_attendance"), ""
+    else:
+        crumbs = (("Attendance corrections", reverse("attendance:correction_queue")), ("Minor correction", None))
+        cancel, status = reverse("attendance:correction_queue"), ""
+    if not status:
+        status = format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    context.update(formkit_context(replace(spec, breadcrumb=crumbs), emp_form, status_html=status, route=route,
+                                   cancel_url=cancel, extra_errors=line_errors(formset)))
+    return render(request, "attendance/correction_fk.html", context)
+
+
 def _log(correction, action, user, notes=""):
     AttendanceCorrectionRequestAction.objects.create(
         request=correction, action=action, resulting_status=correction.status, notes=notes, acted_by=user,
@@ -99,14 +135,23 @@ def formal_correction_apply(request):
         messages.success(request, "Attendance correction request submitted.")
         return redirect("attendance:my_attendance")
 
-    return render(request, "attendance/formal_correction_apply.html", _line_editor_context(formset, formal=True))
+    context = _line_editor_context(formset, formal=True)
+    return (_render_fk(request, "attendance", context, formset=formset)
+            or render(request, "attendance/formal_correction_apply.html", context))
 
 
 def _finalize_correction(correction, actor_user):
     """Single point of commitment: only here does the correction actually
     write to AttendanceRecord (one per line) and sync the undertime->VL
     deduction."""
+    from .models import entry_summary
+
     for line in correction.lines.all():
+        existing = AttendanceRecord.objects.filter(employee=correction.employee, date=line.date).first()
+        # fix-r3 item 4 (decision 9 = A): keep the entry this approval replaces.
+        line.earlier_entry = entry_summary(existing)[:200]
+        line.earlier_saved = True
+        line.save(update_fields=["earlier_entry", "earlier_saved"])
         record, _ = AttendanceRecord.objects.get_or_create(
             employee=correction.employee, date=line.date, defaults={"recorded_by": actor_user},
         )
@@ -163,8 +208,9 @@ def minor_correction_create(request):
         emp_form = MinorEmployeeForm()
         formset = line_formset(None, formal=False)
 
-    return render(request, "attendance/minor_correction_create.html",
-                  {"emp_form": emp_form, **_line_editor_context(formset, formal=False)})
+    context = {"emp_form": emp_form, **_line_editor_context(formset, formal=False)}
+    return (_render_fk(request, "attendance_minor", context, formset=formset, emp_form=emp_form)
+            or render(request, "attendance/minor_correction_create.html", context))
 
 
 def _is_filer(acting_employee, user, correction):
@@ -199,10 +245,11 @@ def correction_edit(request, pk):
         messages.success(request, "Request resubmitted. It starts again from the first approval step.")
         return redirect("attendance:correction_detail", pk=pk)
 
-    return render(request, "attendance/correction_edit.html", {
-        "correction": correction, "latest_return": correction.latest_return(),
-        **_line_editor_context(formset, formal=formal),
-    })
+    context = {"correction": correction, "latest_return": correction.latest_return(),
+               **_line_editor_context(formset, formal=formal)}
+    return (_render_fk(request, "attendance" if formal else "attendance_minor", context, formset=formset,
+                       correction=correction)
+            or render(request, "attendance/correction_edit.html", context))
 
 
 @login_required
@@ -258,12 +305,22 @@ def correction_action(request, pk):
         messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
         return redirect("attendance:correction_detail", pk=pk)
 
+    from accounts.models import RoleAssignment as RA
+    from leave.permissions import oic_repeat_guard
+
+    R = AttendanceCorrectionRequest
+    ao_step = correction.correction_type == R.FORMAL and correction.status in (R.VALIDATED, R.PROCESSED_BY_HR)
+    oic_error, notes = oic_repeat_guard(acting_employee, correction, RA.ADMINISTRATIVE_OFFICER if ao_step else None,
+                                        form.cleaned_data["notes"], action=action)
+    if oic_error:  # Item 5
+        messages.error(request, oic_error)
+        return redirect("attendance:correction_detail", pk=pk)
     with transaction.atomic():
         if action == "approve":
             _finalize_correction(correction, request.user)
         correction.status = _NEXT_STATUS[action]
         correction.save(update_fields=["status", "updated_at"])
-        _log(correction, action, request.user, form.cleaned_data["notes"].strip())
+        _log(correction, action, request.user, notes)
     notify_status_change(correction)
     messages.success(request, "Action recorded.")
     return redirect("attendance:correction_queue")
@@ -284,3 +341,46 @@ def print_correction_form(request, pk):
         request, lambda: render_pdf(correction, printed_by=request.user),
         f"Missed-Log-Justification_{correction.employee.surname}_{correction.pk}.pdf", "attendance:my_attendance",
     )
+
+
+@login_required
+def approved_corrections(request):
+    """fix-r3 item 4 (owner decisions 8 = A, 9 = A, 10 = A; 2026-12-07): HR Processors and HR Administrators
+    only. Read-only list of approved corrections by corrected date, with Print and Excel. Nothing is stored;
+    HR still verifies and posts each one to the official daily time record."""
+    from datetime import date as _date
+
+    from employees.models import Employee
+
+    from . import approved
+
+    acting_employee = get_acting_employee(request.user)
+    if not (is_hr_processor(acting_employee) or is_hr_administrator(acting_employee)):
+        raise PermissionDenied("Only HR may see the approved attendance corrections.")
+    first, last = approved.month_bounds()
+
+    def _d(name, default):
+        try:
+            return _date.fromisoformat(request.GET.get(name, "")) if request.GET.get(name) else default
+        except ValueError:
+            return default
+
+    date_from, date_to = _d("from", first), _d("to", last)
+    if date_to < date_from:
+        date_from, date_to = date_to, date_from
+    area = request.GET.get("area", "")
+    emp = request.GET.get("employee", "")
+    employee_id = int(emp) if emp.isdigit() else None
+    data = approved.rows(date_from, date_to, area, employee_id)
+    if request.GET.get("format") == "xlsx":
+        from dashboard.exports import _xlsx_response
+
+        return _xlsx_response(f"{branding.file_prefix()}_Approved_Attendance_Corrections_{date_from:%Y-%m-%d}_{date_to:%Y-%m-%d}",
+                              [("Approved corrections", approved.XLSX_HEADER, approved.xlsx_rows(data))])
+    return render(request, "attendance/approved_corrections.html", {
+        "rows": data, "date_from": date_from, "date_to": date_to, "area": area, "employee_id": employee_id,
+        "areas": approved.area_choices(),
+        "employees": Employee.objects.filter(attendance_correction_requests__status=AttendanceCorrectionRequest.APPROVED)
+        .distinct().order_by("surname", "first_name"),
+        "query": request.GET.urlencode(),
+    })

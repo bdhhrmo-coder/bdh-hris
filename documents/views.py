@@ -5,6 +5,10 @@ from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.cache import never_cache
+
+from .backlinks import back_link
 
 from .forms import DocumentUploadForm
 from .models import UploadedDocument, UploadedDocumentEvent
@@ -23,6 +27,7 @@ def _get_target(app_label, model_name, object_id):
     return content_type, obj
 
 
+@never_cache  # Back / Forward must never show an old status (fix-r4 item 2)
 @login_required
 def document_list(request, app_label, model_name, object_id):
     acting_employee = get_acting_employee(request.user)
@@ -37,8 +42,9 @@ def document_list(request, app_label, model_name, object_id):
     visible_documents = [d for d in all_documents if can_view_document(acting_employee, d)]
     hidden_confidential_count = len(all_documents) - len(visible_documents)
 
+    back_url, back_label = back_link(obj)
     return render(request, "documents/document_list.html", {
-        "obj": obj,
+        "obj": obj, "back_url": back_url, "back_label": back_label,
         "app_label": app_label,
         "model_name": model_name,
         "documents": visible_documents,
@@ -48,6 +54,7 @@ def document_list(request, app_label, model_name, object_id):
     })
 
 
+@never_cache
 @login_required
 def document_upload(request, app_label, model_name, object_id):
     acting_employee = get_acting_employee(request.user)
@@ -82,17 +89,21 @@ def document_upload(request, app_label, model_name, object_id):
                 UploadedDocumentEvent.objects.create(
                     document=document, event_type=UploadedDocumentEvent.UPLOADED, acted_by=request.user,
                 )
-                messages.success(request, f"Uploaded {document.original_filename}.")
+                messages.success(request, f"Uploaded {document.original_filename}"
+                                 + (f" for {requirement.label}." if requirement else "."))
                 return redirect("documents:document_list", app_label=app_label, model_name=model_name, object_id=object_id)
     else:
         form = DocumentUploadForm(requirement_queryset=requirement_queryset)
 
+    back_url, back_label = back_link(obj)
     return render(request, "documents/document_upload.html", {
         "form": form, "obj": obj, "app_label": app_label, "model_name": model_name,
+        "back_url": back_url, "back_label": back_label,
         "max_bytes": MAX_FILE_SIZE_BYTES,  # shown/checked on the page too; the server still validates
     })
 
 
+@never_cache
 @login_required
 def document_replace(request, pk):
     acting_employee = get_acting_employee(request.user)
@@ -145,8 +156,10 @@ def document_replace(request, pk):
     else:
         form = DocumentUploadForm(requirement_queryset=requirement_queryset)
 
+    list_url = reverse("documents:document_list", kwargs={
+        "app_label": app_label, "model_name": model_name, "object_id": old_document.object_id})
     return render(request, "documents/document_replace.html",
-                  {"form": form, "old_document": old_document, "max_bytes": MAX_FILE_SIZE_BYTES})
+                  {"form": form, "old_document": old_document, "max_bytes": MAX_FILE_SIZE_BYTES, "list_url": list_url})
 
 
 @login_required

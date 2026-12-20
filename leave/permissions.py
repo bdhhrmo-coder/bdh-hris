@@ -143,9 +143,19 @@ def _is_next_level_supervisor(candidate, filer, viewing=False):
     return False
 
 
+OIC_LABELS = {RoleAssignment.ADMINISTRATIVE_OFFICER: "the AO", RoleAssignment.CHIEF_OF_HOSPITAL: "the COH"}
+
+
 def _with_role_except(role_code, filers):
     excluded = _ids(filers)
-    return [e for e in employees_with_role(role_code) if e.pk not in excluded]
+    people = [e for e in employees_with_role(role_code) if e.pk not in excluded]
+    if role_code in OIC_LABELS:
+        # Item 5: someone at the AO / COH step only as OIC is told so in their notices
+        # (notifications.services.notify reads this mark).
+        for e in people:
+            if holds_only_as_oic(e, role_code):
+                e.oic_notice_prefix = f"As OIC for {OIC_LABELS[role_code]}: "
+    return people
 
 
 def coh_step_actors(filers):
@@ -261,7 +271,8 @@ def can_endorse_second(acting_employee, filers):
 # Option B). Whoever endorsed a request in its current cycle (unit head or
 # Supervisor step) cannot process it at the HR step; another HR Processor or
 # HR Administrator must. A return and resubmission starts a new cycle.
-_ENDORSED_STATUSES = ("ENDORSED_BY_UNIT_HEAD", "ENDORSED_BY_SUPERVISOR")
+# ENDORSED_BY_ONE_UNIT_HEAD: the first of two unit heads on a cross-unit Exchange of Duty (2026-11-26).
+_ENDORSED_STATUSES = ("ENDORSED_BY_ONE_UNIT_HEAD", "ENDORSED_BY_UNIT_HEAD", "ENDORSED_BY_SUPERVISOR")
 
 
 def endorser_ids(obj):
@@ -283,6 +294,87 @@ def endorser_ids(obj):
     return ids
 
 
+# -- Pilot Item 5 (owner decisions 2026-11-24, revised 2026-11-25): an OIC for the AO or the COH
+#    who already acted on the same request earlier in this cycle may act again; the system adds
+#    the remark automatically (any remark they type is kept after it).
+OIC_REPEAT_TAG = "[OIC - acted earlier on this request]"
+_CYCLE_START_ACTIONS = ("submit", "resubmit", "file", "edit")
+
+
+def holds_only_as_oic(acting_employee, role):
+    """True when the person can act in `role` right now only through an OIC designation."""
+    if acting_employee is None:
+        return False
+    lines = [ra for ra in acting_employee.active_role_assignments() if ra.role == role]
+    return bool(lines) and all(ra.is_oic for ra in lines)
+
+
+def _cycle_actions(obj):
+    """Actions on `obj` since it was last (re)submitted, oldest first."""
+    if obj is None or getattr(obj, "pk", None) is None:
+        return []
+    actions = list(obj.actions.select_related("acted_by__employee").order_by("acted_at", "pk"))
+    start = 0
+    for i, a in enumerate(actions):
+        if getattr(a, "resulting_status", None) == "SUBMITTED" or a.action in _CYCLE_START_ACTIONS:
+            start = i + 1
+    return actions[start:]
+
+
+def acted_this_cycle_ids(obj):
+    """Employee ids of everyone who took an action on `obj` since it was last (re)submitted."""
+    ids = set()
+    for a in _cycle_actions(obj):
+        emp = getattr(a.acted_by, "employee", None) if a.acted_by_id else None
+        if emp is not None:
+            ids.add(emp.pk)
+    return ids
+
+
+# Audit fix F2 (owner Decision 1, 2026-11-26): wording of the remark an OIC types to act again.
+_DONE_VERB = {"approve": "Approved", "recommend": "Recommended", "recommend_capitol": "Recommended",
+              "review": "Reviewed", "return": "Returned", "reject": "Rejected", "endorse": "Endorsed",
+              "validate": "Validated", "process": "Processed", "record": "Recorded"}
+_EARLIER_VERB = {"approve": "approving", "endorse": "endorsing", "endorse_unit": "endorsing", "endorse_unit_first": "endorsing",
+                 "record": "recording", "process": "processing", "validate": "validating", "review": "reviewing",
+                 "recommend": "recommending", "submit_reason": "submitting the carry-over reason for"}
+OIC_REMARK_NEEDED = ("You acted on this request earlier. To act on it again as OIC for {who}, type a remark "
+                     "first (it is shown on the request). Nothing was changed.")
+
+
+def _earlier_verb(obj, employee_pk):
+    for a in reversed(_cycle_actions(obj)):
+        emp = getattr(a.acted_by, "employee", None) if a.acted_by_id else None
+        if emp is not None and emp.pk == employee_pk:
+            return _EARLIER_VERB.get(a.action, "acting on")
+    return "acting on"
+
+
+def oic_repeat_guard(acting_employee, obj, step_role, notes, action=None, acted_earlier=None, earlier_verb=None):
+    """(error, notes to log). Only for the AO and COH steps, only for a person who holds that role
+    right now just as OIC and already acted on this request in this cycle (Item 5; owner Decision 1,
+    2026-11-26: a typed remark is required). The logged remark reads, e.g.:
+    "[OIC - acted earlier on this request] Approved as OIC for the COH, after recommending it earlier: <remark>".
+    `acted_earlier`/`earlier_verb` let records without an action log (carry-over reasons) use it."""
+    from accounts.models import RoleAssignment as RA
+
+    notes = (notes or "").strip()
+    if step_role not in (RA.ADMINISTRATIVE_OFFICER, RA.CHIEF_OF_HOSPITAL) or acting_employee is None:
+        return None, notes
+    if not holds_only_as_oic(acting_employee, step_role):
+        return None, notes
+    if acted_earlier is None:
+        acted_earlier = acting_employee.pk in acted_this_cycle_ids(obj)
+    if not acted_earlier:
+        return None, notes
+    who = OIC_LABELS.get(step_role, step_role)
+    if not notes:
+        return OIC_REMARK_NEEDED.format(who=who), notes
+    done = _DONE_VERB.get(action, "Acted")
+    earlier = earlier_verb or _earlier_verb(obj, acting_employee.pk)
+    return None, f"{OIC_REPEAT_TAG} {done} as OIC for {who}, after {earlier} it earlier: {notes}"[:255]
+
+
 def exclude_own_endorsements(qs, acting_employee, hr_status="ENDORSED_BY_SUPERVISOR"):
     """Drop from a queue the items waiting at the HR step that acting_employee endorsed."""
     if acting_employee is None:
@@ -295,7 +387,22 @@ def remark_suffix(obj):
     """' Remark: "..."' from the latest action of a returned/rejected request
     (owner request 2026-11-03: the filer must see why it was returned)."""
     last = obj.actions.order_by("-acted_at", "-pk").first() if obj.pk else None
-    return f' Remark: "{last.notes}"' if last and last.notes else ""
+    notes = strip_oic_tag(last.notes) if last else ""
+    return f' Remark: "{notes}"' if notes else ""
+
+
+def strip_oic_tag(notes):
+    """The remark as the approver typed it, without the OIC wording (Item 5): the full text
+    stays on the request and in the Audit Log, but the filer's notice quotes only the remark."""
+    import re
+
+    notes = notes or ""
+    if notes.startswith(OIC_REPEAT_TAG):
+        notes = re.sub(r"^" + re.escape(OIC_REPEAT_TAG) + r" [^:]*?: ", "", notes, count=1)
+        # older automatic form (before Decision 1): "... Acted as OIC for X; this person also acted ..."
+        notes = re.sub(r"^" + re.escape(OIC_REPEAT_TAG) + r" Acted as OIC for [^;]*; this person also acted at "
+                       r"an earlier step\.\s*", "", notes)
+    return notes.strip()
 
 
 RETURN_NEEDS_REMARK = "Please type a remark explaining why it is being returned or rejected. Nothing was changed."
@@ -363,11 +470,37 @@ def print_wait_reason(acting_employee, application):
     people's applications are unchanged (can_view_application decides)."""
     if acting_employee is None or acting_employee.pk != application.employee_id:
         return None
-    if application.status in PRINT_READY_STATUSES:
-        return None
     if application.status in (LeaveApplication.RETURNED, LeaveApplication.REJECTED, LeaveApplication.CANCELLED):
         return "A returned, rejected or cancelled application cannot be printed."
+    # Owner decision 2026-12-17 (replaces the 2026-11-18 timing for regular leave only): the
+    # employee may print their own CSC Form No. 6 as soon as it is submitted. The COSP form
+    # (01F04-A, digital stamps) keeps waiting for the COH's approval.
+    if not application.is_cosp_route:
+        return None
+    if application.status in PRINT_READY_STATUSES:
+        return None
     return PRINT_WAIT_MESSAGE
+
+
+CSC6_HR_ONLY_MESSAGE = ("Only HR can print another employee's CSC Form No. 6. "
+                        "You can print your own once you have submitted it.")
+
+
+def may_print_csc6(acting_employee, application):
+    """Part B (owner decision 2026-11-27): who may print CSC Form No. 6 of a
+    regular employee's leave. HR (HR Processor or HR Administrator) at any
+    stage; the filer only their own, once print_wait_reason allows it (since
+    2026-12-17: from submission on, never returned, rejected or cancelled). Nobody else: not the
+    Chief Nurse, a Unit Head or Supervisor, the AO, the COH, an OIC or the
+    System Administrator. Rights follow the person's relationship to the
+    form: an HR person's own form follows the filer rule (decision 3, A)."""
+    from accounts.models import RoleAssignment as R
+
+    if acting_employee is None:
+        return False
+    if acting_employee.pk == application.employee_id:
+        return print_wait_reason(acting_employee, application) is None
+    return any(acting_employee.has_role(r, viewing=True) for r in (R.HR_PROCESSOR, R.HR_ADMINISTRATOR))
 
 
 def coh_filed_regular(application):

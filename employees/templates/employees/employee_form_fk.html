@@ -1,0 +1,5 @@
+{% extends "formkit/shell.html" %}
+{# Employee record on the form framework (employees/formspec.py EMPLOYEE_SPEC). Same fields, formset and POST as employee_form.html. #}
+{% block title %}Edit {{ employee.full_name }}{% endblock %}
+{% block fk_title %}Edit {{ employee.full_name }}{% endblock %}
+{% block fk_submit_label %}Save{% endblock %}

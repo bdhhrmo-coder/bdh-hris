@@ -1,6 +1,7 @@
 """The downloadable Excel template (one file, both imports) and the
 temporary-password slips."""
 
+from accounts import branding
 from datetime import date
 
 import openpyxl
@@ -18,7 +19,7 @@ HEADER_FONT = Font(bold=True, color="FFFFFF", name="Arial", size=10)
 THIN = Side(style="thin", color="999999")
 
 INSTRUCTIONS = [
-    ("BDH HRIS — Data Import Template", True),
+    (f"{branding.full()} — Data Import Template", True),
     ("", False),
     ("1. EMPLOYEES sheet — one row per employee.", True),
     ("• Columns marked * are required for a NEW employee. Red headers = required.", False),
@@ -32,6 +33,8 @@ INSTRUCTIONS = [
     ("• Section(s) may be left blank only for the Chief of Hospital and the Administrative Officer.", False),
     ("   System Administrator cannot be given by import. Imports only ADD roles; they never remove one.", False),
     ("• COSP Under: PGP or LGU - for COSP employees only (used on the dashboard).", False),
+    ("• Monthly Salary: only for an HR Administrator running the import (prints on CSC Form No. 6).", False),
+    ("   Numbers only, e.g. 25000.00. Leave blank to keep the salary on record.", False),
     ("• Username: leave blank to use the Employee ID. Staff can log in with either.", False),
     ("• New login accounts get a temporary password. After the import, print the password slips and hand", False),
     ("   them out personally. Each person must set their own password at first login.", False),
@@ -133,7 +136,7 @@ def build_password_slips(credentials, login_url):
     credentials = sorted(credentials, key=lambda c: c["name"].lower())  # alphabetical, for handing out
     for i, c in enumerate(credentials):
         lines = [
-            ("BDH HRIS — YOUR LOGIN (CONFIDENTIAL)", ""),
+            (f"{branding.short()} — YOUR LOGIN (CONFIDENTIAL)", ""),
             ("Name:", c["name"]),
             ("Employee ID:", c["employee_id"]),
             ("Username:", c["username"]),

@@ -1,0 +1,10 @@
+{% load ui badges %}
+<div class="card"><div class="table-scroll">
+<table{% if act_board %} class="board-table"{% endif %}>
+  <thead><tr><th>Reference</th><th>Leave</th><th>Back by</th><th>Office</th><th>Destination</th><th>Vehicle and driver</th><th>Status</th></tr></thead>
+  {% for v in rows %}{% include "vehicles/_row.html" with v=v act_board=act_board %}
+  {% empty %}
+  <tbody><tr><td colspan="7" class="empty-note">{{ empty|default:"None." }}</td></tr></tbody>
+  {% endfor %}
+</table>
+</div></div>

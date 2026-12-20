@@ -26,6 +26,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Sum
+from django.utils import timezone
 
 from cto.balances import compute_available_cto_balance
 from cto.models import CTOCreditAllocation, CTOUsageApplication
@@ -38,12 +39,33 @@ RED_AT_OR_BELOW_DAYS = Decimal("1")
 YELLOW_AT_OR_BELOW_SHARE = Decimal("0.25")
 
 CARD_CODES = {
-    "REGULAR": ["VL", "SL", "WELLNESS", "EMERGENCY"],
+    "REGULAR": ["VL", "SL", "SPL", "WELLNESS", "EMERGENCY"],  # SPL added in Round 1 (Decision 3A)
     "COSP": ["COSP_LEAVE", "WELLNESS", "EMERGENCY"],
 }
 SHORT_NAMES = {"VL": "Vacation Leave", "SL": "Sick Leave", "WELLNESS": "Wellness Leave",
-               "EMERGENCY": "Emergency Leave", "COSP_LEAVE": "COSP Leave"}
-NON_CUMULATIVE_NOTE = "Expires Dec 31"
+               "EMERGENCY": "Emergency Leave", "COSP_LEAVE": "COSP Leave",
+               "SPL": "Special Privilege Leave"}
+
+
+def card_notes(employee, leave_type, today):
+    """The short notes a balance card shows for this leave type, shared by the Home cards and the
+    Apply for leave panels (Round 2 item 1, 2026-12-03), so both always say the same thing:
+      - non-cumulative types (Wellness, SPL, Emergency): "Expires <end of the calendar year>", from the same
+        year rule the balance uses (leave.balances.calendar_year_bounds);
+      - VL for Regular staff with 10+ VL days: "Forced Leave: X of 5 days taken this year" (leave.forced),
+        shown at zero too."""
+    from .balances import calendar_year_bounds
+    from .forced import CHARGED_TO_CODE, forced_status
+
+    notes = []
+    if not leave_type.is_cumulative and leave_type.balance_tracking != LeaveType.TRACKING_ACCRUED:
+        end = calendar_year_bounds(today)[1]
+        notes.append(f"Expires {end:%b} {end.day}")
+    if leave_type.code == CHARGED_TO_CODE:
+        fs = forced_status(employee, today)
+        if fs and fs["applies"]:
+            notes.append(f"Forced Leave: {fs['taken']:g} of {fs['required']:g} days taken this year")
+    return notes
 
 
 def status_colour(remaining, total):
@@ -82,7 +104,7 @@ def _emergency_used_this_year(employee, leave_type, today):
 
 
 def balance_cards(employee, today=None):
-    today = today or date.today()
+    today = today or timezone.localdate()  # Philippine date (settings TIME_ZONE), not the server's own clock
     codes = CARD_CODES.get(employee.employment_status, CARD_CODES["REGULAR"])
     types = {lt.code: lt for lt in LeaveType.objects.filter(code__in=codes, is_active=True)}
     cards = []
@@ -90,7 +112,7 @@ def balance_cards(employee, today=None):
         lt = types.get(code)
         if lt is None:
             continue
-        note = NON_CUMULATIVE_NOTE if code in ("WELLNESS", "EMERGENCY") else ""
+        note = " · ".join(card_notes(employee, lt, today))
         if lt.balance_tracking == LeaveType.TRACKING_UNTRACKED:
             cards.append(_card(code, SHORT_NAMES.get(code, lt.name), None,
                                _emergency_used_this_year(employee, lt, today), note, lt.pk))
@@ -105,6 +127,11 @@ def balance_cards(employee, today=None):
             usage_application__start_date__gte=date(today.year, 1, 1), usage_application__start_date__lte=today,
         ).aggregate(t=Sum("days"))["t"] or Decimal("0")
         cutoff = date(today.year, *settings.CTO_USAGE_CUTOFF_MONTH_DAY)
-        cards.append(_card("CTO", "CTO", compute_available_cto_balance(employee, today), used,
-                           f"Use by {cutoff:%b} {cutoff.day}"))
+        from cto.balances import upcoming_text
+
+        later = upcoming_text(employee, today)  # Item 4: approved credit not yet usable
+        note = f"Use by {cutoff:%b} {cutoff.day}"
+        card = _card("CTO", "CTO", compute_available_cto_balance(employee, today), used, note)
+        card["upcoming"] = f"Also earned: {later}" if later else ""
+        cards.append(card)
     return cards

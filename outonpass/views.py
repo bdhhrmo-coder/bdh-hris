@@ -1,6 +1,7 @@
 """Out-on-Pass screens, stage 2: filing, the pass page, the approval queue
 and every routing action (CLAUDE.md 13B). Tap Out / Tap In come in stage 3."""
 
+from accounts import branding
 from datetime import date
 
 from django.contrib import messages
@@ -65,11 +66,30 @@ def _form_page(request, acting, form, violations, p=None):
         on_date = date.fromisoformat(str(on)) if on else timezone.localdate()
     except ValueError:
         on_date = timezone.localdate()
-    return render(request, "outonpass/form.html", {
+    ctx = {
         "form": form, "violations": violations, "p": p,
         "bal": rules.balance_panel(rules.summary(acting, on_date)),
         "is_coh": acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL),
-    })
+    }
+    from formkit.spec import enabled
+    if not enabled("outonpass"):
+        return render(request, "outonpass/form.html", ctx)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from formkit.spec import formkit_context
+
+    from .formspec import PASS_ROUTE, PASS_ROUTE_COH, PASS_SPEC
+    back = reverse("outonpass:mine")
+    crumbs = (("My passes", back), ("Correct and resubmit" if p else "File a personal pass", None))
+    status = stage_badge(p) if p else format_html('<span class="badge fk-badge-new">New, not yet filed</span>')
+    ctx.update(formkit_context(replace(PASS_SPEC, breadcrumb=crumbs), form, status_html=status, cancel_url=back,
+                               route=PASS_ROUTE_COH if ctx["is_coh"] else PASS_ROUTE))
+    return render(request, "outonpass/form_fk.html", ctx)
 
 
 @login_required
@@ -496,7 +516,7 @@ def monthly_report(request):
             short = ["By unit", "Special passes", "Time not covered", "Out not back", "Never tapped out",
                      "Low balances", "Repeated third passes"]
             return _xlsx_response(name, [(s, hdr, rows) for s, (h, hdr, rows) in zip(short, tables)])
-        return _pdf_response(name, f"BDH HRIS &mdash; Out-on-Pass Report, {r['label']}", tables)
+        return _pdf_response(name, f"{branding.short()} &mdash; Out-on-Pass Report, {r['label']}", tables)
     return render(request, "outonpass/report.html", {"r": r, "month_value": f"{year}-{month:02d}"})
 
 
@@ -548,8 +568,13 @@ def setup(request):
                 line.save()
                 messages.success(request, "Voided. Enter the correct line if needed.")
             return redirect("outonpass:setup")
+    from formkit.spec import embedded
+
+    from .formspec_setup import CONTRACT_SPEC, OPENING_SPEC
     return render(request, "outonpass/setup.html", {
         "contract_form": contract_form, "opening_form": opening_form,
+        "fk_contract": embedded("oop_setup", CONTRACT_SPEC, contract_form),
+        "fk_opening": embedded("oop_setup", OPENING_SPEC, opening_form),
         "contracts": CospContractPeriod.objects.select_related("employee", "entered_by__employee", "voided_by__employee")
                                                 .order_by("employee__surname", "start_date"),
         "openings": PassOpeningUsage.objects.select_related("employee", "entered_by__employee", "voided_by__employee")

@@ -15,8 +15,18 @@ class Section(models.Model):
     class Meta:
         ordering = ["name"]
 
+    @property
+    def display_name(self):
+        """The name shown on screen. Display only (owner decision 2026-11-29,
+        Part 1a): a section whose code is in settings.SECTION_DISPLAY_LABELS
+        shows the short label (the HR section shows as "HR"). The stored name
+        is unchanged, so the Data Import, routing and printed forms, which use
+        the stored name, are not affected."""
+        from django.conf import settings
+        return getattr(settings, "SECTION_DISPLAY_LABELS", {}).get(self.code or "", self.name)
+
     def __str__(self):
-        return self.name
+        return self.display_name
 
 
 class Unit(models.Model):
@@ -35,4 +45,4 @@ class Unit(models.Model):
         unique_together = ("section", "name")
 
     def __str__(self):
-        return f"{self.section.name} — {self.name}"
+        return f"{self.section.display_name} — {self.name}"

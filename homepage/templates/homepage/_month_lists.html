@@ -1,0 +1,28 @@
+{% load ui %}
+{% comment %}fix-r3 item 5 (owner decision 2026-12-07, Option A): "On leave" and "On CTO" for this month, with
+Previous / Next month. Same people (the person's own scope, CLAUDE.md 8B), same fields, approved only; Supervisors
+see no leave type. Swapped by HTMX inside .home-month.{% endcomment %}
+<div class="mini-cal-nav month-nav">
+  <button type="button" class="mini-cal-btn" hx-get="{% url 'homepage:month_lists' %}?month={{ prev }}" hx-target="closest .home-month" hx-swap="innerHTML" aria-label="Previous month">{% icon "chevron-left" %}</button>
+  <p class="mini-cal-title" aria-live="polite">{{ month_title }}</p>
+  <button type="button" class="mini-cal-btn" hx-get="{% url 'homepage:month_lists' %}?month={{ next }}" hx-target="closest .home-month" hx-swap="innerHTML" aria-label="Next month">{% icon "chevron-right" %}</button>
+</div>
+<div class="home-pair">
+  <div>
+    <h3 class="role-subtitle">On leave {% if is_this_month %}this month{% else %}in {{ month_title }}{% endif %} <small class="muted">({{ month_leave|length }})</small></h3>
+    {% if month_leave %}
+    <ul class="home-rows compact">
+      {% for r in month_leave %}<li><span class="row-main">{{ r.employee.full_name }}<small>{{ r.what|join:", " }} &middot; {{ r.section }}</small></span><span class="row-date">{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="home-empty">No approved or recorded leave {% if is_this_month %}this month{% else %}in {{ month_title }}{% endif %}{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
+  </div>
+  <div>
+    <h3 class="role-subtitle">On CTO {% if is_this_month %}this month{% else %}in {{ month_title }}{% endif %} <small class="muted">({{ month_cto|length }})</small></h3>
+    {% if month_cto %}
+    <ul class="home-rows compact">
+      {% for r in month_cto %}<li><span class="row-main">{{ r.employee.full_name }}<small>{{ r.section }}</small></span><span class="row-date">{% for s, e in r.dates %}{{ s|date:"M j" }}{% if e != s %}–{{ e|date:"M j" }}{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li>{% endfor %}
+    </ul>
+    {% else %}<p class="home-empty">No approved CTO {% if is_this_month %}this month{% else %}in {{ month_title }}{% endif %}{% if scope == "sections" %} in your sections{% endif %}.</p>{% endif %}
+  </div>
+</div>
+{% if not is_this_month %}<p class="mini-legend"><button type="button" class="link-btn" hx-get="{% url 'homepage:month_lists' %}" hx-target="closest .home-month" hx-swap="innerHTML">Back to this month</button></p>{% endif %}

@@ -1,0 +1,17 @@
+{# Ambulance trip form part, shared by vehicles/ambulance_form.html and the formkit page (ambulance_form_fk.html). #}
+    <div class="jo-grid">
+      {% include "vehicles/_field.html" with fld=form.vehicle %}
+      {% include "vehicles/_field.html" with fld=form.driver %}
+      {% include "vehicles/_field.html" with fld=form.actual_out now=1 %}
+      {% include "vehicles/_field.html" with fld=form.odometer_out %}
+      {% include "vehicles/_field.html" with fld=form.actual_back now=1 %}
+      <div>{% include "vehicles/_field.html" with fld=form.odometer_in %}
+        <div class="jo-help num" aria-live="polite"><span class="veh-km" x-show="km() !== null && km() >= 0" x-text="'Distance: ' + km() + ' km'"></span><span class="jo-err" x-show="km() !== null && km() < 0">Odometer in is lower than odometer out.</span></div></div>
+      {% include "vehicles/_field.html" with fld=form.fuel_litres %}
+      {% include "vehicles/_field.html" with fld=form.fuel_ref %}
+      <div class="full"><label class="jo-lbl">Incident <span class="muted" style="font-weight:400">(only if the ambulance is back)</span></label>
+        {% for k, lbl in form.incident.field.choices %}<label style="margin-right:14px"><input type="radio" name="incident" value="{{ k }}" x-model="inc"> {{ lbl }}</label>{% endfor %}</div>
+      <div class="full" x-show="inc !== 'NONE'"><label class="jo-lbl" for="{{ form.incident_text.id_for_label }}">{{ form.incident_text.label }}</label>{{ form.incident_text }}
+        <div class="jo-help">What happened to the vehicle or the trip. No patient details.</div></div>
+      <div x-show="inc !== 'NONE'"><label class="jo-lbl" for="{{ form.incident_ref.id_for_label }}">{{ form.incident_ref.label }}</label>{{ form.incident_ref }}</div>
+    </div>

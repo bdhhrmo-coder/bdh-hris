@@ -1,0 +1,12 @@
+{% if notifications %}
+<ul class="bell-items">
+  {% for n in notifications %}
+  <li class="{% if not n.is_read %}is-unread{% endif %}">
+    <a href="{% url 'notifications:open' n.pk %}">{% if not n.is_read %}<span class="unread-dot" aria-hidden="true"></span><span class="sr-only">Unread: </span>{% endif %}{{ n.message }}
+      <small>{{ n.created_at|date:"M j, g:i A" }}</small></a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="panel-empty">No notifications yet.</p>
+{% endif %}

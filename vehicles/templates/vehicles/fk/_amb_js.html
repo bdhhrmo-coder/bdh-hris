@@ -1,0 +1,17 @@
+{# Ambulance trip form part, shared by vehicles/ambulance_form.html and the formkit page (ambulance_form_fk.html). #}
+<script>
+function ambForm() {
+  return {
+    avail: '{{ form.available.value|default:"yes"|escapejs }}', inc: '{{ form.incident.value|default:"NONE"|escapejs }}',
+    odoOut: '', odoIn: '',
+    init() {
+      const o = document.getElementById('{{ form.odometer_out.id_for_label }}'), i = document.getElementById('{{ form.odometer_in.id_for_label }}');
+      this.odoOut = o.value; this.odoIn = i.value;
+      o.addEventListener('input', () => { this.odoOut = o.value; });
+      i.addEventListener('input', () => { this.odoIn = i.value; });
+    },
+    km() { if (this.odoOut === '' || this.odoIn === '') return null; return parseInt(this.odoIn, 10) - parseInt(this.odoOut, 10); },
+    setNow(id) { vehSetNow(id); },
+  };
+}
+</script>

@@ -8,7 +8,7 @@ CTOClaimLine on the employee's opening-balance CTOClaim (is_opening=True),
 so balance, oldest-first use, carry-over and forfeiture treat it like any
 other credit:
   - year earned = year of the date earned; counts in the balance from entry
-  - date earned must be in the year of CTO_OPENING_BALANCE_DATE (2026);
+  - date earned must be in CTO_OPENING_EARNED_YEAR (2026);
     older credit goes through an exception claim
   - HR Administrator only, never for themselves; if no other HR
     Administrator exists, the AO enters them. No approval chain; every add
@@ -82,7 +82,7 @@ def add_opening_line(actor, employee, days, date_earned, reason, user, today):
         raise ValidationError("CTO is not applicable to the Chief of Hospital.")
     if days is None or days <= 0:
         raise ValidationError("Days must be greater than zero.")
-    year = settings.CTO_OPENING_BALANCE_DATE.year
+    year = settings.CTO_OPENING_EARNED_YEAR
     if date_earned.year != year:
         raise ValidationError(f"Date earned must be in {year}. Older credit goes through an exception claim.")
     if date_earned > today:

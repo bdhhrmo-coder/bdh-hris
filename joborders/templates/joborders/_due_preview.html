@@ -1,0 +1,7 @@
+{% if service and priority %}
+<b>{{ service.get_category_display }} &middot; {{ service.name }} &middot; {{ priority.get_priority_display }}</b><br>
+<span class="muted">Due <b>{{ due|date:"M d, Y g:i A" }}</b> if approved now ({{ priority.summary }}; service target {{ service.target_label|lower }}; the shorter one counts).</span>
+{% if hint %}<div class="jo-note" style="margin-top:6px">{{ hint }}</div>{% endif %}
+{% else %}
+<span class="muted">Choose a service and a priority to see when the job will be due.</span>
+{% endif %}

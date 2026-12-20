@@ -1,0 +1,10 @@
+{% load ui badges %}
+<div class="card"><div class="table-scroll">
+<table{% if act_board %} class="board-table"{% endif %}>
+  <thead><tr><th>Reference</th><th>Filed</th><th>Office</th><th>Service</th><th>Priority</th>{% if show_due %}<th>Due</th>{% endif %}<th>Status</th></tr></thead>
+  {% for row in rows %}{% include "joborders/_row.html" with row=row act_board=act_board show_due=show_due %}
+  {% empty %}
+  <tbody><tr><td colspan="{% if show_due %}7{% else %}6{% endif %}" class="empty-note">{{ empty|default:"None." }}</td></tr></tbody>
+  {% endfor %}
+</table>
+</div></div>

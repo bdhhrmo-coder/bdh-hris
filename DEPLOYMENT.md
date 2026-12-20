@@ -251,6 +251,20 @@ old backups automatically. Someone on HR/IT should periodically clear out
 backups that are no longer needed; how often and how far back to keep is
 an operational decision for the hospital, not something to automate away.
 
+**HR Documents files (owner plan 2026-12-06).** Policies, manuals and blank forms that HR publishes are
+stored in `secure_media\hr_documents\` (inside `BDH_HRIS_MEDIA_ROOT`). They are not in the database dump:
+back up the **whole** `secure_media` folder **the same night** as the database, and restore both from the
+same night. After any restore (and once as a test on the test PC), run:
+
+```powershell
+venv\Scripts\python.exe manage.py check_hr_documents
+```
+
+It only reads. It lists any file that is missing or changed and ends with `OK` when everything matches.
+Please also confirm that the server's antivirus scans `secure_media` (no exclusion on that folder), that
+only the HRMS service account can write it, and that no network share exposes it. Expect about 1-2 GB in
+the first year. Superseded versions are kept at least 3 years (Records Officer); the HRMS never deletes them.
+
 ## 8a. Scheduled CTO jobs and the time zone
 
 **Time zone.** All CTO deadlines (Nov 30 filing, Dec 15 use, Dec 16
@@ -275,12 +289,26 @@ elevated prompt:
 schtasks /create /tn "BDH HRIS CTO year-end"          /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_year_end"            /sc daily /st 00:30 /ru SYSTEM
 schtasks /create /tn "BDH HRIS CTO separation lapse"  /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_separation_lapse"    /sc daily /st 00:45 /ru SYSTEM
 schtasks /create /tn "BDH HRIS CTO carry-over reminders" /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_carryover_reminders" /sc daily /st 07:00 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Performance finalize"   /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_finalize"           /sc daily /st 01:00 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Performance reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_reminders"          /sc daily /st 07:15 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Forced Leave reminder" /tr "C:\BDH-HRIS\scripts\run_manage.bat forced_leave_reminder" /sc daily /st 07:20 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Job Orders daily"     /tr "C:\BDH-HRIS\scripts\run_manage.bat jo_daily"              /sc daily /st 06:30 /ru SYSTEM
+schtasks /create /tn "BDH HRIS License reminders"   /tr "C:\BDH-HRIS\scripts\run_manage.bat license_reminders"     /sc daily /st 06:45 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Per diem reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat per_diem_reminders"    /sc daily /st 06:50 /ru SYSTEM
+schtasks /create /tn "BDH HRIS Purge form drafts"   /tr "C:\BDH-HRIS\scripts\run_manage.bat formkit_purge_drafts"  /sc daily /st 06:55 /ru SYSTEM
 ```
 
 | Job | Command | When | What it does |
 |---|---|---|---|
 | CTO year-end | `cto_year_end` | **Daily, 00:30**; does nothing until Dec 17 each year | For credit whose Dec 15 use deadline has passed (and whose Dec 16 reason deadline has passed): carries it over if the COH approved a reason, holds it (not usable) while a reason waits on the COH, otherwise forfeits it and tells the employee. Also closes out credit whose deadline passed in an earlier year (e.g. a separating employee whose status was cleared after Dec 17). Skips separating employees. Running daily makes it self-heal if the server was off on Dec 17. |
 | Separation lapse | `cto_separation_lapse` | Daily, **00:45** | For employees whose last day of service has passed: lapses their remaining CTO credit and any CTO claim still in the approval chain. Safe to run again. |
+| Performance finalize | `pm_finalize` | Daily, **01:00** | COSP evaluation periods are planned from the contracts and opened 5 days before they end (raters are notified then). Performance results past the 5-working-day contest window become Final; deductions past their review window become Final; development-plan check-ins still not recorded 5 working days after their date are marked missed and an X7 incident is filed against the supervisor (it then follows the normal route). Also runs when the results pages open. |
+| Performance reminders | `pm_reminders` | Daily, **07:15** | One in-app reminder per rater at 50% and 80% of the rating time and 2 days before the due date; check-in reminders to the supervisor and employee 2 days before. |
+| Forced Leave reminder | `forced_leave_reminder` | Daily, **07:20**; acts only on Dec 1 | Tells the HR Administrators how many Regular staff with 10 or more VL days have taken fewer than 5 Forced Leave days this year, with a link to the Leave Balance Report (filter "Only staff short of Forced Leave"). Nothing is deducted. Test any day with `--now`. |
+| Job Orders daily | `jo_daily` | Daily, **06:30** | Does nothing before the Job Order start date (`BDH_HRIS_JOB_ORDER_START`). Then: creates the preventive maintenance job orders whose date has come (already approved, for GSU / ICTU to assign); tells the AO and GSU / ICTU once about each job order past its target; reminds the office on working days 2 and 5 after work is marked done (it never closes a job order by itself). Safe to run again. |
+| License reminders | `license_reminders` | Daily, **06:45** | One in-app reminder to the employee and the HR Administrators 60 and 30 days before a license or certificate lapses, and once after it lapses. Never repeats one. Safe to run again. |
+| Per diem reminders | `per_diem_reminders` | Daily, **06:50** | One in-app reminder to the traveller 5 days before a per diem liquidation is due; once overdue, one notice to the traveller and their next-level supervisor. Never repeats one. Safe to run again. |
+| Purge form drafts | `formkit_purge_drafts` | Daily, **06:55** | Deletes form drafts nobody changed for `FORMKIT_DRAFT_DAYS` (15) calendar days (CLAUDE.md §28 Part C). Drafts are never requests; nothing else is touched. Safe to run again. |
 | Carry-over reminders | `cto_carryover_reminders` | Daily, **07:00** | Does nothing except on the dates in `CTO_CARRYOVER_REMINDER_DATES` (default Dec 1, Dec 10, Dec 16). On those days: Supervisors/Unit Heads (or fallback submitters) and HR get the list of employees with at-risk CTO and no reason; the COH gets the count of reasons waiting for a decision. |
 
 The old yearly task `forfeit_expired_cto` (section 13 of the earlier guide)
@@ -334,6 +362,48 @@ during an actual incident):
 ```powershell
 psql -h localhost -U bdh_hris -d bdh_hris -f "D:\BDH-HRIS-Backups\hris_backup_2026-09-26_020000.sql"
 ```
+
+## 9a. Version number (fixed rule, owner decision 2026-12-09)
+
+Every page shows the version in its footer ("Kaagapay v2.4.1"; "HRMS v2.4.1" before the rebrand). The number is
+**MAJOR.MINOR.PATCH** and follows one rule:
+
+| Part | Changes when | Example |
+|---|---|---|
+| MAJOR | Only when the owner decides (a new generation of the system) | 2.x.x -> 3.0.0 |
+| MINOR | Every **planned deploy** (Deploy 2, Deploy 3, ...); PATCH goes back to 0 | 2.4.1 -> 2.5.0 |
+| PATCH | Every **fix released between planned deploys** (a hotfix) | 2.5.0 -> 2.5.1 |
+
+- A number is used **once**. Never reuse or go back to an older number.
+- The number is written in the code of each release (`HRIS_VERSION` in
+  `bdh_hris/settings.py`) by the developer, in the same commit that prepares
+  the release. ICTU does not type it. Leave `BDH_HRIS_VERSION` out of the
+  server's `.env` (it exists only for an emergency override).
+- After each update and service restart, ICTU checks that the footer shows the
+  new number. If it still shows the old one, the update did not take.
+- Record each release below.
+
+| Version | Release | Date | What it holds |
+|---|---|---|---|
+| 2.4.1 | Deploy 2 | Dec 19-21, 2026 (planned) | Starting number chosen by the owner. The fix-r3 line, 2A stage wording and month browsing, and fix-r4 (document Back buttons, Travel Order printing rules and spacing, page footer) |
+| 2.5.0 | Deploy 3 | Jan 8-10, 2027 (planned) | Job Order (jo-1, jo-2) and the go-live build |
+| 2.5.1 and up | Fixes after Deploy 3 | as needed | One PATCH per fix release |
+
+---
+
+## 9b. System name: Kaagapay (rebrand-1)
+
+The system shows as **Kaagapay: BDH Integrated Administrative System** (short
+name **Kaagapay**). Nothing else changes for ICTU: same service, database,
+folders, URLs and `.env` keys; same usernames and passwords.
+
+- The login page shows "Formerly BDH HRMS" under the name **until Dec 31, 2026**;
+  from Jan 1, 2027 it disappears by itself (no action needed). To hide it earlier,
+  add `BDH_HRIS_SHOW_FORMER_NAME=0` to the server's `.env`; to move the last day,
+  `BDH_HRIS_FORMER_NAME_UNTIL=YYYY-MM-DD`. Restart the service after a change.
+- After the update, check: the login page says Kaagapay, the browser tab reads
+  "Sign in | Kaagapay: BDH Integrated Administrative System", and the footer
+  reads "Kaagapay v<version>".
 
 ---
 

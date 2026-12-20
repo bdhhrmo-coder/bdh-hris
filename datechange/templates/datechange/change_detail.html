@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load badges %}
-{% block title %}Date change request — BDH HRIS{% endblock %}
+{% block title %}Date change request{% endblock %}
 {% block content %}
 <p><a href="{% url target_url c.target.pk %}">&larr; Open the original request</a></p>
 <div class="split-row spread">
   <h1>Date change: {{ c.what }}</h1>
-  {% status_badge c.status c.status_label %}
+  {% stage_badge c %}
 </div>
 <div class="card form-card">
   <table class="detail-table compare-dates">
@@ -14,7 +15,7 @@
     <tr><th>Dates</th><td>{{ c.old_dates_label }}</td><td><strong>{{ c.new_dates_label }}</strong></td></tr>
     <tr><th>Number of days</th><td colspan="2">{{ c.number_of_days|floatformat:"-2" }} (unchanged)</td></tr>
     <tr><th>Justification</th><td colspan="2">{{ c.justification|linebreaksbr }}</td></tr>
-    <tr><th>Filed</th><td colspan="2">{{ c.submitted_at|date:"M d, Y g:i A" }}</td></tr>
+    <tr><th>Filed</th><td colspan="2">{% filed c %}</td></tr>
   </table>
   {% if c.is_open %}<p class="help">While this is pending, the approved dates stay in force.
     Check the new dates against the duty schedule: the number of days must still fit.</p>{% endif %}
@@ -37,7 +38,7 @@
   <tr><th>When</th><th>Action</th><th>By</th><th>Remarks</th></tr>
   {% for h in history %}
   <tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.label }}</td>
-      <td>{{ h.acted_by.employee.full_name|default:h.acted_by.username }}</td><td>{{ h.notes|default:"—" }}</td></tr>
+      <td>{% processed_by h %}</td><td>{{ h.notes|default:"—" }}</td></tr>
   {% endfor %}
 </table>
 </div></div>

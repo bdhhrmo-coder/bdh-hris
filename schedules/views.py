@@ -17,6 +17,7 @@ from printouts.http import pdf_response
 
 from . import rules, services
 from .forms import NewScheduleForm, ShiftCodeForm
+from .leave_marks import duty_on_leave
 from .models import DutySchedule, ScheduleCell, ScheduleRow, ShiftCode
 
 
@@ -42,10 +43,15 @@ def _grid(schedule):
     for c in ScheduleCell.objects.filter(row__schedule=schedule).select_related("shift"):
         cells.setdefault(c.row_id, {})[c.date] = c
     out = []
+    from .leave_marks import marks, shown
+
+    mark_map = shown(marks(schedule, [r.employee_id for r in rows]))  # Item 6: leave / CTO on the grid
     for r in rows:
         row_cells = [cells.get(r.pk, {}).get(d) for d in schedule.days]
         hours, days = rules.row_totals([c for c in row_cells if c])
-        out.append({"row": r, "cells": row_cells, "hours": hours, "days": days})
+        out.append({"row": r, "cells": row_cells, "hours": hours, "days": days,
+                    "marks": [mark_map.get((r.employee_id, d), "") for d in schedule.days],
+                    "pairs": list(zip(row_cells, [mark_map.get((r.employee_id, d), "") for d in schedule.days]))})
     return out
 
 
@@ -124,7 +130,16 @@ def schedule_new(request):
         schedule = services.create_schedule(request.user, role, year, month,
                                             section=section if unit is None else None, unit=unit)
         return redirect("schedules:edit", pk=schedule.pk)
-    return render(request, "schedules/new.html", {"form": form})
+    from django.urls import reverse
+
+    from formkit.spec import form_spec, render_page
+    back = reverse("schedules:list")
+    spec = form_spec("schedule_forms", "New duty schedule", form, description=(
+        "The employees attached to the section or unit are added for you. You can add or remove people on the next "
+        "page."))
+    return render_page(request, "schedule_forms", "schedules/new.html", {"form": form}, spec, form,
+                       cancel_url=back, submit="Create and open the grid",
+                       breadcrumb=(("Duty schedules", back), ("New duty schedule", None)))
 
 
 @login_required
@@ -147,7 +162,10 @@ def schedule_edit(request, pk):
                 continue
             if row_id not in row_ids:
                 raise PermissionDenied("Unknown row.")
-        services.save_grid(schedule, values)
+        refused = []
+        services.save_grid(schedule, values, refused=refused)
+        for problem in refused:  # Item 6: LV only on a leave/CTO day
+            messages.error(request, problem)
         schedule.notes = request.POST.get("notes", schedule.notes)[:2000]
         fields = ["notes", "updated_at"]
         if is_hr(acting) and request.POST.get("cutoff_date"):
@@ -173,11 +191,13 @@ def schedule_edit(request, pk):
                 row.delete()
         if request.POST.get("then") == "submit":
             try:
-                services.submit(schedule, request.user)
+                flags = services.submit(schedule, request.user)
             except ValidationError as exc:
                 messages.error(request, " ".join(exc.messages))
                 return redirect("schedules:edit", pk=pk)
             messages.success(request, "Schedule submitted for HR review.")
+            for flag in flags or []:
+                messages.warning(request, flag)
             return redirect("schedules:detail", pk=pk)
         messages.success(request, "Draft saved. Only you can see it until you submit it."
                          if schedule.status == DutySchedule.DRAFT else "Schedule saved.")
@@ -194,7 +214,8 @@ def schedule_edit(request, pk):
         "rows": [{"id": g["row"].pk, "name": g["row"].employee.full_name, "designation": g["row"].designation,
                   "cells": [c.shift_id if c and c.shift_id else "" for c in g["cells"]],
                   # days set by an approved regular Exchange of Duty: locked (2026-11-03)
-                  "locked": [i for i, d in enumerate(schedule.days) if (g["row"].employee_id, d) in locked]}
+                  "locked": [i for i, d in enumerate(schedule.days) if (g["row"].employee_id, d) in locked],
+                  "marks": g["marks"]}
                  for g in grid],
     }
     in_schedule = set(schedule.rows.values_list("employee_id", flat=True))
@@ -203,6 +224,7 @@ def schedule_edit(request, pk):
         "addable": Employee.objects.filter(is_active=True, archived_at__isnull=True).exclude(pk__in=in_schedule),
         "conflicts": services.double_bookings(schedule), "latest_return": schedule.actions.filter(action="return").last(),
         "exchanges": approved_for_schedule(schedule),
+        "leave_conflicts": duty_on_leave(schedule),
     })
 
 
@@ -214,11 +236,13 @@ def schedule_detail(request, pk):
 
     acting, schedule = _get(request, pk)
     return render(request, "schedules/detail.html", {
+        "leave_conflicts": duty_on_leave(schedule),
         "schedule": schedule, "grid": _grid(schedule), "history": schedule.actions.select_related("acted_by__employee"),
         "changes": schedule.changes.select_related("employee", "changed_by__employee"),
         "actions": rules.available_actions(acting, request.user, schedule),
         "can_edit": rules.can_edit(acting, request.user, schedule),
         "can_correct": rules.can_correct(acting, schedule),
+        "can_recall": rules.can_recall(request.user, schedule),
         "can_set_cutoff": is_hr(acting) and schedule.status not in (
             DutySchedule.DRAFT, DutySchedule.APPROVED, DutySchedule.RECORDED),
         "codes": ShiftCode.objects.filter(is_active=True),
@@ -271,18 +295,35 @@ def schedule_correct(request, pk):
     row = get_object_or_404(ScheduleRow, pk=request.POST.get("row"), schedule=schedule)
     try:
         day = date.fromisoformat(request.POST.get("date", ""))
+        day_to = date.fromisoformat(request.POST.get("date_to") or request.POST.get("date", ""))
         shift_id = request.POST.get("shift")
         shift = ShiftCode.objects.get(pk=shift_id) if shift_id else None
-        if day not in schedule.days:
-            raise ValidationError("That date is not in this schedule's month.")
-        services.hr_correction(schedule, row.employee, day, shift, request.POST.get("reason", ""), request.user)
+        changed = services.hr_correction(schedule, row.employee, day, shift, request.POST.get("reason", ""),
+                                         request.user, day_to=day_to)
     except (ValueError, ShiftCode.DoesNotExist):
         messages.error(request, "Choose a valid date and shift.")
     except ValidationError as exc:
         messages.error(request, " ".join(exc.messages))
     else:
-        messages.success(request, "Correction saved and logged.")
+        if changed:
+            messages.success(request, f"Correction saved and logged: {len(changed)} day(s) changed.")
+        else:
+            messages.info(request, "Nothing changed: those days already have that shift.")
     return redirect("schedules:detail", pk=pk)
+
+
+@login_required
+@require_POST
+def schedule_recall(request, pk):
+    """Item 1: the preparer recalls a submitted schedule to correct it."""
+    acting, schedule = _get(request, pk)
+    try:
+        services.recall(schedule, request.user, request.POST.get("reason", ""))
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return redirect("schedules:detail", pk=pk)
+    messages.success(request, "Recalled. Edit the schedule and submit it again; it goes back to HR review.")
+    return redirect("schedules:edit", pk=pk)
 
 
 # -- Excel and print --------------------------------------------------------------------
@@ -356,7 +397,14 @@ def shift_code_edit(request, pk=None):
         form.save()
         messages.success(request, "Shift code saved.")
         return redirect("schedules:shift_codes")
-    return render(request, "schedules/shift_code_form.html", {"form": form, "code": code})
+    from django.urls import reverse
+
+    from formkit.spec import form_spec, render_page
+    back = reverse("schedules:shift_codes")
+    title = f"Edit {code.code}" if code else "New shift code"
+    return render_page(request, "schedule_forms", "schedules/shift_code_form.html", {"form": form, "code": code},
+                       form_spec("schedule_forms", title, form), form, cancel_url=back, submit="Save",
+                       breadcrumb=(("Shift codes", back), (title, None)))
 
 
 # -- hospital-wide cut-off dates (owner decision 2026-11-03) ----------------------------

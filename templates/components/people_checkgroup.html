@@ -1,0 +1,8 @@
+{% comment %}Searchable checkbox list for choosing people (Round 1 issue 5, 2026-12-02; static/js/checkgroup.js).
+   Posts the same field name as the old multi-select box, so the form and its checks are unchanged.{% endcomment %}
+<fieldset class="checkgroup" data-checkgroup>
+  <legend class="sr-only">{{ legend }}</legend>
+  <div class="checkgroup-head"><input type="search" data-checkgroup-filter placeholder="Filter by name" aria-label="Filter {{ legend|lower }}"><span class="checkgroup-count" data-checkgroup-count aria-live="polite"></span></div>
+  <div class="checkgroup-list">{% for w in field %}<label data-name="{{ w.choice_label }}"><input type="checkbox" name="{{ field.html_name }}" value="{{ w.data.value }}"{% if w.data.selected %} checked{% endif %}> {{ w.choice_label }}</label>{% endfor %}</div>
+  <p class="checkgroup-msg" data-checkgroup-msg aria-live="polite"></p>
+</fieldset>

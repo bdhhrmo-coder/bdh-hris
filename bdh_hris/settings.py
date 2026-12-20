@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from datetime import date
 from pathlib import Path
 
@@ -79,6 +80,15 @@ INSTALLED_APPS = [
     "schedules",
     "datechange",
     "outonpass",
+    "performance",
+    "activities",
+    "joborders",
+    "vehicles",  # Vehicles and ambulance, Phase 2 (owner plan 2026-12-12)
+    "licenses",  # License and Certificate Register (owner decision D7, 2026-12-13)
+    "formkit",  # Kaagapay form framework (owner 2026-12-13; Phase 2 layout, Leave as the reference form)
+    "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
+    "recruitment",  # Recruitment Phase 1: plantilla list and recruitment requests (owner D1-D10, 2026-12-14)
+    "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
 # CLAUDE.md §13: RA 10173 personnel-record retention period, in years, for a
@@ -94,13 +104,23 @@ RECORD_RETENTION_YEARS = int(os.environ.get("BDH_HRIS_RECORD_RETENTION_YEARS", "
 # separately, in the CTOMultiplierRate table.
 CTO_FILING_DEADLINE_MONTH_DAY = (11, 30)  # last day to file a CTO claim for that year's work
 CTO_USAGE_CUTOFF_MONTH_DAY = (12, 15)  # each credit's use deadline: Dec 15 of its year (moves on carry-over)
+# Owner decision 2026-11-26 (CTO balance, Option B): approved CTO credit is usable from the day the
+# COH approves the claim. False = the earlier rule (the later of the 1st of the month after the
+# workday and the approval date). Year earned and the use deadline still follow the month after
+# the workday either way, so the year-end carry-over rules are unchanged.
+CTO_CREDIT_USABLE_AT_APPROVAL = True
 CTO_CARRYOVER_REASON_DEADLINE_MONTH_DAY = (12, 16)  # last day a carry-over reason can be submitted
 # Days the carry-over reminder job (cto_carryover_reminders) sends its lists.
 CTO_CARRYOVER_REMINDER_DATES = [(12, 1), (12, 10), (12, 16)]
 # CTO opening balances (cto/opening.py, CLAUDE.md §7.1 Option A): last day
-# opening lines can be entered or voided. Its year is the only year a date
-# earned may fall in.
-CTO_OPENING_BALANCE_DATE = date(2026, 11, 30)
+# opening lines can be entered or voided. Owner decision 2026-12-02 (Round 1,
+# Decision 1A): moved from Nov 30, 2026 to Jan 8, 2027 so HR can enter the
+# existing CTO of the sections outside the pilot before the Jan 11 go-live.
+# Env BDH_HRIS_CTO_OPENING_DATE (YYYY-MM-DD) may change it without a code edit.
+CTO_OPENING_BALANCE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_OPENING_DATE", "2027-01-08").strip())
+# The only year a date earned may fall in (was "the year of the lock date";
+# kept at 2026 when the lock moved into 2027). Older credit: exception claim.
+CTO_OPENING_EARNED_YEAR = 2026
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -115,6 +135,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "formkit.middleware.DraftCleanupMiddleware",  # Part C: a submitted form's draft is deleted
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -134,6 +155,11 @@ TEMPLATES = [
                 "homepage.context_processors.greeting",
                 "homepage.context_processors.page_watermark",
                 "homepage.context_processors.test_system",
+                "accounts.context_processors.oic_banner",
+                "accounts.context_processors.site_footer",  # page footer (2026-12-09)
+                "accounts.context_processors.system_name",  # Kaagapay (rebrand-1)
+                "accounts.context_processors.account_menu",  # homepage Stage 1
+                "accounts.theme.ui_theme",  # Part 1c
                 "dashboard.context_processors.dashboard_link",
                 "auditlog.context_processors.audit_log_link",
                 "employees.context_processors.nav_links",
@@ -244,18 +270,9 @@ STORAGES = {
 MEDIA_ROOT = os.environ.get("BDH_HRIS_MEDIA_ROOT", str(BASE_DIR / "secure_media"))
 
 LOGIN_URL = "login"
-# "Notifications" is deliberately the landing page: it's the one screen the
-# sidebar shows to every role, Employee through System Administrator (see
-# templates/base.html) — Dashboard and Audit Log are HR/AO/COH/SysAdmin-only
-# (dashboard/permissions.py, auditlog/permissions.py) and would 403 for a
-# plain Employee or Supervisor. The scaffold default of "/admin/" left every
-# non-staff login landing on the bare Django admin, so this was changed as
-# part of deployment prep — flagging it here since it changes what a person
-# sees right after signing in, even though it touches no permission logic.
-LOGIN_REDIRECT_URL = "notifications:notification_list"
-# (Batch 2, Item 1) accounts.views.BDHLoginView now picks the landing page
-# per person - Dashboard for the roles that can see it, Notifications for
-# everyone else; LOGIN_REDIRECT_URL above is only the fallback.
+# Everyone lands on the homepage after logging in, every time (owner decisions 2026-10-09 and 2026-12-06).
+# accounts.views.BDHLoginView always sends people there and ignores ?next=; this is only Django's fallback.
+LOGIN_REDIRECT_URL = "homepage:home"
 
 # An expired login form (old tab, browser history, Back button) used to
 # show Django's "403 CSRF verification failed" page. This shows the login
@@ -265,12 +282,75 @@ CSRF_FAILURE_VIEW = "accounts.views.csrf_failure"
 # Duty schedules (Batch 5): default Exchange-of-Duty cut-off = this day of
 # the month BEFORE the schedule month; HR can change it per schedule.
 SCHEDULE_CUTOFF_DAY = 20
+# Pilot Item 6: codes that mean "on leave / on CTO" on a duty schedule; allowed only on a day with a leave or CTO request.
+SCHEDULE_LEAVE_CODES = ("LV", "CTO")  # (code for a leave day, code for a CTO day): owner Decision 10, 2026-11-26
+
+# Part 1a (owner decision 2026-11-29): short on-screen labels for sections,
+# keyed by Section.code. Display only; the stored name stays as it is.
+SECTION_DISPLAY_LABELS = {"HRM": "HR"}
+
+# Part 1d: optional profile photo (employees/photos.py).
+PROFILE_PHOTO_MAX_MB = 2
+PROFILE_PHOTO_SIZE = 256  # pixels, square
 
 # Out-on-Pass start date (owner decision 2026-11-24, Option B): before it the
 # module's menu items are hidden and its pages say "not yet in use"; Setup stays
 # open for HR Administrators. YYYY-MM-DD; blank = in use now.
 _oop_start = os.environ.get("BDH_HRIS_OUT_ON_PASS_START", "2027-01-11").strip()
 OUT_ON_PASS_START_DATE = date.fromisoformat(_oop_start) if _oop_start else None
+
+# Job Order module, Phase 1 (owner plan Dec 7, 2026; build go-ahead Dec 8; docs/plan-job-order.md).
+# Until JOB_ORDER_START_DATE its menu items and counts are hidden and its pages say "not yet in use";
+# the service list, priority targets and PM schedule stay open so they can be set up first.
+# YYYY-MM-DD; blank = in use now. The pilot date is the owner's to set (env BDH_HRIS_JOB_ORDER_START).
+_jo_start = os.environ.get("BDH_HRIS_JOB_ORDER_START", "2027-01-11").strip()
+JOB_ORDER_START_DATE = date.fromisoformat(_jo_start) if _jo_start else None
+# Pilot (plan section 11): only staff of these sections may FILE while it is set (comma-separated stored
+# section names; blank = every section). GSU and ICTU receive from everyone who may file.
+JOB_ORDER_PILOT_SECTIONS = [s.strip() for s in os.environ.get("BDH_HRIS_JOB_ORDER_PILOT_SECTIONS", "").split(",")
+                            if s.strip()]
+JOB_ORDER_RULES = {
+    "GSU_SECTION": "General Services Section",  # its section-wide Supervisor line = the GSU head
+    "ARTA_WORKING_DAYS": 3,                     # RA 11032 simple transaction, BDH's standard for job orders
+    "WORKDAY_END_HOUR": 17,                     # a day-target falls due at 5:00 PM of that working day
+    "CONFIRM_REMINDER_DAYS": (2, 5),            # working days after "done" (plan, Nov 29 C8)
+    "REOPEN_DAYS": 7,                           # a closed job may be reopened within 7 days
+}
+
+# Vehicles and ambulance, Phase 2 (owner plan and decisions 2026-12-12; CLAUDE.md section 24).
+# Until VEHICLES_START_DATE its menu items and counts are hidden and its pages say "not yet in use";
+# "Vehicles and Drivers" stays open so HR and the Dispatcher can set up first.
+# YYYY-MM-DD; blank = in use now. The owner sets the real date (env BDH_HRIS_VEHICLES_START).
+_veh_start = os.environ.get("BDH_HRIS_VEHICLES_START", "2027-01-11").strip()
+VEHICLES_START_DATE = date.fromisoformat(_veh_start) if _veh_start else None
+VEHICLE_RULES = {
+    "OFFICE_HOURS_END": 17,  # D8: with no duty shift on the schedule, a trip back after 5:00 PM is "After hours"
+}
+
+# License and Certificate Register (owner decision D7, 2026-12-13; CLAUDE.md section 25).
+# Days before "valid until" when the employee and the HR Administrators get a reminder; a line
+# expiring within the first number shows as "Expiring" (Dashboard CG-02 uses 90 days).
+LICENSE_RULES = {
+    "REMINDER_DAYS": (60, 30),
+    "EXPIRING_WITHIN_DAYS": 90,
+}
+# Per Diem and Liquidation (CLAUDE.md §27): liquidation due N working days after the trip (owner, 2026-12-13);
+# reminder this many days before the due date.
+PER_DIEM_RULES = {"LIQUIDATE_WITHIN_WORKING_DAYS": 5, "REMINDER_DAYS_BEFORE": 5}
+
+# Performance Management start date (owner decision 2026-12-02, Option A): the
+# module's code goes live with Deploy 1, but until this date its menu items,
+# home card, waiting counts and daily jobs are off and its pages say "not yet in
+# use". Performance Setup (settings and forms, Deduction Criteria) stays open for
+# HR. YYYY-MM-DD; blank = in use now. Default = hospital-wide go-live (to confirm).
+_pm_start = os.environ.get("BDH_HRIS_PERFORMANCE_START", "2027-01-11").strip()
+PERFORMANCE_START_DATE = date.fromisoformat(_pm_start) if _pm_start else None
+
+# Period to file a Motion for Reconsideration, in days from receipt of the decision
+# (RACCS Rule 12, Sec. 84: fifteen (15) days; no extension). A deduction under a
+# criterion that needs a final decision, with "no MR filed", is accepted only after
+# this period has run out (owner decision 2026-12-06, 4B).
+PM_MR_FILING_DAYS = 15
 
 # Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, pending). Policy numbers
 # kept here, not in code. Minutes unless the name says hours.
@@ -306,13 +386,87 @@ HOME_WATERMARK_IMAGE = os.environ.get("BDH_HRIS_HOME_WATERMARK", "images/homepag
 # PAGE_WATERMARK_FIXED it stays in place while the page scrolls (default:
 # it scrolls with the page).
 PAGE_WATERMARK = os.environ.get("BDH_HRIS_PAGE_WATERMARK", "1") == "1"
+
+# Executive Dashboard v2 (owner decision 2026-12-11, full brief; branch exec-dashboard).
+# Off (default): the Dashboard menu opens today's page, exactly as before.
+# On: the menu opens the new pages; the old page stays at /dashboard/classic/.
+# Turning it off again is the rollback (no data change).
+DASHBOARD_V2 = os.environ.get("BDH_HRIS_DASHBOARD_V2", "0") == "1"
 PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "1"
 # Login page banner (Batch 9, split layout): a static file path. Replace the
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.
 LOGIN_BANNER_IMAGE = os.environ.get("BDH_HRIS_LOGIN_BANNER", "images/login-banner.jpg")
 
-# Version shown under "HRIS" on the login page (Batch 9). Change it here on each release.
-HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION", "1.0")
+# System name shown to users (owner 2026-12-09, rebrand-1). Label only: code, database, URLs, settings keys and
+# environment variable names keep "hris". A later rename is a one-line change here; every template, printout
+# and report reads these through accounts.branding / the "system" template variable.
+SYSTEM_SHORT_NAME = "Kaagapay"
+SYSTEM_DESCRIPTOR = "BDH Integrated Administrative System"
+SYSTEM_NAME = f"{SYSTEM_SHORT_NAME}: {SYSTEM_DESCRIPTOR}"
+# Transition line on the login page ("Formerly BDH HRMS"). Owner decision D2 (2026-12-09): shown up to and
+# including SHOW_FORMER_NAME_UNTIL (Dec 31, 2026), then it goes away by itself. BDH_HRIS_SHOW_FORMER_NAME=0
+# in the server .env hides it earlier; BDH_HRIS_FORMER_NAME_UNTIL=YYYY-MM-DD moves the last day.
+SYSTEM_FORMER_NAME = "BDH HRMS"
+SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
+SHOW_FORMER_NAME_UNTIL = os.environ.get("BDH_HRIS_FORMER_NAME_UNTIL", "2026-12-31")
+
+# Welcome / thank-you message (owner 2026-12-17, fix-r5 item 1): how long each shows before it fades, in
+# seconds. Welcome = Home after the first login of the day; goodbye = the login page right after Log out.
+# A click, a tap or any key still closes it at once. Change here (or in .env) only; the CSS and the script
+# read these numbers from the page.
+KG_OVERLAY_SECONDS = {
+    "welcome": float(os.environ.get("BDH_HRIS_WELCOME_SECONDS", "2.5")),
+    "goodbye": float(os.environ.get("BDH_HRIS_GOODBYE_SECONDS", "3")),
+}
+
+# Vehicle Request and Dispatch Slip BDH-ADM-GS-01F06 Rev 0 (fix-r5 item 7): the effective date printed in the
+# form's header: January 2027 (owner 2026-12-17). Set BDH_HRIS_F06_EFFECTIVE to change it; blank prints "__/2027".
+F06_EFFECTIVE = os.environ.get("BDH_HRIS_F06_EFFECTIVE", "01/2027").strip()
+
+# HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
+# MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
+# deploys raises PATCH; MAJOR changes only by the owner's decision. Set here in the code of each release;
+# leave the BDH_HRIS_VERSION server setting blank (it exists only for an emergency override).
+HRIS_VERSION = os.environ.get("BDH_HRIS_VERSION") or "2.4.1"
+# Page footer (owner 2026-12-09, fix-r4): left = copyright (hospital name in bold), right = version and developer.
+HRMS_FOOTER = {
+    "copyright_before": "\u00a9 {year}",  # the year comes from today's date (rebrand-1)
+    "organization": "Bataraza District Hospital",
+    "copyright_after": ". All rights reserved.",
+    "developer": "Jonathan R. Trocino",
+}
+
+# IT Support and Privacy Notice page (p1-login, owner decision 2026-11-29, Option A):
+# real names and contacts live in the server's .env, never in the code or GitHub.
+# A blank value shows "[to be confirmed]" on the page.
+# fix-r3 item 2 (owner decision 2026-12-07, 2 = A): what the section-wide Supervisor step is CALLED in status
+# wording ("Endorsed by Unit Head, waiting: Chief Nurse"). Display only: who may act is still decided by role
+# scope (CLAUDE.md 8f). A section not listed shows "Section Head".
+SECTION_HEAD_TITLES = {"Nursing Service Section": "Chief Nurse"}
+
+HELP_CONTACTS = {
+    "dpo_name": os.environ.get("BDH_HRIS_HELP_DPO_NAME", "").strip(),
+    "dpo_email": os.environ.get("BDH_HRIS_HELP_DPO_EMAIL", "").strip(),
+    "ictu_email": os.environ.get("BDH_HRIS_HELP_ICTU_EMAIL", "").strip(),
+    "hr_email": os.environ.get("BDH_HRIS_HELP_HR_EMAIL", "").strip(),
+    "hr_phone": os.environ.get("BDH_HRIS_HELP_HR_PHONE", "").strip(),
+    "dpo_phone": os.environ.get("BDH_HRIS_HELP_DPO_PHONE", "").strip(),
+}
+
+# Privacy Notice, Performance Management System (owner, 2026-12-07: decision 1 = B, shown as text in the HRMS;
+# decision 2 = A, the COH's approval date is the effective date). Dates and positions from the signed copy; the
+# names come from the server .env only (the DPO's from BDH_HRIS_HELP_DPO_NAME above); a blank name shows the
+# position alone.
+PMS_PRIVACY_NOTICE = {
+    "effective": "2026-12-04",
+    "history": [
+        {"step": "Prepared", "position": "HRMO Designate", "date": "2026-12-02",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_PREPARED_BY", "").strip()},
+        {"step": "Accepted", "position": "Data Protection Officer", "date": "2026-12-03", "name_from": "dpo_name"},
+        {"step": "Approved", "position": "Chief of Hospital", "date": "2026-12-04",
+         "name": os.environ.get("BDH_HRIS_PMS_NOTICE_APPROVED_BY", "").strip()},
+    ],
+}
 
 # Test system banner (owner request 2026-10-27): set BDH_HRIS_TEST_SYSTEM=1 in the
 # .env of the TEST PC only. Every page (login included) then shows a red "TEST
@@ -325,7 +479,50 @@ TEST_SYSTEM = os.environ.get("BDH_HRIS_TEST_SYSTEM", "0") == "1"
 # the real BDH login page instead.
 LOGOUT_REDIRECT_URL = "login"
 
+# Login lockout (owner 2026-12-10): wrong passwords in a row before the account is locked, and for how long.
+LOGIN_LOCKOUT_ATTEMPTS = 3
+LOGIN_LOCKOUT_SECONDS = 5 * 60
+# The test suite runs with the lockout off (0 = off): the count lives in the server's memory cache, which is
+# shared by every test in a run. accounts/test_lockout.py switches it on for its own tests.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    LOGIN_LOCKOUT_ATTEMPTS = 0
+
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# HR Documents (owner plan and decisions D1-D10, 2026-12-06; docs/plan-2026-12-06-hr-documents.md).
+# Files are kept in MEDIA_ROOT/hr_documents/ and served only through permission checks.
+HR_DOCUMENT_MAX_MB = int(os.environ.get("BDH_HRIS_HR_DOCUMENT_MAX_MB", "25"))
+HR_DOCUMENT_MAX_UNPACKED_MB = 100  # a DOCX/XLSX that opens to more than this is refused (zip bomb guard)
+# Retention (owner, from the Records Officer, 2026-12-06; confirmed by the owner 2026-12-07): superseded and retired
+# versions are kept at least 3 years after the date they were replaced or retired. Display only (master list, document
+# page); the HRMS never deletes them.
+HR_DOCUMENT_RETENTION_YEARS = 3
+# D10 = A: a short fixed list, confirmed by the owner 2026-12-07; a change is a one-line edit here.
+HR_DOCUMENT_CATEGORIES = [
+    "Leave and Attendance", "Recruitment and Selection", "Learning and Development", "Performance",
+    "Rewards and Recognition", "Discipline", "Employee Welfare", "General",
+]
+# Who keeps a document up to date: the sections (HR shown as "HR") plus two offices that are not sections.
+HR_DOCUMENT_OWNERS = [
+    "HR", "Administrative Office (AO)", "Office of the Chief of Hospital", "Medical Services Section",
+    "Nursing Service Section", "Radiology Section", "Laboratory Section", "Pharmacy Section",
+    "Health Information Management Section", "Medical Social Service Section", "Accounting and Finance Section",
+    "General Services Section", "Procurement, Property and Supply Section", "Dietary Section",
+]
+
+
+# Kaagapay form framework (formkit, owner decision 2026-12-13): the forms that use the formkit
+# layout (three panes or one column, per the Part B inventory). One key per form. Env
+# BDH_HRIS_FORMKIT_FORMS, comma-separated (default below); blank = every form keeps its
+# old one-page layout (the quick way back if something goes wrong on the test PC).
+FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS", "leave,cto,exchange,attendance,attendance_minor,official_request,cto_claim,batch,datechange,joborder,vehicle,profile,outonpass,ambulance,vehicle_setup,employee_record,employee_new,announcement,hrdoc,activity,cto_hr,pm_line,schedule_forms,oic,oop_setup,pm_plan,pm_cosp").split(",") if x.strip())
+# Part C (owner 2026-12-13): forms that offer drafts and auto-save (new filings only; each must also be
+# in FORMKIT_FORMS). Drafts untouched for FORMKIT_DRAFT_DAYS calendar days are deleted (job
+# formkit_purge_drafts). Env BDH_HRIS_FORMKIT_DRAFT_FORMS / BDH_HRIS_FORMKIT_DRAFT_DAYS.
+FORMKIT_DRAFT_FORMS = tuple(x.strip() for x in os.environ.get(
+    "BDH_HRIS_FORMKIT_DRAFT_FORMS", "leave,cto,exchange,official_request,joborder,vehicle").split(",") if x.strip())
+FORMKIT_DRAFT_DAYS = int(os.environ.get("BDH_HRIS_FORMKIT_DRAFT_DAYS", "15"))

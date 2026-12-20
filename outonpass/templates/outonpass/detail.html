@@ -1,17 +1,19 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load badges outonpass_tags %}
-{% block title %}Pass {{ p.pass_number }} — BDH HRIS{% endblock %}
+{% block title %}Pass {{ p.pass_number }}{% endblock %}
 {% block content %}
 {% if p.employee.user_id == request.user.pk %}<p><a href="{% url 'outonpass:mine' %}">&larr; My passes</a></p>
 {% else %}<p><a href="{% url 'outonpass:queue' %}">&larr; Out-on-Pass waiting for me</a></p>{% endif %}
 <div class="split-row spread">
   <h1>Pass {{ p.pass_number }}</h1>
-  {% status_badge p.status p.get_status_display %}
+  {% stage_badge p %}
 </div>
 <div class="card form-card">
   <table class="detail-table">
     <tr><th>Employee</th><td>{{ p.employee.full_name }} ({{ p.employee.employee_id }}){% if p.employee.position %} &middot; {{ p.employee.position }}{% endif %}</td></tr>
     <tr><th>Type</th><td>{% if p.is_special %}<strong>{{ p.get_kind_display }}</strong> (the Chief of Hospital decides){% else %}{{ p.get_kind_display }}{% endif %}</td></tr>
+    <tr><th>Date and time filed</th><td>{% filed p %}</td></tr>
     <tr><th>Date</th><td>{{ p.pass_date|date:"l, M d, Y" }}</td></tr>
     <tr><th>Time out / expected time in</th><td>{{ p.time_out|time:"h:i A" }} – {{ p.time_in|time:"h:i A" }} ({{ p.planned_minutes|hm }})</td></tr>
     <tr><th>Reason</th><td>{{ p.get_reason_type_display }}: {{ p.reason|linebreaksbr }}</td></tr>
@@ -142,7 +144,7 @@
   <tr><th>When</th><th>Action</th><th>By</th><th>Remarks</th></tr>
   {% for h in history %}
   <tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.action|capfirst }}</td>
-      <td>{{ h.acted_by.employee.full_name|default:h.acted_by.username }}</td><td>{{ h.notes|default:"—" }}</td></tr>
+      <td>{% processed_by h %}</td><td>{{ h.notes|default:"—" }}</td></tr>
   {% endfor %}
 </table>
 </div></div>

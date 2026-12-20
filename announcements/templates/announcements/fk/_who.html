@@ -1,0 +1,6 @@
+{% load formkit %}{# Announcement, formkit page: the visibility choice; sections and units only for "Selected". #}
+{% fk_field form.visibility %}
+<div class="fk-wide" x-show="vis === 'SELECTED'" x-cloak>
+  {% fk_field form.sections help="Staff of these sections see it." %}
+  {% fk_field form.units help="Staff of these units see it." %}
+</div>

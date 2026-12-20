@@ -1,7 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Leave Balance Report — BDH HRIS{% endblock %}
+{% block title %}Leave Balance Report{% endblock %}
 {% block content %}
 <h1>Leave Balance Report</h1>
+<p class="muted">Forced Leave is taken from Vacation Leave (CSC, Omnibus Rules on Leave, Sec. 25). Special Privilege Leave: 3 days a year, not carried over.{% if forced_short %} Showing Regular staff with 10 or more VL days who have taken fewer than 5 Forced Leave days this year; nothing is deducted automatically.{% endif %}</p>
 
 <div class="card">
   <form method="get" class="filter-bar">
@@ -9,10 +10,11 @@
       <select name="section">
         <option value="">All departments</option>
         {% for s in sections %}
-          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.name }}</option>
+          <option value="{{ s.pk }}" {% if selected_section.pk == s.pk %}selected{% endif %}>{{ s.display_name }}</option>
         {% endfor %}
       </select>
     </label>
+    <label class="inline-check"><input type="checkbox" name="forced_short" value="1" {% if forced_short %}checked{% endif %}> Only staff short of Forced Leave</label>
     <button type="submit">Apply</button>
   </form>
 </div>
@@ -32,7 +34,7 @@
   <tr>
     <td>{{ row.employee.employee_id }}</td>
     <td>{{ row.employee }}</td>
-    <td>{% for s in row.employee.sections.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+    <td>{% for s in row.employee.sections.all %}{{ s.display_name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
     {% for balance in row.balances %}<td>{{ balance|default:"—" }}</td>{% endfor %}
   </tr>
   {% empty %}

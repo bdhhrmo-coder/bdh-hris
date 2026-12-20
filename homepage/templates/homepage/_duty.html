@@ -1,0 +1,17 @@
+{% load ui %}
+{% comment %}Stage 3a: My Duty Schedule, the next 7 days from RECORDED schedules (CLAUDE.md 8A). Approved leave, CTO and
+exchanges are written out on their day. No recorded schedule: decision H8.{% endcomment %}
+<section class="card home-list-card" aria-labelledby="h-duty">
+  <div class="home-card-head"><h2 id="h-duty" class="home-card-title">{% icon "calendar-days" %}My Duty Schedule</h2>
+    <a href="{% url 'schedules:mine' %}">Open{% icon "chevron-right" %}</a></div>
+  <p class="card-caption">Next 7 days, from the recorded schedule.</p>
+  {% if duty_week %}
+  <ul class="home-rows compact duty-rows">
+    {% for r in duty_week %}<li class="duty-{{ r.kind }}{% if r.is_today %} is-today{% endif %}">
+      <span class="row-main"><strong>{{ r.date|date:"D, M j" }}</strong>{% if r.is_today %} <small class="today-tag">Today</small>{% endif %}
+        {% if r.marks %}<small>{% for m in r.marks %}{% if m == "Leave" %}On approved leave{% elif m == "CTO" %}On approved CTO{% else %}Exchange of duty{% endif %}{% if not forloop.last %} &middot; {% endif %}{% endfor %}</small>{% endif %}</span>
+      <span class="duty-shift">{% if r.kind == "duty" %}<strong>{{ r.code }}</strong>{% if r.times %}<small>{{ r.times }}</small>{% endif %}{% elif r.kind == "off" %}<strong>{{ r.code }}</strong><small>Off duty</small>{% else %}<small class="muted">Not scheduled</small>{% endif %}</span>
+    </li>{% endfor %}
+  </ul>
+  {% else %}<p class="home-empty">No duty schedule for this week.</p>{% endif %}
+</section>

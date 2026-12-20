@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 
 from documents.requirements import requirement_status_for
 from employees.models import Employee
@@ -42,6 +43,7 @@ from .models import (
     DAY_TYPE_CHOICES,
     CTOCarryOverReason,
     CTOClaim,
+    CTOClaimAction,
     CTOClaimLine,
     CTOCreditAllocation,
     CTOUsageApplication,
@@ -108,7 +110,7 @@ def claim_new(request):
     if request.method == "POST" and form.is_valid():
         claim = CTOClaim.objects.create(employee=employee, duty_type=form.cleaned_data["duty_type"], filed_by=request.user)
         return redirect(claim.get_absolute_url())
-    return render(request, "cto/claim_new.html", {"form": form, "title": "New CTO claim"})
+    return _claim_new_page(request, form, "New CTO claim", exception=False)
 
 
 @login_required
@@ -122,12 +124,37 @@ def exception_claim_new(request):
             claim = create_exception_claim(
                 employee, form.cleaned_data["employee"], form.cleaned_data["duty_type"],
                 form.cleaned_data["exception_reason"], request.user,
+                corrects_reason=form.cleaned_data.get("corrects_reason"),
+                error_kind=form.cleaned_data.get("error_kind", ""),
+                error_reference=form.cleaned_data.get("error_reference", ""),
             )
         except ValidationError as exc:
             form.add_error(None, exc)
         else:
             return redirect(claim.get_absolute_url())
-    return render(request, "cto/claim_new.html", {"form": form, "title": "Exception CTO claim (no OT request)"})
+    return _claim_new_page(request, form, "Exception CTO claim (no OT request)", exception=True)
+
+
+def _claim_new_page(request, form, title, *, exception):
+    """The claim start page: old layout, or the form framework (one column) when "cto_claim" is on."""
+    from formkit.spec import enabled
+    if not enabled("cto_claim"):
+        return render(request, "cto/claim_new.html", {"form": form, "title": title})
+    from dataclasses import replace
+
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import CLAIM_ROUTE, CLAIM_SPEC, EXCEPTION_ROUTE, EXCEPTION_SPEC
+    spec, route = (EXCEPTION_SPEC, EXCEPTION_ROUTE) if exception else (CLAIM_SPEC, CLAIM_ROUTE)
+    back = reverse("menu_group", args=["admin"]) if exception else reverse("cto:my_cto")
+    spec = replace(spec, breadcrumb=(("HR Admin" if exception else "My CTO", back), (title, None)))
+    context = {"form": form, "title": title}
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet created</span>'),
+                                   route=route, cancel_url=back))
+    return render(request, "cto/claim_new_fk.html", context)
 
 
 def _can_edit_claim(employee, claim):
@@ -138,6 +165,7 @@ def _can_edit_claim(employee, claim):
     return claim.employee_id == employee.pk
 
 
+@never_cache  # shows "Missing / Submitted" documents: never a saved copy on Back / Forward (fix-r4 item 2)
 @login_required
 def claim_detail(request, pk):
     employee = _employee_or_403(request)
@@ -203,10 +231,19 @@ def claim_action(request, pk):
                     claim.status = RoutedRecord.CANCELLED
                     claim.save(update_fields=["status", "updated_at"])
                     claim.actions.create(action="cancel", acted_by=request.user)
-            elif action == "approve":
-                approve_claim(claim, employee, request.user, notes)
-            elif action == "return":
-                routing.return_record(claim, employee, request.user, notes)
+            elif action in ("approve", "return"):
+                from accounts.models import RoleAssignment as RA
+                from leave.permissions import oic_repeat_guard
+
+                oic_error, notes = oic_repeat_guard(employee, claim, {
+                    routing.STEP_AO: RA.ADMINISTRATIVE_OFFICER, routing.STEP_COH: RA.CHIEF_OF_HOSPITAL}.get(
+                    claim.current_step), notes, action=action)
+                if oic_error:  # Item 5
+                    raise ValidationError(oic_error)
+                if action == "approve":
+                    approve_claim(claim, employee, request.user, notes)
+                else:
+                    routing.return_record(claim, employee, request.user, notes)
             elif action == "correct_day_type":
                 line = get_object_or_404(CTOClaimLine, pk=request.POST.get("line"), claim=claim)
                 correct_day_type(line, request.POST.get("day_type"), notes, employee, request.user)
@@ -217,6 +254,15 @@ def claim_action(request, pk):
     else:
         messages.success(request, "Done.")
     return redirect("cto:claim_detail", pk=pk)
+
+
+def _fk_embedded(which, form):
+    """Kaagapay form framework (key "cto_hr"): the short HR form in the shared look; same fields and POST."""
+    from formkit.spec import embedded
+
+    from .formspec_hr import OPENING_SPEC, SEPARATION_SPEC
+    ctx = embedded("cto_hr", OPENING_SPEC if which == "opening" else SEPARATION_SPEC, form)
+    return {"fk_form": ctx} if ctx else {}
 
 
 # --- Opening balances (CLAUDE.md §7.1 Option A) -------------------------
@@ -255,10 +301,14 @@ def opening_balances(request):
         "employees": Employee.objects.filter(is_active=True),
         "target": target,
         "lines": lines,
+        # Part A, "Recorded by" (2026-11-27): who added or voided each line.
+        "opening_history": (CTOClaimAction.objects.filter(claim__employee=target, claim__is_opening=True)
+                            .select_related("acted_by__employee").order_by("acted_at", "pk") if target else []),
         "form": form,
         "entry_open": entry_is_open(today),
         "lock_date": settings.CTO_OPENING_BALANCE_DATE,
         "may_enter_for_target": target is not None and actor in opening_entry_actors(target),
+        **_fk_embedded("opening", form),
     })
 
 
@@ -303,8 +353,8 @@ def carry_over(request):
     return render(request, "cto/carry_over.html", {
         "year": year,
         "rows": rows,
-        "pending": CTOCarryOverReason.objects.filter(status=CTOCarryOverReason.PENDING).select_related(
-            "employee", "submitted_by") if is_coh else [],
+        "pending": CTOCarryOverReason.objects.filter(status=CTOCarryOverReason.PENDING).exclude(
+            employee=actor).select_related("employee", "submitted_by") if is_coh else [],  # never one's own (Item 5)
         "reason_deadline": carryover.reason_deadline(year),
         "submission_open": today <= carryover.reason_deadline(year),
     })
@@ -327,8 +377,22 @@ def separation(request):
             return redirect("cto:separation")
     return render(request, "cto/separation.html", {
         "form": form,
-        "separating": Employee.objects.exclude(separation_status="").order_by("last_day_of_service"),
+        "separating": _with_recorder(Employee.objects.exclude(separation_status="").order_by("last_day_of_service")),
+        **_fk_embedded("separation", form),
     })
+
+
+def _with_recorder(employees):
+    """Part A, "Recorded by" (2026-11-27): the HR person who last set each
+    separation status, from the employee's edit history (nothing guessed)."""
+    from employees.models import EmployeeEditHistory
+
+    rows = list(employees)
+    for e in rows:
+        h = (EmployeeEditHistory.objects.filter(employee=e, field_name="separation_status")
+             .select_related("changed_by").order_by("-edited_at").first())
+        e.separation_recorded_by = h.changed_by if h else None
+    return rows
 
 
 # --- CTO usage -----------------------------------------------------------
@@ -395,7 +459,24 @@ def cto_apply(request):
     else:
         form = CTOUsageApplicationForm(employee=employee)
 
-    return render(request, "cto/cto_apply.html", {"form": form, "balance": compute_available_cto_balance(employee)})
+    from .balances import upcoming_text
+
+    context = {"form": form, "balance": compute_available_cto_balance(employee), "upcoming": upcoming_text(employee)}
+    from formkit.spec import enabled
+    if not enabled("cto"):
+        return render(request, "cto/cto_apply.html", context)
+    # Kaagapay form framework (one column): same form and POST, new layout only.
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from formkit.spec import formkit_context
+
+    from .formspec import CTO_APPLY_SPEC, CTO_ROUTE
+    from dataclasses import replace
+    spec = replace(CTO_APPLY_SPEC, breadcrumb=(("My CTO", reverse("cto:my_cto")), ("Apply for CTO", None)))
+    context.update(formkit_context(spec, form, status_html=format_html('<span class="badge fk-badge-new">New, not yet filed</span>'),
+                                   route=CTO_ROUTE, cancel_url=reverse("cto:my_cto")))
+    return render(request, "cto/cto_apply_fk.html", context)
 
 
 @login_required
@@ -437,6 +518,15 @@ def cto_action(request, pk):
 
     status = application.status
     filers = [application.employee]  # never acts on their own (owner decision 2026-10-26)
+    from accounts.models import RoleAssignment as RA
+    from leave.permissions import oic_repeat_guard
+
+    oic_error, notes = oic_repeat_guard(acting_employee, application, {
+        CTOUsageApplication.PROCESSED_BY_HR: RA.ADMINISTRATIVE_OFFICER,
+        CTOUsageApplication.RECOMMENDED_BY_AO: RA.CHIEF_OF_HOSPITAL}.get(status), notes, action=action)
+    if oic_error:  # Item 5
+        messages.error(request, oic_error)
+        return redirect("cto:cto_queue")
     # (may act, step action, status it leads to) - next level up and two-level
     # endorsement from leave.permissions (owner decisions 2026-10-26/27).
     if status == CTOUsageApplication.SUBMITTED:

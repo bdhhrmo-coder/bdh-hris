@@ -16,7 +16,7 @@ from django.utils.html import format_html
 
 register = template.Library()
 
-_APPROVED = {"APPROVED", "RECORDED", "COMPLETED"}
+_APPROVED = {"APPROVED", "RECORDED", "COMPLETED", "CLOSED"}
 _NOT_APPROVED = {"REJECTED", "RETURNED", "CANCELLED", "CONSENT_DECLINED", "FORFEITED", "DECLINED", "LAPSED"}
 
 
@@ -30,3 +30,15 @@ def status_badge(status_code, display_text):
     else:
         css_class = "badge-pending"
     return format_html('<span class="badge {}">{}</span>', css_class, display_text)
+
+
+@register.simple_tag
+def stage_badge(obj):
+    """{% stage_badge request %}: the same coloured badge, worded by stage (fix-r3 item 2, 2026-12-07):
+    "Waiting: Unit Head", "Endorsed by Unit Head, waiting: Chief Nurse", "Waiting: HR", ...,
+    "Returned to employee", "Disapproved". Display only (accounts/stage.py)."""
+    from accounts.stage import pending_stage, stage_label
+
+    if pending_stage(obj):  # still waiting at a step: always the pending colour
+        return format_html('<span class="badge badge-pending">{}</span>', stage_label(obj))
+    return status_badge(obj.status, stage_label(obj))

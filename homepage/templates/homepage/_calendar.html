@@ -1,0 +1,33 @@
+{% load ui %}
+{% comment %}Homepage Stage 3a: month calendar. Today is circled. A dot marks activities or travel the person may see
+(Activities rules unchanged); a second mark shows their OWN approved leave or CTO. Every mark is also written out
+for screen readers, so nothing is shown by colour alone. A day with something on it opens that week in the
+Activity Calendar.{% endcomment %}
+<div class="home-card-head">
+  <h2 id="h-cal" class="home-card-title">{% icon "calendar-days" %}Calendar</h2>
+  <a href="{% url 'activities:calendar' %}">Open{% icon "chevron-right" %}</a>
+</div>
+<div class="mini-cal-nav">
+  <button type="button" class="mini-cal-btn" hx-get="{% url 'homepage:calendar_block' %}?month={{ prev }}" hx-target="closest .home-cal" hx-swap="innerHTML" aria-label="Previous month">{% icon "chevron-left" %}</button>
+  <p class="mini-cal-title" aria-live="polite">{{ title }}</p>
+  <button type="button" class="mini-cal-btn" hx-get="{% url 'homepage:calendar_block' %}?month={{ next }}" hx-target="closest .home-cal" hx-swap="innerHTML" aria-label="Next month">{% icon "chevron-right" %}</button>
+</div>
+<table class="mini-cal">
+  <caption class="sr-only">{{ title }}</caption>
+  <thead><tr>{% for w in weekdays %}<th scope="col" abbr="{{ w }}">{{ w }}</th>{% endfor %}</tr></thead>
+  <tbody>
+    {% for week in weeks %}<tr>
+      {% for d in week %}<td class="{% if not d.in_month %}is-out{% endif %}">
+        {% if d.activities or d.mine %}
+        <a class="mini-day{% if d.is_today %} is-today{% endif %}" href="{% url 'activities:calendar' %}?view=week&amp;date={{ d.date|date:'Y-m-d' }}" aria-label="{{ d.label }}"{% if d.is_today %} aria-current="date"{% endif %}>
+          {{ d.date.day }}<span class="mini-marks" aria-hidden="true">{% if d.activities %}<i class="dot-act"></i>{% endif %}{% if d.mine %}<i class="dot-mine"></i>{% endif %}</span>
+        </a>
+        {% else %}
+        <span class="mini-day{% if d.is_today %} is-today{% endif %}"{% if d.is_today %} aria-current="date"{% endif %}>{{ d.date.day }}</span>
+        {% endif %}
+      </td>{% endfor %}
+    </tr>{% endfor %}
+  </tbody>
+</table>
+<p class="mini-legend"><span><i class="dot-act" aria-hidden="true"></i>Activity or travel</span><span><i class="dot-mine" aria-hidden="true"></i>My approved leave or CTO</span>
+  {% if not is_this_month %}<button type="button" class="link-btn" hx-get="{% url 'homepage:calendar_block' %}" hx-target="closest .home-cal" hx-swap="innerHTML">Back to this month</button>{% endif %}</p>

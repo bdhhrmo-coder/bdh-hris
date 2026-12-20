@@ -1,0 +1,10 @@
+{# Formkit page only: the trip, or how the request was handled when no ambulance was available. #}
+<div class="fk-wide">
+  <div x-show="avail === 'no'" x-cloak>
+    <h3 class="fk-sub">Ambulance not available</h3>
+    <fieldset class="bare" :disabled="avail !== 'no'">{% include "vehicles/fk/_amb_unavailable.html" %}</fieldset>
+  </div>
+  <div x-show="avail === 'yes'">
+    <fieldset class="bare" :disabled="avail !== 'yes'">{% include "vehicles/fk/_amb_trip.html" %}</fieldset>
+  </div>
+</div>

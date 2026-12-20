@@ -27,7 +27,7 @@ class RoleLineTests(TestCase):
     def menu_has_hr_admin(self):
         c = Client()
         c.force_login(self.owner.user)
-        return "HR Administration" in c.get("/hris/home/").content.decode()
+        return 'data-group="admin"' in c.get("/hris/home/").content.decode()  # the HR Admin link (Part 1b)
 
     def add_line(self, **extra):
         data = {"employee": self.owner.pk, "is_active": "on", "section": "", "unit": "",
@@ -81,7 +81,7 @@ class RoleLineTests(TestCase):
     def test_admin_pages_use_the_hris_look(self):
         r = self.c.get(reverse("admin:index"))
         self.assertContains(r, "bdh-logo")
-        self.assertContains(r, "Back to the HRIS")
+        self.assertContains(r, "Back to Kaagapay")
         self.assertContains(r, "--header-bg: #173d72")
         self.assertNotContains(r, "TEST SYSTEM")
         with override_settings(TEST_SYSTEM=True):

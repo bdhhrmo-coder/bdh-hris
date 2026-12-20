@@ -1,0 +1,21 @@
+{% load static %}
+{% comment %}Kaagapay form framework: a short form shown INSIDE an existing page (a settings or records page that
+also lists what was entered). Same fields, same POST and URL as the old form; only the look, the error summary and
+the jump links are new. Drawn by the fk_embedded tag (formkit/templatetags/formkit.py).{% endcomment %}
+<link rel="stylesheet" href="{% static 'css/formkit.css' %}">
+<div class="fk fk-single fk-embedded" x-data="formkitSingle()">
+  {% include "formkit/_errors.html" with single=True %}
+  <form method="post" class="fk-main card" novalidate{% if fk_action %} action="{{ fk_action }}"{% endif %}{% if fk_multipart %} enctype="multipart/form-data"{% endif %}>
+    {% csrf_token %}{% if fk_hidden %}{{ fk_hidden }}{% endif %}{% for h in form.hidden_fields %}{{ h }}{% endfor %}
+    {% if fk_heading %}<h2 class="mt-0">{{ fk_heading }}</h2>{% endif %}
+    {% if fk.description %}<p class="fk-desc">{{ fk.description }}</p>{% endif %}
+    {% for s in fk_sections %}
+    <section class="fk-section" data-fk-section="{{ s.key }}"{% if fk_sections|length > 1 %} aria-labelledby="fk-h-{{ s.key }}"{% endif %}>
+      {% if fk_sections|length > 1 %}<h3 id="fk-h-{{ s.key }}">{{ s.spec.title }}</h3>{% endif %}
+      <div class="fk-fields">{% include s.spec.template|default:"formkit/_auto_fields.html" %}</div>
+    </section>
+    {% endfor %}
+    <div class="fk-actions">{% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}<span class="fk-actions-gap"></span><button type="submit" class="fk-submit"{% if fk_submit_name %} name="{{ fk_submit_name }}" value="{{ fk_submit_value }}"{% endif %}>{{ fk_submit|default:"Save" }}</button></div>
+  </form>
+</div>
+<script src="{% static 'js/formkit.js' %}"></script>

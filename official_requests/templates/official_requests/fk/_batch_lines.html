@@ -1,0 +1,39 @@
+{# Group request, section 3: the same date lines as batch_form.html (a repeating line counts as one item). #}
+<div class="fk-field fk-wide" data-fk-field="lines" data-fk-label="Dates and times" data-fk-id="id_lines" data-fk-required
+     data-fk-missing="Enter at least one date" :data-fk-value="linesText">
+  <label class="fk-check"><input type="checkbox" name="apply_same" x-model="applySame"> Apply the same schedule to all selected employees</label>
+  <p class="field-help" x-show="!applySame">Each line is for one employee: choose who on each line.</p>
+  <p class="field-help" x-show="workKind">Time start and time end are required for OT / rest-day / holiday work. An end time earlier than the start means the next day.</p>
+  <input type="hidden" name="lines-TOTAL_FORMS" :value="rows.length">
+  <input type="hidden" name="lines-INITIAL_FORMS" value="0">
+  <input type="hidden" name="lines-MIN_NUM_FORMS" value="1">
+  <input type="hidden" name="lines-MAX_NUM_FORMS" value="1000">
+  <div class="table-scroll" id="id_lines" tabindex="-1">
+  <table class="batch-lines">
+    <tr><th x-show="!applySame">Employee</th><th>Date</th><th>Time start</th><th>Time end</th><th>Note (optional)</th><th></th></tr>
+    <template x-for="(row, i) in rows" :key="row.key">
+      <tr>
+        <td x-show="!applySame">
+          <select :name="'lines-' + i + '-employee'" x-model="row.employee" :disabled="applySame" aria-label="Employee">
+            <option value="">— choose —</option>
+            <template x-for="e in chosen" :key="e.id"><option :value="e.id" x-text="e.name" :selected="String(e.id) === String(row.employee)"></option></template>
+          </select>
+        </td>
+        <td><input type="date" :name="'lines-' + i + '-date'" x-model="row.date" aria-label="Date"></td>
+        <td><input type="time" :name="'lines-' + i + '-time_from'" x-model="row.time_from" aria-label="Time start"></td>
+        <td><input type="time" :name="'lines-' + i + '-time_to'" x-model="row.time_to" aria-label="Time end"></td>
+        <td><input type="text" maxlength="255" :name="'lines-' + i + '-note'" x-model="row.note" aria-label="Note"></td>
+        <td><button type="button" class="line-remove" x-show="rows.length > 1" @click="remove(i)">Remove</button></td>
+      </tr>
+    </template>
+  </table>
+  </div>
+  <button type="button" class="btn btn-secondary" @click="add()">+ Add a line</button>
+  <span class="field-help" x-text="'This will file ' + pairCount + ' employee-date line(s).'"></span>
+</div>
+{% if batch %}
+<div class="fk-field fk-wide" data-fk-field="resubmit_note" data-fk-label="Note to the approver" data-fk-id="resubmit_note">
+  <label class="fk-label" for="resubmit_note">Note to the approver <span class="fk-opt">(optional)</span></label>
+  <input type="text" id="resubmit_note" name="resubmit_note" maxlength="255">
+</div>
+{% endif %}

@@ -220,35 +220,17 @@
   document.addEventListener("DOMContentLoaded", markScrollable);
   window.addEventListener("resize", function () { clearTimeout(markScrollable.t); markScrollable.t = setTimeout(markScrollable, 200); });
 
-  // Menu groups (Batch 6; changed 2026-11-03 after the dry-run): one group
-  // open at a time, the one holding the current page on load.
+  // Menu (Part 1b, 2026-11-29): one link per group; the server marks the
+  // current group. If it could not (a page outside the menu), mark the
+  // closest link so the gold marker still shows where you are.
   document.addEventListener("DOMContentLoaded", function () {
     var nav = document.querySelector(".app-sidebar nav");
-    if (!nav) return;
-    // Dry-run fix (owner, 2026-11-03): only the group holding the current page
-    // opens on load; opening a group closes the others; a click outside the
-    // menu closes every group except the current page's.
-    var groups = nav.querySelectorAll("details.nav-group");
-    groups.forEach(function (d) { if (!d.hasAttribute("data-has-current")) d.open = false; });
-    function closeOthers(keep) {
-      groups.forEach(function (d) { if (d !== keep && d.open && !d.contains(keep)) d.open = false; });
-    }
-    document.addEventListener("click", function (e) {
-      if (nav.contains(e.target)) return;
-      groups.forEach(function (d) { if (d.open && !d.hasAttribute("data-has-current")) d.open = false; });
-    });
-    var link = nav.querySelector("a.is-current") || currentNavLink(nav);
-    var pos = null;
+    if (!nav || nav.querySelector("a.is-current")) return;
+    var link = currentNavLink(nav);
     if (link) {
       link.classList.add("is-current");
       link.setAttribute("aria-current", "page");
-      // The gold marker is now drawn by CSS on the current link (pilot issue 1); no sliding bar.
     }
-    nav.querySelectorAll("details.nav-group").forEach(function (d) {
-      d.addEventListener("toggle", function () {
-        if (d.open) closeOthers(d);
-      });
-    });
   });
 
   // ---------------------------------------------------------------------

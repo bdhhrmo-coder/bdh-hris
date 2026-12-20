@@ -1,0 +1,26 @@
+{# Group request, section 2: the same employee picker as batch_form.html. #}
+<div class="fk-field fk-wide{% if form.employees.errors %} has-error{% endif %}" data-fk-field="employees" data-fk-label="Employees"
+     data-fk-id="id_employees" data-fk-required :data-fk-value="chosen.map(e => e.name).join(', ')">
+  <p class="fk-label">Employees <span class="fk-req" aria-hidden="true">*</span> <span class="muted" x-text="'(' + selected.length + ' selected)'"></span></p>
+  {% for e in form.employees.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+  <div class="picker-tools">
+    <input type="search" x-model="search" placeholder="Search name…" aria-label="Search employees">
+    <button type="button" class="btn-secondary btn-sm" @click="selectShown()">Select all shown</button>
+    <template x-if="sections.length">
+      <span class="picker-section">
+        <select x-model="section" aria-label="Section">
+          <option value="">Select all in section…</option>
+          <template x-for="s in sections" :key="s.id"><option :value="s.id" x-text="s.name"></option></template>
+        </select>
+        <button type="button" class="btn-secondary btn-sm" @click="selectSection()" :disabled="!section">Add</button>
+      </span>
+    </template>
+    <button type="button" class="btn-secondary btn-sm" @click="clearAll()">Clear</button>
+  </div>
+  <div class="picker-list" id="id_employees" tabindex="-1" role="group" aria-label="Employees">
+    <template x-for="e in filtered" :key="e.id">
+      <label class="picker-row"><input type="checkbox" name="employees" :value="e.id" x-model="selected"> <span x-text="e.name"></span></label>
+    </template>
+    <p class="empty-note" x-show="!filtered.length">No one matches.</p>
+  </div>
+</div>

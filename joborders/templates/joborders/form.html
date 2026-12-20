@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if job %}Correct {{ job.reference }}{% else %}New Job Order{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">&larr; {% if job %}{{ job.reference }}{% else %}My Job Orders{% endif %}</a></p>
+<h1>{% if job %}Correct and resubmit {{ job.reference }}{% else %}New Job Order{% endif %}</h1>
+<div class="jo-route">Route: <b>You</b> &rarr; <b>Office Head</b> &rarr; <b>AO</b> &rarr; <b>GSU / ICTU</b> &rarr; <b>Your office confirms</b></div>
+
+{% if pilot_error %}<div class="jo-warn">{{ pilot_error }}</div>{% endif %}
+{% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+<form method="post" id="jo-form"
+      x-data="{ cat: '{{ form.category.value|default:'' }}', svc: '{{ form.service_type.value|default:'' }}', pri: '{{ form.priority.value|default:'' }}',
+                opt() { this.svc; return this.$refs.svc ? this.$refs.svc.selectedOptions[0] : null },
+                flag(name) { const o = this.opt(); return !!(o && o.dataset[name] === '1') },
+                target() { const o = this.opt(); return o && o.value ? o.dataset.target : '' } }"
+>
+  {% csrf_token %}
+  {% comment %}The due-date preview listens on this wrapper, not the form: htmx validates a form before sending, so it
+     would wait until every required field is filled.{% endcomment %}
+  <div hx-get="{% url 'joborders:due_preview' %}" hx-trigger="load, change" hx-target="#jo-due" hx-swap="innerHTML"
+       hx-include="#jo-form">
+
+  <section class="jo-sec">
+    <h2><span class="n">1</span>Requesting office</h2>
+    {% include "joborders/fk/_office.html" %}
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">2</span>Type of Service</h2>
+    {% include "joborders/fk/_service.html" %}
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">3</span>Priority</h2>
+    {% include "joborders/fk/_priority.html" %}
+  </section>
+
+  <section class="jo-sec">
+    <h2><span class="n">4</span>Details of Work</h2>
+    {% include "joborders/fk/_work.html" %}
+  </section>
+
+  </div>
+
+  <div class="jo-foot">
+    <div class="sum" id="jo-due" aria-live="polite">{% include "joborders/_due_preview.html" %}</div>
+    <div class="jo-foot-actions">
+      <a class="btn btn-secondary" href="{% if job %}{% url 'joborders:detail' job.pk %}{% else %}{% url 'joborders:mine' %}{% endif %}">Cancel</a>
+      <button type="submit" class="btn" {% if pilot_error %}disabled{% endif %}>{% if job %}Resubmit job order{% else %}File job order{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

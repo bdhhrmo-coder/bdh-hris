@@ -1,0 +1,38 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% block title %}Record Ambulance Trip{% endblock %}
+{% block veh_tabs %}{% vehicle_tabs "amb" %}{% endblock %}
+{% block veh_content %}
+<h1>Record Ambulance Trip</h1>
+<div class="jo-route"><span>Phone the ambulance driver first.</span> <b>Record right after</b> &rarr; <b>AO notes it</b> <span>&middot; no approval step</span></div>
+<div class="jo-warn" role="note"><strong>No patient information.</strong> Never write the patient's name, age, condition or house address on this form. Destination = the facility or barangay only.</div>
+{% include "vehicles/fk/_amb_js.html" %}
+<form method="post" x-data="ambForm()" x-init="init()">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <section class="jo-sec">
+    <h2><span class="n">1</span> The request</h2>
+    {% include "vehicles/fk/_amb_request.html" %}
+  </section>
+
+  <section class="jo-sec" x-show="avail === 'no'" x-cloak>
+    <h2><span class="n">2</span> Ambulance not available</h2>
+    <fieldset class="bare" :disabled="avail !== 'no'">
+    {% include "vehicles/fk/_amb_unavailable.html" %}
+    </fieldset>
+  </section>
+
+  <section class="jo-sec" x-show="avail === 'yes'">
+    <h2><span class="n">2</span> The trip</h2>
+    <fieldset class="bare" :disabled="avail !== 'yes'">
+    {% include "vehicles/fk/_amb_trip.html" %}
+    </fieldset>
+  </section>
+  <div class="jo-foot">
+    <span class="sum muted">A late or overnight trip is marked "After hours" for HR's review. It never creates OT or CTO.</span>
+    <div class="jo-foot-actions">
+      <a href="{% url 'vehicles:ambulance' %}" class="btn btn-secondary">Back</a>
+      <button type="submit" class="btn">Record</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

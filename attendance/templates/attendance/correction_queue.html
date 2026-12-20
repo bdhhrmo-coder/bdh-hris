@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load badges %}
-{% block title %}Attendance correction queue — BDH HRIS{% endblock %}
+{% block title %}Attendance correction queue{% endblock %}
 {% block content %}
 <h1>Attendance corrections awaiting my action</h1>
+{% include "components/oic_queue_label.html" %}
 <p class="muted">Open a request to see all its dates and history. Approve or return the whole request; a return needs a remark.</p>
 <div class="card">
 <div class="table-scroll">
@@ -14,8 +16,8 @@
     <td>{{ r.dates_summary }}</td>
     <td>{{ r.get_correction_type_display }}</td>
     <td>{% if r.validator %}{{ r.validator_label }}{% else %}—{% endif %}</td>
-    <td>{{ r.submitted_at|date:"Y-m-d" }}</td>
-    <td>{% status_badge r.status r.get_status_display %}</td>
+    <td>{% filed r short=1 %}</td>
+    <td>{% stage_badge r %}</td>
     <td class="row-actions"><a href="{% url 'attendance:correction_detail' r.pk %}" class="btn btn-sm">Review</a></td>
   </tr>
   {% empty %}

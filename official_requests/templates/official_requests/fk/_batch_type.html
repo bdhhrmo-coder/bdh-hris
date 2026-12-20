@@ -1,0 +1,47 @@
+{# Group request, section 1 (hand-built fields as in batch_form.html; wrapped for formkit). #}
+<div class="fk-field fk-wide{% if form.kind.errors %} has-error{% endif %}" data-fk-field="kind" data-fk-label="Type" data-fk-id="id_kind" data-fk-required>
+  <label class="fk-label" for="id_kind">Type <span class="fk-req" aria-hidden="true">*</span><span class="sr-only"> (required)</span></label>
+  <select name="kind" id="id_kind" x-model="kind" {% if batch %}disabled{% endif %}>
+    <option value="">— choose —</option>
+    {% for value, label in form.fields.kind.choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+  </select>
+  {% if batch %}<input type="hidden" name="kind" :value="kind"><p class="field-help">The type cannot change once filed.</p>{% endif %}
+  {% for e in form.kind.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>
+<div class="fk-field fk-wide{% if form.destination.errors %} has-error{% endif %}" x-show="kind === 'TRAVEL' || kind === 'OFFICIAL_BUSINESS'"
+     data-fk-field="destination" data-fk-label="Destination" data-fk-id="id_destination" data-fk-required>
+  <label class="fk-label" for="id_destination">Destination <span class="fk-req" aria-hidden="true">*</span></label>
+  <input type="text" name="destination" id="id_destination" maxlength="255" value="{{ form.destination.value|default:'' }}">
+  {% for e in form.destination.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>
+<div class="fk-field{% if form.expenses_authorized.errors %} has-error{% endif %}" x-show="kind === 'OFFICIAL_BUSINESS'"
+     data-fk-field="expenses_authorized" data-fk-label="Expenses authorized" data-fk-id="id_expenses_authorized" data-fk-required>
+  <label class="fk-label" for="id_expenses_authorized">Expenses authorized <span class="fk-req" aria-hidden="true">*</span></label>
+  <select name="expenses_authorized" id="id_expenses_authorized">
+    <option value="">— choose —</option>
+    {% for value, label in form.fields.expenses_authorized.choices %}{% if value %}<option value="{{ value }}" {% if form.expenses_authorized.value == value %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+  </select>
+  {% for e in form.expenses_authorized.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>
+<div class="fk-field{% if form.transportation_allowed.errors %} has-error{% endif %}" x-show="kind === 'OFFICIAL_BUSINESS'"
+     data-fk-field="transportation_allowed" data-fk-label="Transportation allowed" data-fk-id="id_transportation_allowed" data-fk-required>
+  <label class="fk-label" for="id_transportation_allowed">Transportation allowed <span class="fk-req" aria-hidden="true">*</span></label>
+  <input type="text" name="transportation_allowed" id="id_transportation_allowed" maxlength="100" value="{{ form.transportation_allowed.value|default:'Government Vehicle' }}">
+  {% for e in form.transportation_allowed.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>
+<div class="fk-field fk-wide" x-show="kind === 'TRAVEL'" data-fk-field="vehicle" data-fk-label="Type of transport (F59)" data-fk-id="id_vehicle">
+  <label class="fk-label" for="id_vehicle">Type of transport (F59) <span class="fk-opt">(optional)</span></label>
+  <select name="vehicle" id="id_vehicle">
+    {% for value, label in form.fields.vehicle.choices %}<option value="{{ value }}" {% if form.vehicle.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+  </select>
+</div>
+<div class="fk-field fk-wide{% if form.purpose.errors %} has-error{% endif %}" data-fk-field="purpose" data-fk-label="Purpose / reason" data-fk-id="id_purpose" data-fk-required>
+  <label class="fk-label" for="id_purpose">Purpose / reason (shared by every line) <span class="fk-req" aria-hidden="true">*</span></label>
+  <textarea name="purpose" id="id_purpose" rows="2">{{ form.purpose.value|default:'' }}</textarea>
+  {% for e in form.purpose.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>
+<div class="fk-field fk-wide{% if form.past_date_reason.errors %} has-error{% endif %}" x-show="workKind" data-fk-field="past_date_reason" data-fk-label="Reason for filing late" data-fk-id="id_past_date_reason">
+  <label class="fk-label" for="id_past_date_reason">Reason for filing late <span class="fk-opt">(required if any date is in the past)</span></label>
+  <textarea name="past_date_reason" id="id_past_date_reason" rows="2">{{ form.past_date_reason.value|default:'' }}</textarea>
+  {% for e in form.past_date_reason.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
+</div>

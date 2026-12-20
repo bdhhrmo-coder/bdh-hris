@@ -1,0 +1,29 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% block title %}Dispatcher Board{% endblock %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
+<h1>Dispatcher Board</h1>
+<div x-data="{ show: 'all' }">
+<div class="veh-filter" role="group" aria-label="Show">
+  <button type="button" :class="show === 'all' && 'on'" @click="show = 'all'" :aria-pressed="show === 'all'">All</button>
+  <button type="button" :class="show === 'assign' && 'on'" @click="show = 'assign'" :aria-pressed="show === 'assign'">To assign <span class="pill">{{ assign|length }}</span></button>
+  <button type="button" :class="show === 'assigned' && 'on'" @click="show = 'assigned'" :aria-pressed="show === 'assigned'">Assigned, not yet out <span class="pill">{{ assigned|length }}</span></button>
+  <button type="button" :class="show === 'out' && 'on'" @click="show = 'out'" :aria-pressed="show === 'out'">Out now <span class="pill">{{ out|length }}</span></button>
+  <button type="button" :class="show === 'down' && 'on'" @click="show = 'down'" :aria-pressed="show === 'down'">Out of service <span class="pill">{{ down|length }}</span></button>
+  <button type="button" :class="show === 'recent' && 'on'" @click="show = 'recent'" :aria-pressed="show === 'recent'">Back, last 7 days</button>
+</div>
+<section x-show="show === 'all' || show === 'down'"><h2>Out of service today</h2>
+{% if down %}<div class="card"><div class="table-scroll"><table><tr><th>Vehicle</th><th>Period</th><th>Reason</th></tr>
+{% for d in down %}<tr><td>{{ d.vehicle.name }}</td><td class="nowrap">{{ d.start_date|date:"M d" }} to {% if d.end_date %}{{ d.end_date|date:"M d, Y" }}{% else %}further notice{% endif %}</td><td>{{ d.reason }}{% if d.job_order_ref %} <small class="muted">(JO {{ d.job_order_ref }})</small>{% endif %}</td></tr>{% endfor %}
+</table></div></div>{% else %}<p class="empty-note">Every vehicle is in service.</p>{% endif %}</section>
+<section x-show="show === 'all' || show === 'assign'"><h2>To assign</h2>
+{% include "vehicles/_rows.html" with rows=assign empty="Nothing waiting for a vehicle." %}</section>
+<section x-show="show === 'all' || show === 'assigned'"><h2>Assigned, not yet out</h2>
+{% include "vehicles/_rows.html" with rows=assigned empty="None." %}</section>
+<section x-show="show === 'all' || show === 'out'"><h2>Out now</h2>
+{% include "vehicles/_rows.html" with rows=out empty="No vehicle is out." %}</section>
+<section x-show="show === 'all' || show === 'recent'"><h2>Back in the last 7 days</h2>
+{% include "vehicles/_rows.html" with rows=recent empty="None." %}</section>
+</div>
+{% endblock %}

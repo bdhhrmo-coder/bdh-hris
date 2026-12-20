@@ -1,6 +1,7 @@
 from django import forms
 from django.utils import timezone
 
+from employees.forms import EmployeePickerField
 from employees.models import Employee
 
 from .models import AttendanceCorrectionLine, AttendanceCorrectionRequest
@@ -199,7 +200,7 @@ def save_lines(correction, formset):
 class MinorEmployeeForm(forms.Form):
     """HR's minor correction: whose record is being fixed."""
 
-    employee = forms.ModelChoiceField(queryset=Employee.objects.filter(is_active=True))
+    employee = EmployeePickerField(queryset=Employee.objects.filter(is_active=True).order_by("surname", "first_name"))
 
 
 class ActionForm(forms.Form):

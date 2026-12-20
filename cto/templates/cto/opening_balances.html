@@ -1,14 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Opening CTO balances — BDH HRIS{% endblock %}
+{% load ui formkit %}
+{% block title %}Opening CTO balances{% endblock %}
 {% block content %}
 <h1>Opening CTO balances</h1>
 <p class="muted">Enter each piece of existing CTO credit as its own line, with the days, the date it was earned (in {{ lock_date.year }}), and a reason that can cite the paper record. Lines count in the balance from entry. Nothing is edited in place: void a wrong line with a reason and re-enter it.
-{% if entry_open %}Entry closes after {{ lock_date }}.{% else %}<strong>Entry closed on {{ lock_date }}.</strong> Use an exception claim (AO, then COH) for corrections.{% endif %}</p>
+{% if entry_open %}Entry closes after {{ lock_date }}.{% else %}<strong>Entry closed on {{ lock_date }}.</strong> To lower a line, file a <a href="{% url 'cto:reductions' %}">CTO reduction</a> (AO, then COH); missing credit goes through an exception claim.{% endif %}</p>
 
 <div class="card">
   <form method="get">
     <label>Employee
-      <select name="employee" onchange="this.form.submit()">
+      <select name="employee" onchange="this.form.submit()" data-picker>
         <option value="">— choose —</option>
         {% for e in employees %}<option value="{{ e.pk }}" {% if target and e.pk == target.pk %}selected{% endif %}>{{ e }}</option>{% endfor %}
       </select>
@@ -34,21 +35,37 @@
           <button type="submit" name="action" value="void">Void</button>
         </form>
         {% endif %}
+        {% if not entry_open and may_enter_for_target and l.state == "CREDITED" or not entry_open and may_enter_for_target and l.state == "CARRY_PENDING" %}
+        <a href="{% url 'cto:reductions' %}?employee={{ target.pk }}&amp;line={{ l.pk }}">Reduce</a>
+        {% endif %}
       </td>
     </tr>
     {% empty %}
     <tr><td colspan="6" class="empty-note">No opening lines.</td></tr>
     {% endfor %}
   </table>
+  {% if opening_history %}
+  <h3>History</h3>
+  <table>
+    <tr><th>When</th><th>Action</th><th>By</th><th>Notes</th></tr>
+    {% for h in opening_history %}<tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{% if h.action == "opening_line_added" %}Line added{% elif h.action == "opening_line_voided" %}Line voided{% else %}{{ h.action }}{% endif %}</td><td>{% processed_by h %}</td><td>{{ h.notes }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
   {% if entry_open and may_enter_for_target %}
+  {% if fk_form %}{% with tp=target.pk|stringformat:"s" %}{% with h="employee="|add:tp %}{% fk_embedded fk_form form heading="Add an opening line" submit="Add opening line" hidden=h submit_name="action" submit_value="add" %}{% endwith %}{% endwith %}{% else %}
   <form method="post">
     {% csrf_token %}
     <input type="hidden" name="employee" value="{{ target.pk }}">
     {{ form.as_p }}
     <button type="submit" name="action" value="add">Add opening line</button>
-  </form>
+  </form>{% endif %}
   {% elif not may_enter_for_target %}
   <p class="empty-note">You can't enter lines for this employee (your own record, or another HR Administrator is available).</p>
+  {% else %}
+  {# Round 1 issue 1 (2026-12-02): after the lock date the button stays visible, greyed, with the reason. #}
+  <p class="form-row"><button type="button" disabled aria-disabled="true" style="opacity:.55;cursor:not-allowed">Add opening line</button>
+    <span class="field-help">Entry closed on {{ lock_date }}. To add credit now, file an
+    <a href="{% url 'cto:exception_claim_new' %}">Exception CTO Claim</a> (AO, then COH).</span></p>
   {% endif %}
 </div>
 {% endif %}

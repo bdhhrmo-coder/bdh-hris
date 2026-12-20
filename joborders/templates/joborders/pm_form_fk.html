@@ -1,0 +1,14 @@
+{% extends "formkit/single.html" %}
+{% load ui %}
+{# PM line on the form framework (one column; key "pm_line"). Same fields and POST as pm_form.html. #}
+{% block title %}{% if line %}Edit PM line{% else %}Add a PM line{% endif %}{% endblock %}
+{% block fk_title %}{% if line %}Edit PM line{% else %}Add a PM line{% endif %}{% endblock %}
+{% block fk_after %}
+{% if history %}
+<h2>History</h2>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Date and time</th><th>Step</th><th>By</th><th>Remark</th></tr>
+  {% for h in history %}<tr><td>{{ h.acted_at|date:"M d, Y g:i A" }}</td><td>{{ h.action|capfirst }}</td><td>{% if h.action == "approve" or h.action == "return" %}AO{% else %}{{ h.acted_by|short_name }}{% endif %}</td><td>{{ h.notes }}</td></tr>{% endfor %}
+</table></div></div>
+{% endif %}
+{% endblock %}

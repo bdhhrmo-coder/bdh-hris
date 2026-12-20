@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load badges %}
-{% block title %}Group request #{{ batch.pk }} — BDH HRIS{% endblock %}
+{% block title %}Group request #{{ batch.pk }}{% endblock %}
 {% block content %}
 <div class="split-row">
   <h1>Group request #{{ batch.pk }} &middot; {{ batch.type_label }}</h1>
-  {% status_badge batch.status batch.get_status_display %}
+  {% stage_badge batch %}
 </div>
 <p class="muted mt-0">
-  Filed by {{ batch.filed_by.employee.full_name|default:batch.filed_by.username }} ({{ batch.get_filer_role_display }})
-  on {{ batch.filed_at|date:"M d, Y h:i A" }}.<br>
+  Filed by {{ batch.filed_by|short_name }} ({{ batch.get_filer_role_display }})
+  on {% filed batch short=1 %}.<br>
   Route: {{ route|join:" → " }}{% if next_step %} &middot; <strong>Next: {{ next_step }}</strong>{% endif %}<br>
   <small>Skipped: {{ skipped }} (filed on behalf by {{ batch.get_filer_role_display }}).</small>
 </p>
@@ -28,18 +29,19 @@
   {% if batch.request_type == "OFFICIAL_BUSINESS" %}
   <p><strong>Expenses authorized:</strong> {{ batch.get_expenses_authorized_display|default:"—" }} &middot;
      <strong>Transportation allowed:</strong> {{ batch.transportation_allowed|default:"—" }}</p>
-  {% if batch.status == "FORWARDED_TO_CAPITOL" or batch.status == "APPROVED" %}
+  {% if prints_to and full_view and batch.status == "FORWARDED_TO_CAPITOL" or prints_to and full_view and batch.status == "APPROVED" %}
   <p><a class="btn" href="{% url 'official_requests:print_batch_travel_order' batch.pk %}" target="_blank">Print Travel Order</a></p>
   {% endif %}
   {% endif %}
   {% if batch.request_type == "TRAVEL" %}
   <p><strong>Type of transport:</strong> {{ batch.transportation_allowed|default:"None requested" }}</p>
-  {% if batch.status == "APPROVED" %}
+  {% if full_view and batch.status == "APPROVED" %}
   <p><a class="btn" href="{% url 'official_requests:print_batch_f59' batch.pk %}" target="_blank">Print F59 (Travel Authorization)</a></p>
   {% endif %}
   {% endif %}
   {% if batch.past_date_reason %}<p><strong>Reason for filing late:</strong> {{ batch.past_date_reason|linebreaksbr }}</p>{% endif %}
   <h2>Lines ({{ lines|length }})</h2>
+  {% if hidden_lines %}<p class="field-help">+{{ hidden_lines }} line{{ hidden_lines|pluralize }} for employees outside your unit or section (not shown).</p>{% endif %}
   <div class="table-scroll">
   <table>
     <tr><th>Employee</th><th>Date</th><th>Time</th>{% if batch.request_type == "OT_RESTDAY_HOLIDAY" %}<th>Hours</th>{% endif %}<th>Note</th></tr>
@@ -88,7 +90,7 @@
     <tr{% if a.action == "return" %} class="history-return"{% endif %}>
       <td>{{ a.acted_at|date:"M d, Y h:i A" }}</td>
       <td>{{ a.action|capfirst }}</td>
-      <td>{{ a.acted_by.employee.full_name|default:a.acted_by.username }}</td>
+      <td>{% processed_by a %}</td>
       <td>{{ a.notes|default:"—" }}</td>
     </tr>
     {% endfor %}

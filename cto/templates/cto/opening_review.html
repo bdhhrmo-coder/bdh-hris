@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Review opening CTO lines{% endblock %}
+{% block content %}
+<h1>Review opening CTO lines</h1>
+<p class="muted">Before the lock ({{ lock_date }}), check the opening CTO lines HR entered for your staff against your own records. If a line is wrong, tell HR: they void it and enter it again. "Mark as reviewed" only records that you checked; it changes no line.{% if not entry_open %} <strong>The lock has passed:</strong> a wrong line is now corrected by a CTO reduction (HR, AO, COH).{% endif %}</p>
+
+{% for b in blocks %}
+<div class="card">
+  <h2 class="mt-0">{{ b.label }}</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Employee</th><th>Opening lines (date earned: days, status)</th></tr>
+    {% for e, lines in b.rows %}
+    <tr><td>{{ e.full_name }}</td>
+      <td>{% for l in lines %}<div>{{ l.work_date|date:"M d, Y" }}: {{ l.credited_days }} day(s), {{ l.get_state_display }}{% if l.reason %} <span class="muted">({{ l.reason }})</span>{% endif %}</div>{% empty %}<span class="muted">None entered</span>{% endfor %}</td></tr>
+    {% empty %}<tr><td colspan="2">No current staff.</td></tr>{% endfor %}
+  </table></div>
+  {% for r in b.reviews %}<p class="muted">Reviewed by {{ r.reviewer.full_name }}, {{ r.reviewed_at|date:"M d, Y g:i A" }}{% if r.note %}: {{ r.note }}{% endif %}</p>{% endfor %}
+  {% if entry_open %}
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="section" value="{{ b.section.pk|default:'' }}"><input type="hidden" name="unit" value="{{ b.unit.pk|default:'' }}">
+    <input type="text" name="note" size="50" placeholder="Note to HR (optional), e.g. line of J. Cruz to be checked">
+    <button type="submit">Mark as reviewed</button>
+  </form>
+  {% endif %}
+</div>
+{% endfor %}
+
+{% if is_hr %}
+<div class="card">
+  <h2 class="mt-0">Reviews recorded (HR)</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Area</th><th>Reviewed by</th><th>When</th><th>Note</th></tr>
+    {% for r in all_reviews %}<tr><td>{% if r.unit %}{{ r.unit }}{% else %}{{ r.section }}{% endif %}</td><td>{{ r.reviewer.full_name }}</td><td>{{ r.reviewed_at|date:"M d, Y g:i A" }}</td><td>{{ r.note }}</td></tr>
+    {% empty %}<tr><td colspan="4">No reviews recorded yet.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

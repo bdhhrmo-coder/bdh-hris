@@ -1,0 +1,17 @@
+{# Job Order form section, shared by joborders/form.html and the formkit page (form_fk.html). #}
+<div class="fk-wide">
+    <div class="jo-grid">
+      <div>
+        <label class="jo-lbl" for="{{ form.office.id_for_label }}">Office</label>
+        {{ form.office }}
+        <div class="jo-help">Your own section or unit. Your office head notes it.</div>
+        {% for e in form.office.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+      <div>
+        <label class="jo-lbl" for="{{ form.requested_due_date.id_for_label }}">Requested due date <span class="muted" style="font-weight:400">(optional)</span></label>
+        {{ form.requested_due_date }}
+        <div class="jo-help">Your wish only. The due date follows the targets.</div>
+        {% for e in form.requested_due_date.errors %}<div class="jo-err">{{ e }}</div>{% endfor %}
+      </div>
+    </div>
+</div>

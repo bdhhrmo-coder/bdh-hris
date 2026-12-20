@@ -1,0 +1,12 @@
+{% extends "formkit/shell.html" %}
+{# Add a document on the form framework (hrdocs/formspec.py ADD_SPEC). Same fields, buttons and POST as document_form.html. #}
+{% block title %}Add a document{% endblock %}
+{% block fk_form_attrs %}enctype="multipart/form-data"{% endblock %}
+{% block fk_submit_buttons %}
+<span x-show="isLast()" class="fk-btn-row">
+  <button type="submit" name="action" value="draft" class="fk-submit">Save as draft</button>
+  <button type="submit" name="action" value="another" class="btn-secondary">Save draft and add another</button>
+  {% if is_admin %}<button type="submit" name="action" value="publish" class="btn-secondary">Save and publish</button>{% endif %}
+</span>
+{% endblock %}
+{% block fk_side_extra %}{% if not is_admin %}<p class="muted">An HR Administrator publishes it.</p>{% endif %}{% endblock %}

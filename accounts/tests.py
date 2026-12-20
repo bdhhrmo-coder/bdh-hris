@@ -85,7 +85,7 @@ class LoginLogoutTests(TestCase):
 
     def test_employee_id_with_wrong_password_gets_the_generic_message(self):
         response = self.login(username="E-10", password="nope")
-        self.assertContains(response, "Invalid username or password.")
+        self.assertContains(response, "Invalid Employee ID / username or password.")
         self.assertNotIn("_auth_user_id", self.client.session)
 
     def test_deactivated_account_cannot_log_in_by_employee_id(self):
@@ -103,7 +103,7 @@ class LoginLogoutTests(TestCase):
         unknown = self.login(username="ghost")
         for response in (wrong, unknown):
             self.assertEqual(response.status_code, 200)
-            self.assertContains(response, "Invalid username or password.")
+            self.assertContains(response, "Invalid Employee ID / username or password.")
 
     def test_deactivated_account_cannot_log_in(self):
         User.objects.filter(username="nurse").update(is_active=False)
@@ -149,8 +149,9 @@ class PermanentLoginLinkTests(TestCase):
         self.assertEqual(reverse("login"), "/hris/login/")
         page = self.client.get("/hris/login/")
         self.assertEqual(page.status_code, 200)
-        self.assertContains(page, "Log in")
-        self.assertContains(page, "Version 1.0")  # Batch 9: version under "HRIS"
+        self.assertContains(page, "Sign in | Kaagapay")
+        self.assertNotContains(page, "Version 1.0")  # p1-login (owner 2026-11-29, decision 2A): no version or
+        self.assertNotContains(page, "Est. 2026")  # "Est." line; the seal already reads "Est. 2019"
         self.assertContains(page, "images/favicon")  # Batch 11: BDH logo as the browser tab icon
 
     def test_favicon_address_leads_to_the_bdh_icon(self):
@@ -176,14 +177,27 @@ class PermanentLoginLinkTests(TestCase):
         self.assertRedirects(hr.post("/hris/login/", {"username": "hrboss", "password": PASSWORD}),
                              reverse("homepage:home"))
 
-    def test_inner_page_bookmark_logs_in_then_returns_there(self):
+    def test_inner_page_bookmark_logs_in_to_the_homepage(self):
+        # Owner, 2026-12-06: every login lands on Home; a ?next= page (bookmark, timed-out page) is not followed.
         response = self.client.get(reverse("leave:my_applications"))
         self.assertRedirects(response, "/hris/login/?next=/leave/mine/", fetch_redirect_response=False)
         page = self.client.get(response.url)
         self.assertContains(page, "Please log in to continue.")
         after = self.client.post(response.url, {"username": "staff", "password": PASSWORD,
                                                 "next": reverse("leave:my_applications")})
-        self.assertRedirects(after, reverse("leave:my_applications"), fetch_redirect_response=False)
+        self.assertRedirects(after, reverse("homepage:home"), fetch_redirect_response=False)
+
+    def test_first_password_change_lands_on_the_homepage(self):
+        from employees.models import Employee
+
+        Employee.objects.filter(user__username="staff").update(must_change_password=True)
+        self.client.post("/hris/login/", {"username": "staff", "password": PASSWORD})
+        self.assertRedirects(self.client.get(reverse("leave:my_applications")), reverse("password_change"),
+                             fetch_redirect_response=False)
+        r = self.client.post(reverse("password_change"), {"old_password": PASSWORD, "new_password1": "Made-up#Pass2026",
+                                                         "new_password2": "Made-up#Pass2026"})
+        self.assertRedirects(r, reverse("homepage:home"), fetch_redirect_response=False)
+        self.assertFalse(Employee.objects.get(user__username="staff").must_change_password)
 
     def test_next_pointing_at_login_or_logout_does_not_loop(self):
         for bad in ("/hris/login/", "/logout/", "/login/", "/admin/"):
@@ -198,7 +212,7 @@ class PermanentLoginLinkTests(TestCase):
                         follow=True)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Session expired. Please log in again.")
-        self.assertContains(r, "Log in")
+        self.assertContains(r, "Sign in | Kaagapay")
 
     def test_timed_out_session_says_session_expired(self):
         self.client.cookies["sessionid"] = "no-longer-valid"
@@ -210,7 +224,8 @@ class PermanentLoginLinkTests(TestCase):
         self.assertIn('class="password-toggle"', page)
         self.assertIn('aria-label="Show password"', page)
         self.assertIn('aria-controls="id_password"', page)
-        self.assertEqual(page.count('class="eye-icon"'), 2)  # eye and eye-slash
+        self.assertEqual(page.count('eye-icon"'), 2)  # eye and eye-slash
+        self.assertRegex(page, r'<button type="button" class="password-toggle"')  # never submits the form
         self.assertNotIn(">Show</button>", page)
 
     def test_fresh_visit_shows_no_message(self):

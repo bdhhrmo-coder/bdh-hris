@@ -202,3 +202,19 @@ class SetupTests(Base):
         actions = [r["action"] for r in audit_rows(module="Out-on-Pass")]
         self.assertIn("Opening hours added", actions)
         self.assertIn("submit", actions)
+
+
+class SetupFormkitTests(Base):
+    """Part B (owner approval 2026-12-13): the embedded setup forms save what the old forms saved."""
+
+    def test_contract_and_opening_save_the_same(self):
+        from formkit.testing import same_save
+        cosp = emp("fkcosp", self.lab, status="COSP")
+        self.client.force_login(self.hradmin.user)
+        url = reverse("outonpass:setup")
+        same_save(self, self.client, url, {"what": "contract", "employee": cosp.pk, "start_date": "2027-01-01",
+                                           "end_date": "2027-06-30"},
+                  lambda: {"c": CospContractPeriod.objects.all()}, "oop_setup", skip=("*_at",))
+        same_save(self, self.client, url, {"what": "opening", "employee": self.staff.pk, "year": 2027, "hours": 1,
+                                           "minutes": 30, "passes_used_in_month": 1, "reason": "Tracker"},
+                  lambda: {"o": PassOpeningUsage.objects.all()}, "oop_setup", skip=("*_at",))

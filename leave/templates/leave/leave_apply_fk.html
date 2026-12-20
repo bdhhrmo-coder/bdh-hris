@@ -1,0 +1,29 @@
+{% extends "formkit/shell.html" %}
+{% load static %}
+{# Leave application on the form framework (leave/formspec.py). Same fields, same POST as leave_apply.html. #}
+{% block title %}{% if application %}Edit leave application{% else %}Apply for leave{% endif %}{% endblock %}
+{% block fk_title %}{% if application %}Edit leave application{% else %}Apply for leave{% endif %}{% endblock %}
+{% block fk_header_extra %}
+{% if application.status == "RETURNED" %}<div class="msg info">This application was returned. Correct it and resubmit; it starts again from the first step.</div>{% endif %}
+{% endblock %}
+{% block fk_side_extra %}
+<h3>My balance</h3>
+<p class="muted m-0" x-show="!sel">Choose a type of leave to see its balance.</p>
+{% for t in panels %}{% if t.type_id %}
+<div class="fk-side-bal" x-show="sel === '{{ t.type_id }}'" x-cloak>
+  <p class="fk-side-bal-name">{{ t.name }}</p>
+  <p class="fk-side-bal-value bal-type-{{ t.state }}">{{ t.value }}{% if t.state != "neutral" %} <small>available</small>{% endif %}</p>
+  <p class="fk-side-bal-sub">{{ t.sub }}</p>
+  <dl class="fk-facts">{% for label, value in t.rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+</div>
+{% elif is_cosp %}
+<div class="fk-side-bal">
+  <p class="fk-side-bal-name">CTO (if you charge days to it)</p>
+  <p class="fk-side-bal-value bal-type-{{ t.state }}">{{ t.value }} <small>available</small></p>
+</div>
+{% endif %}{% endfor %}
+{% endblock %}
+{% block fk_scope_attrs %}x-data="leaveForm({ sel: '{{ selected_type }}', codes: {{ type_codes }}, purpose: '{{ form.other_purpose.value|default_if_none:'' }}' })"
+     @change="onChange($event)"{% endblock %}
+{% block fk_submit_label %}{% if application.status == "RETURNED" %}Resubmit{% elif application %}Save changes{% else %}Submit{% endif %}{% endblock %}
+{% block extra_scripts %}{{ fk_holidays|json_script:"fk-holidays" }}<script src="{% static 'js/leave_formkit.js' %}"></script>{{ block.super }}{% endblock %}

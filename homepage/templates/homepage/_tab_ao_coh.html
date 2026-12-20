@@ -1,0 +1,12 @@
+{% load ui %}
+{% comment %}Stage 3b, AO / COH tab: whole hospital, "Leave" or "CTO" only (never the leave type).{% endcomment %}
+{% if waiting %}
+<h3 class="role-subtitle">Waiting for my action <small class="muted">({{ waiting_total }})</small></h3>
+<ul class="home-rows compact">
+  {% for label, n, url_name in waiting %}<li><a href="{% url url_name %}"><span class="row-main">{{ label }}</span><strong>{{ n }}</strong>{% icon "chevron-right" %}</a></li>{% endfor %}
+</ul>
+{% endif %}
+{% include "homepage/_tab_figures.html" %}
+{% include "homepage/_tab_pending.html" with group_label="Type" %}
+<p class="role-links"><a href="{% url 'dashboard:dashboard_home' %}">{% icon "chevron-right" %}Dashboard and reports</a></p>
+<div class="home-month">{% include "homepage/_month_lists.html" %}</div>

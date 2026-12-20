@@ -32,6 +32,13 @@ class RoleAssignment(models.Model):
     # Failed Attempt, Wrong Button/Invalid Entry), as on the Missed Log
     # Justification Form, BDH-ADM-AO-01F10. No other approval authority.
     ICTU_STAFF = "ICTU_STAFF"
+    # Dispatcher (Vehicles, owner plan 2026-11-29 B2/G1; built 2026-12-12): assigns a vehicle and a driver
+    # to approved vehicle requests and records trips. The main dispatcher plus one named backup. No other
+    # approval authority; no scope.
+    DISPATCHER = "DISPATCHER"
+    # HRMPSB secretariat (Recruitment, owner decision D7, 2026-12-14): prepares the board's papers. In Phase 1
+    # it only reads the plantilla list and the recruitment requests; board work comes in a later phase. No scope.
+    HRMPSB_SECRETARIAT = "HRMPSB_SECRETARIAT"
 
     ROLE_CHOICES = [
         (EMPLOYEE, "Employee"),
@@ -42,6 +49,8 @@ class RoleAssignment(models.Model):
         (CHIEF_OF_HOSPITAL, "Chief of Hospital (COH)"),
         (SYSTEM_ADMINISTRATOR, "System Administrator"),
         (ICTU_STAFF, "ICTU Staff"),
+        (DISPATCHER, "Dispatcher (Vehicles)"),
+        (HRMPSB_SECRETARIAT, "HRMPSB Secretariat (Recruitment)"),
     ]
 
     # Roles that can hold ad-hoc OIC delegation, per CLAUDE.md / confirmed
@@ -102,6 +111,8 @@ class RoleAssignment(models.Model):
         help_text="HR Administrator who designated this OIC on the approver's behalf.",
     )
     designation_reason = models.TextField(blank=True)
+    # Pilot Item 5 (owner decision 2026-11-24): the signed written designation's reference number.
+    designation_reference = models.CharField("Reference no. of the signed designation", max_length=100, blank=True)
     instruction = models.FileField(upload_to=_instruction_path, max_length=300, blank=True)
     instruction_name = models.CharField(max_length=255, blank=True)
 
@@ -149,3 +160,17 @@ class RoleAssignment(models.Model):
             )
         if self.is_oic and not self.delegated_by_id:
             raise ValidationError("An OIC assignment must record who delegated it.")
+
+
+class UserPreference(models.Model):
+    """Per-user display choices (Part 1c, owner plan 2026-11-29). Display only;
+    nothing else reads it."""
+
+    LIGHT, DARK, DEVICE = "light", "dark", "device"
+    THEMES = [(LIGHT, "Light"), (DARK, "Dark"), (DEVICE, "Same as my device")]
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ui_preference")
+    theme = models.CharField(max_length=10, choices=THEMES, default=LIGHT)
+
+    def __str__(self):
+        return f"{self.user}: {self.get_theme_display()}"

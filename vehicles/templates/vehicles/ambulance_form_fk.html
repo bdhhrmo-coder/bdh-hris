@@ -1,0 +1,12 @@
+{% extends "formkit/single.html" %}
+{% load vehicles_ui %}
+{# Record Ambulance Trip on the form framework (vehicles/formspec.py AMBULANCE_SPEC; one column, owner exception
+   2026-12-13). Same fields and POST as ambulance_form.html. #}
+{% block title %}Record Ambulance Trip{% endblock %}
+{% block fk_top %}<div class="veh">{% include "vehicles/_setnow.html" %}{% vehicle_tabs "amb" %}</div>{% include "vehicles/fk/_amb_js.html" %}{% endblock %}
+{% block fk_before %}
+<div class="jo-warn" role="note"><strong>No patient information.</strong> Never write the patient's name, age, condition or house address on this form. Destination = the facility or barangay only.</div>
+{% endblock %}
+{% block fk_form_attrs %}x-data="ambForm()" x-init="init()"{% endblock %}
+{% block fk_actions_extra %}<span class="muted">A late or overnight trip is marked "After hours" for HR's review. It never creates OT or CTO.</span>{% endblock %}
+{% block fk_submit_label %}Record{% endblock %}

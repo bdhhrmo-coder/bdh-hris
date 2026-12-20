@@ -17,6 +17,7 @@ The page is a 7-column grid (A-G). The letterhead matches the COSP Leave
 form (BDH-ADM-HR-01F04-A) so the whole 01F04 series looks the same.
 """
 
+from accounts import branding
 from pathlib import Path
 
 import openpyxl
@@ -98,9 +99,10 @@ class FormBuilder:
 
     def _letterhead(self, title, form_code, subtitle, revision):
         ws = self.ws
-        ws["G1"] = f"Form No. {form_code}"
-        ws["G1"].font = Font(size=8, italic=True, name=FONT)
-        ws["G1"].alignment = Alignment(horizontal="right")
+        if form_code:  # a form without a code (the TPE score sheet, owner 2026-12-01) prints no "Form No." line
+            ws["G1"] = f"Form No. {form_code}"
+            ws["G1"].font = Font(size=8, italic=True, name=FONT)
+            ws["G1"].alignment = Alignment(horizontal="right")
         if revision is not None:
             ws["G2"] = f"Revision: {revision}"
             ws["G2"].font = Font(size=8, italic=True, name=FONT)
@@ -215,7 +217,7 @@ class FormBuilder:
         if printed_by is not None:
             printed += f" by {actor_name(printed_by)}"
         self.note(
-            "This form was processed electronically through the BDH Human Resource Information System (HRIS). "
+            f"This form was {branding.processed_line()}. "
             "Each stamp above records the user account, date and time of that action, as kept in the system's "
             "action log.",
             height=26,

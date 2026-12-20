@@ -1,0 +1,132 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% block title %}Vehicle Report{% endblock %}
+{% block page_background %}{% endblock %}{# no watermark behind figures #}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
+{# Same figures as the PDF and the Excel file (vehicles/report.py build). No requester, passenger, driver or patient names. #}
+<div class="vr-head">
+  <h1>Vehicle Report</h1>
+  <form method="get" class="vr-filter" x-data="{ kind: '{{ kind }}' }"
+        hx-get="{% url 'vehicles:report' %}" hx-target="#veh-report" hx-select="#veh-report" hx-swap="outerHTML" hx-push-url="true">
+    <label>Period
+      <select name="kind" x-model="kind">{% for k, lbl in kinds %}<option value="{{ k }}"{% if k == kind %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+    </label>
+    <label x-show="kind === 'month'"{% if kind != "month" %} style="display:none"{% endif %}>Month
+      <select name="n" :disabled="kind !== 'month'"{% if kind != "month" %} disabled{% endif %}>{% for m, lbl in months %}<option value="{{ m }}"{% if kind == "month" and m == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+    </label>
+    <label x-show="kind === 'quarter'"{% if kind != "quarter" %} style="display:none"{% endif %}>Quarter
+      <select name="n" :disabled="kind !== 'quarter'"{% if kind != "quarter" %} disabled{% endif %}>{% for q, lbl in quarters %}<option value="{{ q }}"{% if kind == "quarter" and q == n %} selected{% endif %}>{{ lbl }}</option>{% endfor %}</select>
+    </label>
+    <label>Year <select name="year">{% for y in years %}<option value="{{ y }}"{% if y == year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select></label>
+    <button type="submit" class="btn">Show</button>
+  </form>
+</div>
+
+<div id="veh-report">
+<div class="vr-meta">
+  <span><strong>{{ d.title }}</strong> &middot; {{ d.words }}, by the date the vehicle leaves &middot; all vehicles and ambulances &middot; generated {{ d.generated|date:"M j, Y g:i A" }}</span>
+  <span class="vr-export">
+    <a class="btn btn-secondary btn-sm" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=xlsx">Excel</a>
+    <a class="btn btn-secondary btn-sm" href="?kind={{ kind }}&year={{ year }}&n={{ n }}&format=pdf" target="_blank">PDF</a>
+  </span>
+</div>
+{% if not d.total %}<p class="empty-note">No trips in this period. Figures that need trips, km or days show a dash.</p>{% endif %}
+
+<h2 class="vr-h">1. Executive summary</h2>
+<p class="vr-row-label">Volume and fulfillment</p>
+<div class="vr-kpis">
+  <div class="vr-kpi"><div class="vr-v">{{ d.total }}</div><div class="vr-l">All trips</div><div class="vr-s">{{ d.service_total }} service &middot; {{ d.amb_total }} ambulance</div></div>
+  <div class="vr-kpi ok"><div class="vr-v">{{ d.fulfil.completed }}</div><div class="vr-l">Completed</div><div class="vr-s">back and recorded</div></div>
+  <div class="vr-kpi warn"><div class="vr-v">{{ d.fulfil.open }}</div><div class="vr-l">Still open</div><div class="vr-s">waiting, assigned or on the trip</div></div>
+  <div class="vr-kpi bad"><div class="vr-v">{{ d.fulfil.not_served }}</div><div class="vr-l">Not served</div><div class="vr-s">{{ d.svc.not_served|default:0 }} service &middot; {{ d.amb_na }} ambulance ({{ d.backup }} backup)</div></div>
+  <div class="vr-kpi"><div class="vr-v">{{ d.fulfil.stopped }}</div><div class="vr-l">Disapproved or cancelled</div><div class="vr-s">service requests</div></div>
+  <div class="vr-kpi warn"><div class="vr-v">{{ d.after_hours|length }}</div><div class="vr-l">After hours</div><div class="vr-s">{% if d.after_share is not None %}{{ d.after_share }}% of completed{% else %}no completed trips{% endif %}; for HR review</div></div>
+</div>
+<p class="vr-row-label">Functionality and use</p>
+<div class="vr-kpis">
+  <div class="vr-kpi" title="Days in service of all vehicles / their days counted"><div class="vr-v">{% if d.fleet.uptime is not None %}{{ d.fleet.uptime }}%{% else %}-{% endif %}</div><div class="vr-l">Fleet uptime</div><div class="vr-s">{{ d.fleet.in_service }} of {{ d.fleet.counted }} vehicle-days in service</div></div>
+  <div class="vr-kpi{% if d.fleet.oos %} bad{% endif %}"><div class="vr-v">{{ d.fleet.oos }}</div><div class="vr-l">Out-of-service days</div><div class="vr-s">vehicle-days, from out-of-service dates</div></div>
+  <div class="vr-kpi" title="Days out on a day in service / days in service"><div class="vr-v">{% if d.fleet.use is not None %}{{ d.fleet.use }}%{% else %}-{% endif %}</div><div class="vr-l">Fleet use</div><div class="vr-s">{{ d.fleet.days_out }} days out of {{ d.fleet.in_service }} in service</div></div>
+  <div class="vr-kpi"><div class="vr-v">{{ d.km }}</div><div class="vr-l">Kilometres</div><div class="vr-s">completed trips</div></div>
+  <div class="vr-kpi" title="km of completed trips / completed trips"><div class="vr-v">{{ d.avg_km|default_if_none:"-" }}</div><div class="vr-l">Avg km per trip</div><div class="vr-s">{{ d.km }} km / {{ d.done }} trips</div></div>
+  <div class="vr-kpi{% if d.incidents %} bad{% endif %}" title="Incidents / completed trips x 100; incidents / km x 10,000"><div class="vr-v">{{ d.incidents }}</div><div class="vr-l">Incidents</div><div class="vr-s">{{ d.per100 }} per 100 trips &middot; {{ d.per10k }} per 10,000 km</div></div>
+</div>
+
+<h2 class="vr-h">2. Vehicles: use and functionality</h2>
+<div class="card vr-card"><div class="table-scroll"><table class="vr-table">
+  <thead><tr><th>Vehicle</th><th>Completed trips</th><th>km</th><th title="km / completed trips">Avg km per trip</th><th>Days out</th><th title="Days counted minus out-of-service days">Days in service</th><th>Out of service</th>
+    <th title="Days in service / days counted">Uptime</th><th title="Days out on a day in service / days in service">Use</th><th>Incidents</th>{% if kind == "month" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in d.by_vehicle %}<tr>
+    <td>{{ r.name }} <span class="muted">({{ r.kind }})</span></td><td>{{ r.trips }}</td><td>{{ r.km }}</td><td>{{ r.avg_km|default_if_none:"-" }}</td><td>{{ r.days_used }}</td>
+    <td>{{ r.in_service }} <span class="muted">of {{ r.counted }}</span></td><td>{% if r.oos %}<span class="badge badge-not-approved">{{ r.oos }}</span>{% else %}0{% endif %}</td>
+    <td>{% if r.uptime is not None %}<span class="vr-bar"><span style="width:{{ r.uptime }}%"></span></span> {{ r.uptime }}%{% else %}-{% endif %}</td>
+    <td>{% if r.use is not None %}<span class="vr-bar is-use"><span style="width:{{ r.use }}%"></span></span> {{ r.use }}%{% else %}-{% endif %}</td>
+    <td>{% if r.incidents %}<span class="badge badge-not-approved">{{ r.incidents }}</span>{% else %}0{% endif %}</td>
+    {% if kind == "month" %}<td><a href="{% url 'vehicles:trips' %}?month={{ d.start|date:'Y-m' }}&vehicle={{ r.pk }}">Trips</a></td>{% endif %}
+  </tr>{% empty %}<tr><td colspan="11" class="empty-note">No vehicles.</td></tr>{% endfor %}
+  </tbody>
+  <tfoot><tr><th>Fleet</th><th>{{ d.done }}</th><th>{{ d.km }}</th><th>{{ d.avg_km|default_if_none:"-" }}</th><th>{{ d.fleet.days_out }}</th><th>{{ d.fleet.in_service }} of {{ d.fleet.counted }}</th><th>{{ d.fleet.oos }}</th>
+    <th>{% if d.fleet.uptime is not None %}{{ d.fleet.uptime }}%{% else %}-{% endif %}</th><th>{% if d.fleet.use is not None %}{{ d.fleet.use }}%{% else %}-{% endif %}</th><th>{{ d.incidents }}</th>{% if kind == "month" %}<th></th>{% endif %}</tr></tfoot>
+</table></div></div>
+<p class="vr-note">Days counted = {{ d.days_counted }} (the period up to today). Use compares vehicles only by days out, not hours. {% if kind == "month" %}"Trips" opens the Trip List for that vehicle and month.{% endif %}</p>
+<div class="vr-charts">
+  <div class="svg-chart-wrap">{{ charts.0 }}</div>
+  <div class="svg-chart-wrap">{{ charts.3 }}</div>
+</div>
+
+<h2 class="vr-h">3. Trip and ambulance breakdowns</h2>
+<div class="vr-cols">
+  <div class="card vr-card">
+    <h3>Service trips</h3>
+    <table class="vr-table">
+      <tr><th>Requested</th><th>Completed</th><th>Not served</th><th>Disapproved or cancelled</th><th>Still open</th></tr>
+      <tr><td>{{ d.service_total }}</td><td>{{ d.svc.completed|default:0 }}</td><td>{{ d.svc.not_served|default:0 }}</td><td>{{ d.svc.stopped|default:0 }}</td><td>{{ d.svc.open|default:0 }}</td></tr>
+    </table>
+    <p class="vr-note">Trip time ({{ d.duration_n }} completed): average {{ d.duration_avg }}, median {{ d.duration_median }}.</p>
+    <table class="vr-table">
+      <tr><th>Requesting office</th><th>Trips</th></tr>
+      {% for o, c in d.by_office %}<tr><td>{{ o }}</td><td>{{ c }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+      <tr><th>Total</th><th>{{ d.service_total }}</th></tr>
+    </table>
+  </div>
+  <div class="card vr-card">
+    <h3>Ambulance</h3>
+    <table class="vr-table">
+      <tr><th>Recorded</th><th>Completed</th><th>Still out</th><th>Not available</th></tr>
+      <tr><td>{{ d.amb_total }}</td><td>{{ d.amb_done }}</td><td>{{ d.amb_out }}</td><td>{{ d.amb_na }}</td></tr>
+    </table>
+    <p class="vr-note">Response (request received to departure, {{ d.resp_n }} trip{{ d.resp_n|pluralize }}): median {{ d.resp_median }}, average {{ d.resp_avg }}.</p>
+    <table class="vr-table">
+      <tr><th>Purpose</th><th>Trips</th></tr>
+      {% for p, c in d.amb_purpose %}<tr><td>{{ p }}</td><td>{{ c }}</td></tr>{% endfor %}
+      <tr><th>Total</th><th>{{ d.amb_total }}</th></tr>
+    </table>
+    <table class="vr-table">
+      <tr><th>Not available: handled by</th><th>Times</th></tr>
+      {% for h, c in d.amb_handling %}<tr><td>{{ h }}</td><td>{{ c }}</td></tr>{% endfor %}
+      <tr><th>Total</th><th>{{ d.amb_na }}</th></tr>
+    </table>
+    <table class="vr-table">
+      <tr><th>Requesting unit</th><th>Trips</th></tr>
+      {% for o, c in d.amb_unit %}<tr><td>{{ o }}</td><td>{{ c }}</td></tr>{% empty %}<tr><td colspan="2" class="empty-note">None.</td></tr>{% endfor %}
+    </table>
+  </div>
+</div>
+<div class="vr-charts">
+  <div class="svg-chart-wrap">{{ charts.1 }}</div>
+  <div class="svg-chart-wrap">{{ charts.2 }}</div>
+</div>
+
+<h2 class="vr-h">4. Incidents</h2>
+<div class="card vr-card"><div class="table-scroll"><table class="vr-table">
+  <tr><th>Reference</th><th>Kind</th><th>Date</th><th>Vehicle</th><th>Incident</th><th>Report ref.</th></tr>
+  {% for ref, k, dt, v, inc, rr in d.incident_rows %}<tr><td>{{ ref }}</td><td>{{ k }}</td><td>{{ dt }}</td><td>{{ v }}</td><td>{{ inc }}</td><td>{{ rr }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="empty-note">None.</td></tr>{% endfor %}
+</table></div></div>
+
+<details class="vr-notes"><summary>How the figures are worked out</summary>
+<ul>{% for t in notes %}<li>{{ t }}</li>{% endfor %}</ul></details>
+</div>
+{% endblock %}

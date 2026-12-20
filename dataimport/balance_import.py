@@ -44,9 +44,11 @@ COLUMNS = [
     ("SL", "Sick Leave (SL)"),
     ("COSP_LEAVE", "COSP Leave"),
     ("WELLNESS", "Wellness Leave (remaining this year)"),
+    ("SPL", "Special Privilege Leave (remaining this year)"),  # Round 1 issue 4 (2026-12-02); optional
 ]
-LEAVE_CODES = ["VL", "SL", "COSP_LEAVE", "WELLNESS"]
-LABELS = {"VL": "VL", "SL": "SL", "COSP_LEAVE": "COSP Leave", "WELLNESS": "Wellness"}
+OPTIONAL_COLUMNS = ("SPL",)  # older templates without it still upload
+LEAVE_CODES = ["VL", "SL", "COSP_LEAVE", "WELLNESS", "SPL"]
+LABELS = {"VL": "VL", "SL": "SL", "COSP_LEAVE": "COSP Leave", "WELLNESS": "Wellness", "SPL": "SPL"}
 OLD_CTO_COLUMN = "CTO (days)"
 OLD_CTO_ERROR = ("CTO (days) is no longer imported here. Enter CTO opening balances on the CTO Opening Balances "
                  "page (one line per date earned), then clear this column and upload again.")
@@ -97,7 +99,7 @@ def _rows_with_old_cto_values(uploaded_file):
 def build_plan(uploaded_file, today=None):
     today = today or date.today()
     old_cto_rows = _rows_with_old_cto_values(uploaded_file)
-    rows = read_sheet(uploaded_file, SHEET, COLUMNS)
+    rows = read_sheet(uploaded_file, SHEET, COLUMNS, optional=OPTIONAL_COLUMNS)
     leave_types = {lt.code: lt for lt in LeaveType.objects.filter(code__in=LEAVE_CODES)}
     plans, seen = [], {}
     for row_no, raw in rows:
@@ -128,7 +130,7 @@ def build_plan(uploaded_file, today=None):
         p.as_of = as_of
 
         for code in LEAVE_CODES:
-            value, err = parse_decimal(raw[code])
+            value, err = parse_decimal(raw.get(code))
             if err:
                 p.errors.append(f"{LABELS[code]}: {err}.")
                 continue

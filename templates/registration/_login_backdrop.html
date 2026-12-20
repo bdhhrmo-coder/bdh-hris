@@ -1,0 +1,41 @@
+{# Background for the login and help pages: photo + navy shade, gold/blue light swooshes, dot grids. Decoration only. #}
+<div class="login-bg" aria-hidden="true">
+  <span class="login-dots login-dots-tr"></span>
+  <span class="login-dots login-dots-bl"></span>
+  <svg class="login-swoosh login-swoosh-tl" viewBox="0 0 640 420" preserveAspectRatio="xMinYMin meet" focusable="false">
+    <defs>
+      <linearGradient id="sw-gold-tl" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#f6d77a" stop-opacity="0.15"/><stop offset="0.35" stop-color="#ffe9a6"/>
+        <stop offset="0.7" stop-color="#e5b83f"/><stop offset="1" stop-color="#b8892a" stop-opacity="0.2"/>
+      </linearGradient>
+      <linearGradient id="sw-blue-tl" x1="0" y1="1" x2="1" y2="0">
+        <stop offset="0" stop-color="#1d4fb8" stop-opacity="0.15"/><stop offset="0.6" stop-color="#2a6ef0" stop-opacity="0.75"/>
+        <stop offset="1" stop-color="#0f3f9e" stop-opacity="0.3"/>
+      </linearGradient>
+      <filter id="sw-glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    </defs>
+    <path d="M0 0 H600 C420 40 210 140 0 330 Z" fill="#0a2766" opacity="0.55"/>
+    <path d="M0 300 C160 150 340 60 600 0 L640 0 C380 70 190 175 0 345 Z" fill="url(#sw-blue-tl)"/>
+    <path d="M0 262 C150 135 310 50 470 0 L520 0 C340 60 170 150 0 300 Z" fill="url(#sw-gold-tl)" filter="url(#sw-glow)" opacity="0.8"/>
+    <path d="M0 262 C150 135 310 50 470 0 L505 0 C330 58 165 148 0 290 Z" fill="url(#sw-gold-tl)"/>
+    <path d="M0 190 C120 95 250 35 380 0" fill="none" stroke="#6fa3ff" stroke-opacity="0.45" stroke-width="1.5"/>
+  </svg>
+  <svg class="login-swoosh login-swoosh-br" viewBox="0 0 640 420" preserveAspectRatio="xMaxYMax meet" focusable="false">
+    <defs>
+      <linearGradient id="sw-gold-br" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#f6d77a" stop-opacity="0.15"/><stop offset="0.35" stop-color="#ffe9a6"/>
+        <stop offset="0.7" stop-color="#e5b83f"/><stop offset="1" stop-color="#b8892a" stop-opacity="0.25"/>
+      </linearGradient>
+      <linearGradient id="sw-blue-br" x1="1" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#1d4fb8" stop-opacity="0.15"/><stop offset="0.6" stop-color="#2a6ef0" stop-opacity="0.75"/>
+        <stop offset="1" stop-color="#0f3f9e" stop-opacity="0.35"/>
+      </linearGradient>
+      <filter id="sw-glow-br" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
+    </defs>
+    <path d="M640 420 H40 C220 380 430 280 640 90 Z" fill="#0a2766" opacity="0.6"/>
+    <path d="M640 120 C480 270 300 360 40 420 L0 420 C260 350 450 245 640 75 Z" fill="url(#sw-blue-br)"/>
+    <path d="M640 158 C490 285 330 370 170 420 L120 420 C300 360 470 270 640 120 Z" fill="url(#sw-gold-br)" filter="url(#sw-glow-br)" opacity="0.8"/>
+    <path d="M640 158 C490 285 330 370 170 420 L135 420 C310 362 475 272 640 130 Z" fill="url(#sw-gold-br)"/>
+    <path d="M640 230 C520 325 390 385 260 420" fill="none" stroke="#6fa3ff" stroke-opacity="0.45" stroke-width="1.5"/>
+  </svg>
+</div>

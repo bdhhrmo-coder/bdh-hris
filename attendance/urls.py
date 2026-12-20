@@ -6,6 +6,7 @@ app_name = "attendance"
 
 urlpatterns = [
     path("import/", views.biometric_import, name="biometric_import"),
+    path("corrections/approved/", views.approved_corrections, name="approved_corrections"),  # fix-r3 item 4
     path("mine/", views.my_attendance, name="my_attendance"),
     path("correction/formal/apply/", views.formal_correction_apply, name="formal_correction_apply"),
     path("correction/minor/new/", views.minor_correction_create, name="minor_correction_create"),

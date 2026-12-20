@@ -1,0 +1,8 @@
+{% load formkit %}
+<div class="fk-wide" @change="if ($event.target.name === 'kind') kind = $event.target.value">{% fk_field form.kind required=True wide=True %}</div>
+<p class="field-help fk-wide m-0" x-show="kind === 'THIRD'" x-cloak>Only after 2 passes this month, for an urgent reason. Attach the proof now. The Chief of Hospital decides.</p>
+<p class="field-help fk-wide m-0" x-show="kind === 'EXCEPTION'" x-cloak>Only for an urgent matter that leave cannot handle, when the pass is beyond your balance or 2 hours. The Chief of Hospital decides.</p>
+<p class="field-help fk-wide m-0" x-show="kind === 'EMERGENCY'" x-cloak>For a documented emergency when you had to leave before filing. File it as soon as you can. The Chief of Hospital decides.</p>
+{% fk_field form.pass_date required=True wide=True %}
+{% fk_field form.time_out required=True %}
+{% fk_field form.time_in required=True %}

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Per Diem and Liquidation{% endblock %}
+{% block content %}
+<h1>Per Diem and Liquidation</h1>
+<p class="muted">One line per traveller on a Travel Order with Per Diem, once the COH has recommended it. HR records the release (amount, date, release reference no.); the liquidation is due 5 working days after the trip's last day and later the liquidation (date and reference no.). A refund or an additional release is a remark with its reference no.; no balance is kept. The traveller is reminded {{ days_before }} days before the due date; once overdue, the traveller and their supervisor are told. Whoever assigned the trip's vehicle does not record its money.</p>
+
+{% if overdue %}
+<div class="card">
+  <h2 class="mt-0">Overdue liquidations ({{ overdue|length }})</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Traveller</th><th>Destination</th><th>Release ref.</th><th>Due</th><th>Days overdue</th><th></th></tr>
+    {% for r in overdue %}<tr><td>{{ r.trip.employee.full_name }}</td><td>{{ r.trip.destination }}</td><td>{{ r.rec.release_ref }}</td><td>{{ r.rec.due_on|date:"M d, Y" }}</td><td>{{ r.rec.due_on|timesince:today }}</td><td><a href="?month={{ r.trip.start_date|date:'Y-m' }}&amp;trip={{ r.trip.pk }}">Open</a></td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+
+{% if focus_trip %}
+<div class="card" id="focus">
+  <h2 class="mt-0">{{ focus_trip.employee.full_name }}: {{ focus_trip.destination }}, {{ focus_trip.start_date|date:"M d" }} - {{ focus_trip.end_date|date:"M d, Y" }} <span class="muted">(OB-{{ focus_trip.pk|stringformat:"06d" }})</span></h2>
+  {% if focus_rec %}
+  <table>
+    <tr><th>Amount</th><td>{{ focus_rec.amount }}</td></tr>
+    <tr><th>Released</th><td>{{ focus_rec.released_on|date:"M d, Y" }}, ref. {{ focus_rec.release_ref }}</td></tr>
+    <tr><th>Liquidation due</th><td>{{ focus_rec.due_on|date:"M d, Y" }}</td></tr>
+    <tr><th>Liquidated</th><td>{% if focus_rec.liquidated_on %}{{ focus_rec.liquidated_on|date:"M d, Y" }}, ref. {{ focus_rec.liquidation_ref }}{% else %}Not yet{% endif %}</td></tr>
+    {% if focus_rec.description %}<tr><th>Description / details</th><td>{{ focus_rec.description|linebreaksbr }}</td></tr>{% endif %}
+  </table>
+  <h3>History</h3>
+  {% for a in focus_actions %}<div class="muted">{{ a.acted_at|date:"M d, Y g:i A" }} {{ a.action }} - {{ a.acted_by.employee.full_name|default:a.acted_by.username }}: {{ a.notes }}</div>{% endfor %}
+  {% endif %}
+  {% if not may_enter %}
+  {% elif focus_error %}<p><strong>{{ focus_error }}</strong></p>
+  {% elif not focus_rec %}
+  <form method="post">{% csrf_token %}
+    <input type="hidden" name="action" value="release"><input type="hidden" name="trip" value="{{ focus_trip.pk }}">
+    <input type="hidden" name="back" value="{{ request.get_full_path }}">
+    <p><label>Amount <input type="text" name="amount" inputmode="decimal" required></label>
+       <label>Released on <input type="date" name="released_on" required></label>
+       <label>Release reference no. <input type="text" name="release_ref" maxlength="100" required></label>
+       </p>
+    <p>Liquidation due: <strong>{{ focus_due|date:"M d, Y" }}</strong> <span class="muted">(5 working days after the trip's last day)</span></p>
+    <p><label>Description / details <textarea name="description" rows="2" cols="60"></textarea></label></p>
+    <button type="submit">Record release</button>
+  </form>
+  {% else %}
+    {% if not focus_rec.liquidated_on %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="action" value="liquidate"><input type="hidden" name="record" value="{{ focus_rec.pk }}">
+      <input type="hidden" name="back" value="{{ request.get_full_path }}">
+      <label>Liquidated on <input type="date" name="liquidated_on" required></label>
+      <label>Liquidation reference no. <input type="text" name="liquidation_ref" maxlength="100" required></label>
+      <button type="submit">Record liquidation</button>
+    </form>
+    {% endif %}
+    <form method="post" class="mt-1">{% csrf_token %}
+      <input type="hidden" name="action" value="remark"><input type="hidden" name="record" value="{{ focus_rec.pk }}">
+      <input type="hidden" name="back" value="{{ request.get_full_path }}">
+      <input type="text" name="remark" size="60" required placeholder="e.g. Refund of 300.00, OR no. 12345 / Additional release, ref. ...">
+      <button type="submit">Add remark</button>
+    </form>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+  <form method="get">
+    <label>Month <input type="month" name="month" value="{{ month|date:'Y-m' }}"></label>
+    <label>Status <select name="status"><option value="">All</option>{% for s in statuses %}<option {% if s == status_filter %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <button type="submit">Show</button>
+    <a href="?month={{ month|date:'Y-m' }}&amp;status={{ status_filter|urlencode }}&amp;format=xlsx">Excel</a>
+  </form>
+  <div class="table-wrap"><table>
+    <tr><th>Traveller</th><th>Destination</th><th>Dates</th><th>Amount</th><th>Release ref.</th><th>Due</th><th>Liquidation ref.</th><th>Status</th><th></th></tr>
+    {% for r in rows %}
+    <tr><td>{{ r.trip.employee.full_name }}</td><td>{{ r.trip.destination }}</td><td>{{ r.trip.start_date|date:"M d" }} - {{ r.trip.end_date|date:"M d, Y" }}</td>
+      <td>{{ r.rec.amount|default:"" }}</td><td>{{ r.rec.release_ref|default:"" }}</td><td>{{ r.rec.due_on|date:"M d, Y" }}</td>
+      <td>{{ r.rec.liquidation_ref|default:"" }}</td>
+      <td><span class="badge {% if r.status == 'Overdue' %}badge-not-approved{% elif r.status == 'Liquidated' %}badge-approved{% else %}badge-pending{% endif %}">{{ r.status }}</span></td>
+      <td><a href="?month={{ month|date:'Y-m' }}&amp;trip={{ r.trip.pk }}#focus">Open</a></td></tr>
+    {% empty %}<tr><td colspan="9">No Travel Orders with Per Diem in this month.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

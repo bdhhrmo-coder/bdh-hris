@@ -1,0 +1,10 @@
+{% load ui %}{% if show %}
+<nav class="veh-tabs" aria-label="Vehicles">
+  <div class="veh-seg" role="tablist">
+    {% for t in tabs %}<a role="tab" href="{{ t.url }}" class="{% if t.key == active %}on{% endif %}"{% if t.key == active %} aria-selected="true"{% endif %}>{% if t.key == "amb" %}{% icon "ambulance" %}{% else %}{% icon "car" %}{% endif %} {{ t.label }}{% if t.count %} <span class="pill">{{ t.count }}</span>{% endif %}</a>{% endfor %}
+  </div>
+  <div class="veh-sub">
+    {% for e in items %}<a href="{{ e.url }}" class="{% if e.current %}on{% endif %}{% if e.primary %} primary{% endif %}"{% if e.current %} aria-current="page"{% endif %}>{% if e.primary %}+ {% endif %}{{ e.label }}{% if e.count %} <span class="pill">{{ e.count }}</span>{% endif %}</a>{% endfor %}
+  </div>
+</nav>
+{% endif %}

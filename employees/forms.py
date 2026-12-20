@@ -74,6 +74,7 @@ class EmployeeForm(forms.ModelForm):
             "biometric_id",
             "item_plantilla_no",
             "salary_grade",
+            "monthly_salary",
             "appointment_type",
             "employment_status",
             "cosp_under",
@@ -110,6 +111,10 @@ class EmployeeForm(forms.ModelForm):
             and is_self_record_locked(acting_employee, self.instance)
         )
 
+        if not is_hr_admin and "monthly_salary" in self.fields:
+            # Pilot Item 3: only the HR Administrator sees or enters the salary.
+            del self.fields["monthly_salary"]
+
         for name in self.fields:
             if name == "reason":
                 continue
@@ -119,6 +124,18 @@ class EmployeeForm(forms.ModelForm):
                 self.fields[name].disabled = not is_sysadmin
             else:
                 self.fields[name].disabled = not is_hr_admin
+
+        # Assignment history (2026-11-26): once an employee has lines, their
+        # sections and units change only through a verified line.
+        if self.is_editing_existing:
+            from .history import has_lines
+
+            if has_lines(self.instance):
+                for name in ("sections", "units"):
+                    if name in self.fields:
+                        self.fields[name].disabled = True
+                        self.fields[name].help_text = ("Kept in the Assignment History: add or close a line there "
+                                                       "to change it.")
 
         if self.is_editing_existing and not self_locked:
             self.fields["reason"].required = True
@@ -208,3 +225,15 @@ class SelfServiceProfileForm(forms.ModelForm):
             if old != new:
                 changes[name] = (old, new)
         return changes
+
+
+class EmployeePickerField(forms.ModelChoiceField):
+    """A ModelChoiceField shown with the shared type-ahead picker (Round 1 issue 2, owner 2026-12-02).
+    The choices are still the queryset the form gives it, so the picker never searches more people than the
+    page already allowed; validation is the normal ModelChoiceField one."""
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", forms.Select(attrs={"data-picker": ""}))
+        super().__init__(*args, **kwargs)
+
+    # The label is Employee.__str__: "Surname, First M. (ID)", so the ID is searchable.

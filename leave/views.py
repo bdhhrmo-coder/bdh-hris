@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from employees.permissions import get_acting_employee
 
@@ -21,6 +22,7 @@ from .models import LeaveApplication, LeaveApplicationAction, LeaveCreditTransac
 from .notifications import notify_status_change
 from .permissions import (
     can_act_ao_step,
+    oic_repeat_guard,
     can_act_coh_step,
     can_act_hr_step,
     UNIT_STEP,
@@ -39,12 +41,48 @@ from .permissions import (
 def _render_form(request, form, acting_employee, application=None):
     import json
 
+    from django.conf import settings
+
     selected = form["leave_type"].value() or ""
-    return render(request, "leave/leave_apply.html", {
+    is_cosp = acting_employee.employment_status == "COSP"
+    context = {
         "form": form, "panels": leave_panels(acting_employee), "selected_type": str(selected),
         "type_codes": json.dumps(form.type_codes()), "application": application,
-        "is_cosp": acting_employee.employment_status == "COSP",
-    })
+        "is_cosp": is_cosp,
+    }
+    if "leave" not in getattr(settings, "FORMKIT_FORMS", ()):
+        return render(request, "leave/leave_apply.html", context)
+    # Kaagapay form framework (formkit, Phase 2): same form and POST, three-pane layout.
+    from django.urls import reverse
+    from django.utils.html import format_html
+
+    from accounts.templatetags.badges import stage_badge
+    from accounts.templatetags.ui import filed
+    from formkit.spec import formkit_context
+
+    from .formspec import LEAVE_SPEC, ROUTE_COSP, ROUTE_REGULAR
+
+    spec = LEAVE_SPEC
+    crumbs = (("My Requests", reverse("leave:my_applications")),
+              ("Edit leave application" if application else "Apply for leave", None))
+    from dataclasses import replace
+    spec = replace(spec, breadcrumb=crumbs)
+    if application is not None:
+        status_html, reference, filed_html = stage_badge(application), f"Leave application no. {application.pk}", filed(application)
+    else:
+        status_html, reference, filed_html = format_html('<span class="badge fk-badge-new">New, not yet filed</span>'), "", ""
+    # Holidays for the "working days" suggestion (Mon-Fri minus the Holidays list, employees/holidays.py).
+    # Display help only: the employee may change the number, and HR still checks it at its step.
+    from datetime import timedelta
+
+    from employees.holidays import holiday_dates
+    today = timezone.localdate()
+    context["fk_holidays"] = sorted(d.isoformat() for d in holiday_dates(today - timedelta(days=366),
+                                                                           today + timedelta(days=731)))
+    context.update(formkit_context(spec, form, status_html=status_html, reference=reference,
+                                   requestor=acting_employee.full_name, filed_html=filed_html,
+                                   route=ROUTE_COSP if is_cosp else ROUTE_REGULAR))
+    return render(request, "leave/leave_apply_fk.html", context)
 
 
 @login_required
@@ -212,7 +250,10 @@ def _finalize_success(application, actor_user):
 
     Returns an error string if the balance check fails, else None.
     """
-    leave_type = application.leave_type
+    from .forced import charged_type
+
+    # Forced Leave is vacation leave: its days are taken from VL (CSC Sec. 25; owner Decision 2A, 2026-12-02).
+    leave_type = charged_type(application.leave_type)
     days = cto_cover.leave_credit_days(application)  # days charged to CTO are not leave credits (Part 3)
     if leave_type.balance_tracking != LeaveType.TRACKING_UNTRACKED and days > 0:
         # Monetization / terminal leave has no inclusive dates: use the filing date.
@@ -248,7 +289,8 @@ def _restore_credits(application, actor_user, reason):
         return
     used = entries.filter(transaction_type=LeaveCreditTransaction.USED).order_by("-pk").first()
     LeaveCreditTransaction.objects.create(
-        employee=application.employee, leave_type=application.leave_type,
+        # Give the days back to the type they were taken from (VL for Forced Leave, Round 1 issue 4).
+        employee=application.employee, leave_type=used.leave_type if used else application.leave_type,
         transaction_type=LeaveCreditTransaction.ADJUSTMENT, days=-net,
         transaction_date=used.transaction_date if used else date.today(),
         leave_application=application, notes=f"Restored: {reason}"[:255], created_by=actor_user,
@@ -283,10 +325,22 @@ def leave_action(request, pk):
     regular = application.route == A.ROUTE_REGULAR
     status = application.status
     filers = [application.employee]  # never acts on their own (owner decision 2026-10-26)
+    # Item 5: an OIC for the AO / COH who acted earlier on this request types a remark to act again.
+    from accounts.models import RoleAssignment as RA
+
+    step_role = {A.PROCESSED_BY_HR: RA.ADMINISTRATIVE_OFFICER, A.RECOMMENDED_BY_AO: RA.CHIEF_OF_HOSPITAL}.get(status)
+    oic_error, notes = oic_repeat_guard(acting_employee, application, step_role, notes, action=action)
+    if oic_error:
+        messages.error(request, oic_error)
+        return done()
 
     def apply_transition(new_status, action_name):
         application.status = new_status
-        application.save(update_fields=["status", "updated_at"])
+        fields = ["status", "updated_at"]
+        if action_name == "record":  # Item 3: keep the salary as of HR's recording
+            application.salary_at_recording = application.employee.monthly_salary
+            fields.append("salary_at_recording")
+        application.save(update_fields=fields)
         LeaveApplicationAction.objects.create(
             application=application, action=action_name, resulting_status=new_status,
             notes=notes, acted_by=request.user,
@@ -374,8 +428,27 @@ def leave_action(request, pk):
             allowed = True
             stop(action)
     elif can_record_capitol_decision(acting_employee, application):
-        # HR records what the Capitol decided, when it returns or rejects it.
-        if action == "capitol_return":
+        # HR records what the Capitol decided (fix-r3 item 3, owner decision 6 = A, 2026-12-07: approval too).
+        # Approval keeps the days taken at the HR step; a return or disapproval gives them back.
+        if action == "capitol_approve":
+            came_back = request.POST.get("capitol_date", "").strip()
+            try:
+                came_back = date.fromisoformat(came_back) if came_back else None
+            except ValueError:
+                came_back = None
+            first_step = application.actions.filter(action="recommend_capitol").order_by("-pk").first() \
+                or application.actions.filter(action="record").order_by("-pk").first()
+            if came_back is None:
+                error = "Give the date the approved form came back from the Capitol. Nothing was changed."
+            elif came_back > timezone.localdate():
+                error = "The date the form came back cannot be in the future. Nothing was changed."
+            elif first_step and came_back < timezone.localtime(first_step.acted_at).date():
+                error = "The date the form came back cannot be before it was sent to the Capitol. Nothing was changed."
+            else:
+                allowed = True
+                notes = (f"Form came back {came_back:%b %d, %Y}." + (f" {notes}" if notes else ""))[:255]
+                apply_transition(A.APPROVED, "capitol_approve")
+        elif action == "capitol_return":
             allowed = True
             apply_transition(A.RETURNED, "capitol_return")
         elif action == "capitol_reject":
@@ -429,9 +502,16 @@ def print_csc_form6(request, pk):
     if wait:
         messages.error(request, wait)
         return redirect("leave:leave_detail", pk=application.pk)
+    from .permissions import CSC6_HR_ONLY_MESSAGE, may_print_csc6
+
+    if not may_print_csc6(acting_employee, application):  # Part B: a pasted link is refused too
+        return render(request, "leave/print_refused.html",
+                      {"message": CSC6_HR_ONLY_MESSAGE, "application": application}, status=403)
 
     try:
-        pdf_bytes = render_csc_form6_pdf(application)
+        from .csc_form6 import may_see_salary
+
+        pdf_bytes = render_csc_form6_pdf(application, show_salary=may_see_salary(acting_employee, application))
     except RuntimeError as exc:
         return _pdf_unavailable(request, exc)
     filename = f"CSC-Form-6_{application.employee.surname}_{application.pk}.pdf"

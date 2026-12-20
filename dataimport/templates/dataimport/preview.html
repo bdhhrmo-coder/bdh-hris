@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Check import — BDH HRIS{% endblock %}
+{% block title %}Check import{% endblock %}
 {% block content %}
 <h1>Check before saving: {{ title }}</h1>
 <p class="muted">File: {{ file_name }} — nothing has been saved yet.</p>
@@ -21,7 +21,7 @@
 <table>
   <tr><th>Row</th><th>Employee ID</th><th>Name</th><th>Action</th><th>{% if kind == "employees" %}What changes{% else %}Balance now &rarr; leave card{% endif %}</th><th>Problems</th></tr>
   {% for p in plans %}
-  <tr{% if p.errors %} style="background:#fdecea;"{% endif %}>
+  <tr{% if p.errors %} class="row-error"{% endif %}>
     <td>{{ p.row }}</td>
     <td>{{ p.employee_id }}</td>
     <td>{{ p.name }}</td>

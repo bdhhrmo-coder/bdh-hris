@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
@@ -17,11 +19,34 @@ def _require_dashboard_access(request):
     return acting_employee
 
 
+def _log_export(request, report, fmt):
+    """Dashboard v2 logs every export (owner decision 2026-12-11); off = unchanged."""
+    from django.conf import settings
+
+    if getattr(settings, "DASHBOARD_V2", False):
+        from . import access_log
+        from .models import AccessLog
+
+        access_log.write(request.user, AccessLog.EXPORT, report, f"{fmt} {access_log.filters_text(request.GET)}")
+
+
 def _selected_section(request):
     section_id = request.GET.get("section")
     if not section_id:
         return None
     return Section.objects.filter(pk=section_id).first()
+
+
+@login_required
+def dashboard_entry(request):
+    """/dashboard/: the new Overview when DASHBOARD_V2 is on, else today's page."""
+    from django.conf import settings
+
+    if getattr(settings, "DASHBOARD_V2", False):
+        from .views_v2 import overview
+
+        return overview(request)
+    return dashboard_home(request)
 
 
 @login_required
@@ -81,9 +106,16 @@ def leave_balance_report(request):
 
     section = _selected_section(request)
     leave_types, rows = stats.leave_balance_rows(section=section)
+    forced_short = request.GET.get("forced_short") == "1"
+    if forced_short:  # Round 1 Decision 4A: Regular staff with 10+ VL days and fewer than 5 forced days taken
+        from leave.forced import shortfall_list
+
+        short = {e.pk for e, _ in shortfall_list(date.today().year)}
+        rows = [r for r in rows if r["employee"].pk in short]
 
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
+        _log_export(request, "Leave Balance report", fmt)
         return exports.export_leave_balance_report(leave_types, rows, fmt)
 
     return render(
@@ -92,6 +124,7 @@ def leave_balance_report(request):
         {
             "leave_types": leave_types,
             "rows": rows,
+            "forced_short": forced_short,
             "sections": Section.objects.all().order_by("name"),
             "selected_section": section,
         },
@@ -109,6 +142,7 @@ def application_summary_report(request):
 
     fmt = request.GET.get("format")
     if fmt in ("xlsx", "pdf"):
+        _log_export(request, "Application Summary report", fmt)
         return exports.export_application_summary_report(period_label, type_rows, totals, department_rows, fmt)
 
     return render(

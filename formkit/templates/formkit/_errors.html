@@ -1,0 +1,13 @@
+{# Shared error summary. In the three-pane page the links switch section first (jump); in the one-column page they are plain links. #}
+{% if fk_error_count %}
+<div class="fk-errors" role="alert" tabindex="-1" x-init="$nextTick(() => $el.focus())">
+  <h2><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>
+    {{ fk_error_count }} item{{ fk_error_count|pluralize }} need{{ fk_error_count|pluralize:"s," }} correction. Nothing was submitted.</h2>
+  {% for e in fk_general_errors %}<p>{{ e }}</p>{% endfor %}
+  {% for s in fk_sections %}{% if s.errors %}
+  {% if not single or fk_sections|length > 1 %}<p class="fk-errors-sec">{{ s.number }}. {{ s.spec.title }}</p>{% endif %}
+  <ul>{% for fid, label, msg in s.errors %}
+    <li>{% if single %}<a href="#{{ fid }}" @click.prevent="jump('{{ fid }}')">{% else %}<a href="#{{ fid }}" @click.prevent="jump('{{ s.key }}', '{{ fid }}')">{% endif %}{{ label }}: {{ msg }}</a></li>{% endfor %}
+  </ul>{% endif %}{% endfor %}
+</div>
+{% endif %}

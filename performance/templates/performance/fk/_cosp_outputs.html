@@ -1,0 +1,29 @@
+{# COSP Performance Form, formkit page (look only; same names and POST as cosp_form.html). #}
+<div class="fk-wide">
+{% for i, o in slots %}{% if i <= 3 and s.key == "required" or i > 3 and s.key == "optional" %}
+<fieldset class="fk-line"><legend>Output {{ i }}{% if i > 3 %} <span class="fk-opt">(optional)</span>{% endif %}</legend>
+  <div class="fk-fields">
+  <div class="fk-field fk-wide" data-fk-field="output_{{ i }}" data-fk-label="Output {{ i }}: key output" data-fk-id="fk_out_{{ i }}"{% if i <= 3 %} data-fk-required{% endif %}>
+    <label class="fk-label" for="fk_out_{{ i }}">Key output{% if i <= 3 %} <span class="fk-req" aria-hidden="true">*</span>{% endif %}</label>
+    <input type="text" id="fk_out_{{ i }}" name="output_{{ i }}" maxlength="200" value="{{ o.output|default:'' }}">
+  </div>
+  <div class="fk-field fk-wide" data-fk-field="indicator_{{ i }}" data-fk-label="Output {{ i }}: success indicator" data-fk-id="fk_ind_{{ i }}"{% if i <= 3 %} data-fk-required{% endif %}>
+    <label class="fk-label" for="fk_ind_{{ i }}">Success indicator{% if i <= 3 %} <span class="fk-req" aria-hidden="true">*</span>{% endif %}</label>
+    <input type="text" id="fk_ind_{{ i }}" name="indicator_{{ i }}" maxlength="300" value="{{ o.success_indicator|default:'' }}">
+  </div>
+  <div class="fk-field" data-fk-field="q_{{ i }}" data-fk-label="Output {{ i }}: quality" data-fk-id="fk_q_{{ i }}"{% if i <= 3 %} data-fk-required{% endif %}>
+    <label class="fk-label" for="fk_q_{{ i }}">Quality (1-5){% if i <= 3 %} <span class="fk-req" aria-hidden="true">*</span>{% endif %}</label>
+    <input type="number" id="fk_q_{{ i }}" min="1" max="5" name="q_{{ i }}" value="{{ o.quality|default:'' }}">
+  </div>
+  <div class="fk-field" data-fk-field="e_{{ i }}" data-fk-label="Output {{ i }}: efficiency" data-fk-id="fk_e_{{ i }}">
+    <label class="fk-label" for="fk_e_{{ i }}">Efficiency (1-5) <span class="fk-opt">(blank = N/A)</span></label>
+    <input type="number" id="fk_e_{{ i }}" min="1" max="5" name="e_{{ i }}" value="{{ o.efficiency|default:'' }}">
+  </div>
+  <div class="fk-field" data-fk-field="t_{{ i }}" data-fk-label="Output {{ i }}: timeliness" data-fk-id="fk_t_{{ i }}">
+    <label class="fk-label" for="fk_t_{{ i }}">Timeliness (1-5) <span class="fk-opt">(blank = N/A)</span></label>
+    <input type="number" id="fk_t_{{ i }}" min="1" max="5" name="t_{{ i }}" value="{{ o.timeliness|default:'' }}">
+  </div>
+  </div>
+</fieldset>
+{% endif %}{% endfor %}
+</div>

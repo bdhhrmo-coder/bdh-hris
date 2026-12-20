@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}My Per Diem{% endblock %}
+{% block content %}
+<h1>My Per Diem</h1>
+<p class="muted">Your per diem and liquidation for approved travel. HR records the release; submit your liquidation to HR within 5 working days after the trip, and HR records it here.</p>
+<div class="card"><div class="table-wrap"><table class="pd-mine">
+  <thead><tr><th>Travel Order</th><th>Travel dates</th><th class="num">Amount</th><th>Liquidation due</th><th>Status</th><th>HR remark</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr>
+    <td><span class="nowrap">{{ r.ref }}</span><br><span class="muted small">{{ r.trip.destination }}</span></td>
+    <td>{{ r.trip.start_date|date:"M d" }}{% if r.trip.end_date != r.trip.start_date %} - {{ r.trip.end_date|date:"M d" }}{% endif %}, {{ r.trip.end_date|date:"Y" }}</td>
+    <td class="num">{% if r.rec %}{{ r.rec.amount }}<br><span class="muted small">released {{ r.rec.released_on|date:"M d, Y" }}</span>{% else %}<span class="muted">-</span>{% endif %}</td>
+    <td>{{ r.due|date:"M d, Y" }}{% if r.rec.liquidated_on %}<br><span class="muted small">liquidated {{ r.rec.liquidated_on|date:"M d, Y" }}</span>{% endif %}</td>
+    <td><span class="badge {% if r.status == 'Overdue' %}badge-not-approved{% elif r.status == 'Liquidated' %}badge-approved{% else %}badge-pending{% endif %}">{{ r.status }}</span></td>
+    <td>{{ r.remark|default:"" }}</td>
+  </tr>
+  {% empty %}<tr><td colspan="6">No per diem for you yet. It shows here once a Travel Order of yours with Per Diem is recommended by the COH.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+<p class="muted small">"Not yet released": the Travel Order is approved for per diem, and HR has not recorded the release yet. The due date shown is worked out from the trip's last day.</p>
+{% endblock %}

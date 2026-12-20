@@ -16,6 +16,7 @@ Printable Personnel Work Schedule - Form BDH-ADM-AO-01F50, Revision 2
   their current value; the changes are listed under the grid.
 """
 
+from accounts import branding
 from openpyxl import Workbook
 from openpyxl.drawing.image import Image as XLImage
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -152,6 +153,10 @@ def fill_schedule_form(schedule, printed_by=None):
         cells[(c.row_id, c.date)] = c
     r = h2 + 1
     rows = list(schedule.rows.select_related("employee"))
+    from .leave_marks import marks, shown
+
+    # Item 6 (owner, 2026-11-25): LV = approved leave, CTO = approved or pending CTO, on blank or OFF days.
+    mark_map = shown(marks(schedule, [x.employee_id for x in rows]))
     for row in rows:
         row_cells = [cells.get((row.pk, d)) for d in days]
         hours, duty_days = rules.row_totals([c for c in row_cells if c])
@@ -160,7 +165,11 @@ def fill_schedule_form(schedule, printed_by=None):
         _put(ws, r, DESIG_COL, DESIG_COL, row.designation, size=7, align="left", wrap=False)
         for i, (d, c) in enumerate(zip(days, row_cells)):
             col = FIRST_DAY_COL + i
-            cell = _put(ws, r, col, col, c.shift.code if c and c.shift_id else "", size=6.5)
+            text = c.shift.code if c and c.shift_id else ""
+            mark = mark_map.get((row.employee_id, d))
+            if mark and not (c and c.shift_id and c.shift.is_duty):
+                text = mark
+            cell = _put(ws, r, col, col, text, size=6.5)
             if d.weekday() >= 5:
                 cell.fill = WEEKEND_FILL
         _put(ws, r, hours_col, hours_col, f"{hours.normalize():f}", bold=True, size=8)
@@ -180,6 +189,10 @@ def fill_schedule_form(schedule, printed_by=None):
         for c in ShiftCode.objects.filter(is_active=True))
     _put(ws, r, 1, last_col, f"Shift codes:  {legend}", size=7, align="left")
     r += 1
+    if mark_map:
+        _put(ws, r, 1, last_col, "LV = on approved leave   CTO = on CTO (approved or pending)   (shown on days with "
+             "no duty shift)", size=7, align="left")
+        r += 1
     _put(ws, r, 1, last_col, f"NOTES/ REMARKS:  {schedule.notes or ''}", size=8, align="left")
     r += 1
     changes = list(schedule.changes.select_related("employee"))
@@ -188,7 +201,7 @@ def fill_schedule_form(schedule, printed_by=None):
         text = "; ".join(f"{ch.employee.surname.upper()} {ch.date:%b %d}: {ch.old_shift or 'blank'} → "
                          f"{ch.new_shift or 'blank'} ({ch.reason})" for ch in shown)
         if len(changes) > len(shown):
-            text += f"; and {len(changes) - len(shown)} more (see the HRIS)"
+            text += f"; and {len(changes) - len(shown)} more (see " + branding.short() + ")"
         _put(ws, r, 1, last_col, f"Changed after approval:  {text}", size=7, italic=True, align="left")
         ws.row_dimensions[r].height = 22 if len(text) > 220 else 12
         r += 1
@@ -221,7 +234,7 @@ def fill_schedule_form(schedule, printed_by=None):
     if printed_by is not None:
         printed += f" by {actor_name(printed_by)}"
     _put(ws, r, 1, last_col,
-         "Processed electronically through the BDH HRIS. Each stamp records the user account, date and time of "
+         f"Processed electronically through {branding.full()}. Each stamp records the user account, date and time of "
          f"that action from the system's action log.     Reference No.: {reference_no(schedule)}     ·     {printed}",
          italic=True, size=7, align="left")
 

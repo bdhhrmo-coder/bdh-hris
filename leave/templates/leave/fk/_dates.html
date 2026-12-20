@@ -1,0 +1,21 @@
+{% load formkit %}
+<div class="fk-full" x-show="!purpose">
+  {% fk_field form.start_date required=True %}
+  {% fk_field form.end_date required=True %}
+</div>
+<p class="fk-wide field-help m-0" x-show="purpose" x-cloak>Monetization and terminal leave have no inclusive dates.</p>
+{% fk_field form.number_of_days required=True missing="Enter the number of working days" help="Filled in from the dates (Monday to Friday, minus holidays). Change it if your duty days differ, for example shift work. HR checks it." %}
+{% if form.offers_cto %}{# Part 3: COSP employees may charge some days to CTO #}
+<div class="fk-group fk-fields" x-data="{ useCto: {{ form.use_cto.value|yesno:'true,false' }} }"
+     @change="if ($event.target.name === 'use_cto') useCto = $event.target.checked">
+  {% fk_field form.use_cto required=False wide=True %}
+  <p class="field-help fk-wide">Optional. By default every day is charged to your leave credits.
+    The CTO rules apply to the CTO days only: at most 5 CTO days a month, not 3 or more days in a row, and only
+    credit that is already usable (see your CTO balance above).</p>
+  <div class="fk-full" x-show="useCto" x-cloak>
+    {% fk_field form.cto_days required=True %}
+    {% fk_field form.cto_start_date required=True help="First date charged to CTO (inside the leave dates)." %}
+    {% fk_field form.cto_end_date required=True help="Last date charged to CTO." %}
+  </div>
+</div>
+{% endif %}

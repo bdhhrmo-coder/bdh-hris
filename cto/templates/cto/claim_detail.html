@@ -1,18 +1,20 @@
 {% extends "base.html" %}
+{% load ui %}
 {% load documents_tags badges %}
-{% block title %}CTO claim #{{ claim.pk }} — BDH HRIS{% endblock %}
+{% block title %}CTO claim #{{ claim.pk }}{% endblock %}
 {% block content %}
 <h1>CTO claim #{{ claim.pk }}</h1>
 
 <div class="card">
   <p class="mt-0">
-    {% status_badge claim.status claim.get_status_display %}{% if step_label %} <span class="muted">waiting for {{ step_label }}</span>{% endif %}
+    {% stage_badge claim %}
   </p>
   <table>
-    <tr><th>Employee</th><td>{{ claim.employee.full_name }}{% if claim.employee.separation_status %} <span class="badge badge-pending">Separating — {{ claim.employee.get_separation_status_display }}, last day {{ claim.employee.last_day_of_service }}. Unapproved claims lapse after that day.</span>{% endif %}</td></tr>
+    <tr><th>Employee</th><td>{% avatar claim.employee "sm" %} {{ claim.employee.full_name }}{% if claim.employee.separation_status %} <span class="badge badge-pending">Separating — {{ claim.employee.get_separation_status_display }}, last day {{ claim.employee.last_day_of_service }}. Unapproved claims lapse after that day.</span>{% endif %}</td></tr>
     <tr><th>Type</th><td>{{ claim.get_duty_type_display }}</td></tr>
     {% if claim.is_exception %}<tr><th>Exception reason</th><td>{{ claim.exception_reason }}</td></tr>{% endif %}
-    {% if claim.first_filed_on %}<tr><th>First filed</th><td>{{ claim.first_filed_on }}</td></tr>{% endif %}
+    {% if claim.corrects_reason_id %}<tr><th>Corrects</th><td>Rejected carry-over decision for {{ claim.corrects_reason.year }} ({{ claim.get_error_kind_display }}; documented in: {{ claim.error_reference }}). The rejection itself stays final; this claim corrects the documented error only.</td></tr>{% endif %}
+    {% if claim.first_filed_on %}<tr><th>Date and time filed</th><td>{% filed claim %}</td></tr>{% endif %}
     {% if claim.approved_on %}<tr><th>Approved</th><td>{{ claim.approved_on }}</td></tr>{% endif %}
   </table>
 </div>
@@ -109,9 +111,9 @@
   <h2 class="mt-0">History</h2>
   <table>
     {% for a in actions %}
-    <tr><td>{{ a.acted_at|date:"Y-m-d H:i" }}</td><td>{{ a.action }}</td><td>{{ a.step }}</td><td>{{ a.acted_by|default:"System" }}</td><td>{{ a.notes }}</td></tr>
+    <tr><td>{{ a.acted_at|date:"Y-m-d H:i" }}</td><td>{{ a.action }}</td><td>{{ a.step }}</td><td>{% processed_by a %}</td><td>{{ a.notes }}</td></tr>
     {% endfor %}
   </table>
 </div>
-<p><a href="{% url 'cto:my_cto' %}">&larr; My CTO</a> · <a href="{% url 'cto:cto_queue' %}">CTO queue</a></p>
+<p class="link-row"><a href="{% url 'cto:my_cto' %}">&larr; My CTO</a> · <a href="{% url 'cto:cto_queue' %}">CTO queue</a></p>
 {% endblock %}

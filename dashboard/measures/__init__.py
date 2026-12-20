@@ -1,0 +1,4 @@
+"""Every dashboard measure, registered once (see base.py)."""
+
+from . import operations, people, workforce  # noqa: F401  (registers the measures)
+from .base import DOMAIN_LABELS, DOMAINS, REGISTRY, STATUS_LABELS, Ctx, by_domain  # noqa: F401

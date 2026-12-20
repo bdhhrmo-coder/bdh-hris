@@ -1,0 +1,33 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% block title %}{% if vr %}Correct {{ vr.reference }}{% else %}New Vehicle Request{% endif %}{% endblock %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
+<h1>{% if vr %}Correct and resubmit {{ vr.reference }}{% else %}New Vehicle Request{% endif %}</h1>
+{% if not has_parents %}
+<div class="jo-note">You have no approved Local Official Errand or Travel Order ready for a vehicle. If people will travel, file the errand or Travel Order first; once the AO approves it, it appears here. Use this form alone only for a trip with no traveller, such as picking up supplies.</div>
+{% endif %}
+<form method="post" x-data="{ parent: '{{ form.parent.value|default:''|escapejs }}' }">{% csrf_token %}
+  <div class="jo-route" aria-live="polite">
+    <span>Approval path:</span>
+    <template x-if="parent"><span><b>Errand / Travel Order (already approved)</b> &rarr; <b>Dispatcher assigns</b></span></template>
+    <template x-if="!parent"><span><b>Office head notes</b> &rarr; <b>AO approves</b> &rarr; <b>Dispatcher assigns</b></span></template>
+  </div>
+  {% if form.non_field_errors %}<div class="jo-warn">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+  <section class="jo-sec">
+    <h2><span class="n">1</span> What the trip is for</h2>
+    {% include "vehicles/fk/_trip_for.html" %}
+  </section>
+  <section class="jo-sec">
+    <h2><span class="n">2</span> When and where</h2>
+    {% include "vehicles/fk/_when.html" %}
+  </section>
+  <div class="jo-foot">
+    <span class="sum muted">One vehicle per request. Need two vehicles? File two requests for the same errand.</span>
+    <div class="jo-foot-actions">
+      <a href="{% url 'vehicles:mine' %}" class="btn btn-secondary">Back</a>
+      <button type="submit" class="btn">{% if vr %}Resubmit{% else %}File the request{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}

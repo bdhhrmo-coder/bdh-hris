@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Action item | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<p><a href="{% url 'dashboard:v2_actions' %}">&larr; Action Center</a></p>
+<h1>{{ item.title }}</h1>
+<div class="card">
+  <p><span class="dv2-status {% if item.severity == 'ACT' %}st-act{% else %}st-watch{% endif %}">{{ item.get_severity_display }}</span>
+     &middot; {{ rule_label }} &middot; Status: <strong>{{ item.get_status_display }}</strong></p>
+  <p class="dv2-small">{% if item.detail %}{{ item.detail }} &middot; {% endif %}{% if item.section %}{{ item.section.name }} &middot; {% endif %}First seen {{ item.first_seen|date:"M j, Y g:i A" }}; last checked {{ item.last_seen|date:"M j, Y g:i A" }}{% if item.cause_gone_at %}; cause gone {{ item.cause_gone_at|date:"M j, Y g:i A" }}{% endif %}</p>
+  <p>Owner: <strong>{{ item.owner|default:"none yet" }}</strong> &middot; Due: <strong>{{ item.due_date|date:"M j, Y"|default:"not set" }}</strong></p>
+  {% if item.link %}<p><a href="{{ item.link }}">Open the record where the action is taken</a></p>{% endif %}
+</div>
+{% if manager or is_owner %}
+<div class="card">
+  <h2 class="mt-0">Update</h2>
+  <form method="post">{% csrf_token %}
+    {% if manager %}
+    <p><label>Owner<br><select name="owner"><option value="">(no change)</option>{% for e in owners %}<option value="{{ e.pk }}" {% if e.pk == item.owner_id %}selected{% endif %}>{{ e }}</option>{% endfor %}</select></label></p>
+    <p><label>Due date<br><input type="date" name="due_date" value="{{ item.due_date|date:'Y-m-d' }}"></label></p>
+    {% endif %}
+    {% if allowed %}<p><label>Status<br><select name="status"><option value="">(no change)</option>{% for code, label in allowed %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label></p>{% endif %}
+    <p><label>Note (required for every change)<br><textarea name="note" rows="3" maxlength="500" required></textarea></label></p>
+    <button type="submit">Save</button>
+  </form>
+</div>
+{% endif %}
+<div class="card">
+  <h2 class="mt-0">History</h2>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>When</th><th>By</th><th>Change</th><th>Note</th></tr>
+    {% for n in notes %}<tr><td>{{ n.at|date:"M j, Y g:i A" }}</td><td>{% if n.by %}{{ n.by.employee|default:n.by }}{% else %}System{% endif %}</td><td>{{ n.change }}</td><td>{{ n.note }}</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

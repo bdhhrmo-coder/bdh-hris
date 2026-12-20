@@ -1,0 +1,36 @@
+{% extends "vehicles/base.html" %}
+{% load vehicles_ui %}
+{% load ui badges %}
+{% block title %}Trip List{% endblock %}
+{% block veh_tabs %}{% vehicle_tabs "dispatch" %}{% endblock %}
+{% block veh_content %}
+<h1>Trip List</h1>
+<form method="get" class="row-actions" style="align-items:center">
+  <a class="btn btn-secondary" href="?month={{ prev|date:'Y-m' }}{% if after %}&after_hours=1{% endif %}{% if vehicle %}&vehicle={{ vehicle }}{% endif %}">&larr;</a>
+  <input type="month" name="month" value="{{ month|date:'Y-m' }}">
+  <a class="btn btn-secondary" href="?month={{ next|date:'Y-m' }}{% if after %}&after_hours=1{% endif %}{% if vehicle %}&vehicle={{ vehicle }}{% endif %}">&rarr;</a>
+  <select name="vehicle"><option value="">All vehicles</option>{% for v in vehicles %}<option value="{{ v.pk }}"{% if v.pk == vehicle %} selected{% endif %}>{{ v.name }}</option>{% endfor %}</select>
+  <label><input type="checkbox" name="after_hours" value="1"{% if after %} checked{% endif %}> After hours only</label>
+  <button type="submit" class="btn">Show</button>
+</form>
+<p class="muted">{{ month|date:"F Y" }}: {{ summary.trips }} completed trip{{ summary.trips|pluralize }}, {{ summary.km }} km, {{ summary.after_hours }} after hours, {{ summary.incidents }} incident{{ summary.incidents|pluralize }}. "After hours" is for HR's review when an OT or CTO request is filed; a trip never creates OT or CTO by itself.</p>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Reference</th><th>Date</th><th>Office</th><th>Destination</th><th>Vehicle</th><th>Driver</th><th>Out</th><th>Back</th><th>km</th><th>Status</th></tr>
+  {% for v in rows %}
+  <tr>
+    <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a></td>
+    <td>{{ v.depart_at|date:"M d" }}</td>
+    <td>{{ v.office }}</td>
+    <td>{{ v.destination }}</td>
+    <td>{{ v.vehicle.name|default:"—" }}</td>
+    <td>{% if v.driver %}{{ v.driver|short_name }}{% else %}—{% endif %}</td>
+    <td>{{ v.actual_out|date:"g:i A"|default:"—" }}</td>
+    <td>{{ v.actual_back|date:"M d g:i A"|default:"—" }}</td>
+    <td>{{ v.km|default_if_none:"—" }}</td>
+    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}">After hours</span>{% if after %}<br><small class="muted">{{ v.after_hours_note }}</small>{% endif %}{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="10" class="empty-note">No trips.</td></tr>
+  {% endfor %}
+</table></div></div>
+{% endblock %}

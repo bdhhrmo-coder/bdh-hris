@@ -1,0 +1,6 @@
+{% for d in date_slots %}
+<div class="fk-field" data-fk-field="checkin_{{ forloop.counter }}" data-fk-label="Check-in date {{ forloop.counter }}" data-fk-id="fk_ci_{{ forloop.counter }}"{% if forloop.counter <= low %} data-fk-required{% endif %}>
+  <label class="fk-label" for="fk_ci_{{ forloop.counter }}">Check-in date {{ forloop.counter }}{% if forloop.counter <= low %} <span class="fk-req" aria-hidden="true">*</span>{% else %} <span class="fk-opt">(optional)</span>{% endif %}</label>
+  <input type="date" id="fk_ci_{{ forloop.counter }}" name="checkin_{{ forloop.counter }}" min="{{ today|date:'Y-m-d' }}" value="{{ d|date:'Y-m-d' }}">
+</div>
+{% endfor %}

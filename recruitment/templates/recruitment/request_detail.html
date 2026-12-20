@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ r.reference }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:requests' %}">&larr; Recruitment Requests</a></p>
+<h1>{{ r.reference }}: {{ r.position_title }}</h1>
+<p><span class="badge {% if r.status == 'REJECTED' or r.status == 'RETURNED' or r.status == 'CANCELLED' %}badge-not-approved{% elif is_final %}badge-approved{% else %}badge-pending{% endif %}">{{ stage }}</span></p>
+<p class="muted">{{ route_text }}</p>
+<div class="card"><table>
+  <tr><th>Kind</th><td>{{ r.get_track_display }}</td></tr>
+  {% if r.item %}<tr><th>Plantilla item</th><td><a href="{% url 'recruitment:item' r.item.pk %}">{{ r.item.item_no }}</a> {{ r.item.position_title }}{% if r.item.salary_grade %}, SG {{ r.item.salary_grade }}{% endif %}{% if r.item.vacant_since and not r.item.current %} <span class="muted">(vacant since {{ r.item.vacant_since|date:"M j, Y" }})</span>{% endif %}</td></tr>{% endif %}
+  <tr><th>Section</th><td>{{ r.section|default:"—" }}</td></tr>
+  {% if r.track == "COSP" %}
+  <tr><th>Number needed</th><td>{{ r.workers_needed }}</td></tr>
+  <tr><th>Contract length</th><td>{{ r.duration_months }} month{{ r.duration_months|pluralize }}</td></tr>
+  <tr><th>Funding source</th><td>{{ r.get_funding_display }}</td></tr>
+  <tr><th>Main duties</th><td>{{ r.duties|linebreaksbr }}</td></tr>
+  {% endif %}
+  <tr><th>Why the post must be filled</th><td>{{ r.justification|linebreaksbr }}</td></tr>
+  <tr><th>Filed by</th><td>{{ r.filed_by.full_name }}, {{ r.filed_at|date:"M j, Y g:i A" }}</td></tr>
+  {% if r.forwarded_on %}<tr><th>Forwarded to the Capitol</th><td>{{ r.forwarded_on|date:"M j, Y" }}{% if r.forward_ref %}, ref. {{ r.forward_ref }}{% endif %}</td></tr>{% endif %}
+  {% if r.capitol_on %}<tr><th>Capitol's action</th><td>{{ r.capitol_on|date:"M j, Y" }}{% if r.capitol_ref %}, ref. {{ r.capitol_ref }}{% endif %}</td></tr>{% endif %}
+</table>
+{% if may_edit %}<p><a class="btn" href="{% url 'recruitment:request_edit' r.pk %}">{% if r.status == "RETURNED" %}Correct and resubmit{% else %}Edit{% endif %}</a></p>{% endif %}
+</div>
+
+{% if may_act %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="card" x-data="{ rem: '' }">{% csrf_token %}
+  <h2 class="mt-0">Your step: {{ step_word }}</h2>
+  <label>Remark <span class="muted">(required to return or disapprove)</span> <textarea name="remark" rows="2" x-model="rem" maxlength="500"></textarea></label>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="submit" name="what" value="{{ step.0 }}">{% if step.0 == "endorse" %}Endorse{% elif step.0 == "recommend" %}Recommend approval{% else %}Approve{% endif %}</button>
+    <button type="submit" name="what" value="return" class="btn-secondary" :disabled="!rem.trim()">Return</button>
+    <button type="submit" name="what" value="reject" class="btn-danger" :disabled="!rem.trim()">Disapprove</button>
+  </div>
+</form>{% endif %}
+
+{% if may_capitol %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="card" x-data="{ rem: '' }">{% csrf_token %}
+  {% if r.status == "APPROVED" %}
+  <h2 class="mt-0">Record: forwarded to the Capitol</h2>
+  <div class="grid-2"><label>Date sent <input type="date" name="on_date" required></label>
+    <label>Transmittal reference (optional) <input type="text" name="reference" maxlength="120"></label></div>
+  <button type="submit" name="what" value="forward">Record as forwarded</button>
+  {% else %}
+  <h2 class="mt-0">Record the Capitol's action</h2>
+  <p class="muted">Kaagapay does not approve this request: record what the Capitol did, from its letter or endorsement.</p>
+  <div class="grid-2"><label>Date of the Capitol's action <input type="date" name="on_date" required></label>
+    <label>Reference (optional) <input type="text" name="reference" maxlength="120"></label></div>
+  <label>What the Capitol said <span class="muted">(required if returned or disapproved)</span> <textarea name="remark" rows="2" x-model="rem" maxlength="400"></textarea></label>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="submit" name="what" value="capitol_approve">Approved by the Capitol</button>
+    <button type="submit" name="what" value="capitol_return" class="btn-secondary" :disabled="!rem.trim()">Returned by the Capitol</button>
+    <button type="submit" name="what" value="capitol_reject" class="btn-danger" :disabled="!rem.trim()">Disapproved by the Capitol</button>
+  </div>
+  {% endif %}
+</form>{% endif %}
+
+<div class="card"><h2 class="mt-0">History</h2>
+<table><tr><th>When</th><th>Step</th><th>By</th><th>Remark</th></tr>
+{% for a in actions %}<tr><td style="white-space:nowrap">{{ a.acted_at|date:"M j, Y g:i A" }}</td><td>{{ a.label }}</td><td>{% processed_by a %}</td><td>{{ a.notes }}</td></tr>{% endfor %}
+</table></div>
+
+{% if may_cancel %}<details class="card"><summary>Cancel this request</summary>
+<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="mt-1" x-data="{ rem: '' }">{% csrf_token %}
+  <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="400" size="60"></label>
+  <button type="submit" name="what" value="cancel" class="btn-danger" :disabled="!rem.trim()">Cancel request</button>
+</form></details>{% endif %}
+{% endblock %}

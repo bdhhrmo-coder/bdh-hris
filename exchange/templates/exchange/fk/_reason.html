@@ -1,0 +1,9 @@
+{% load formkit %}
+{% fk_field form.reason wide=True %}
+<div class="fk-full" x-data="{ urgent: {{ form.is_emergency.value|yesno:'true,false' }} }"
+     @change="if ($event.target.name === 'is_emergency') urgent = $event.target.checked">
+  {% fk_field form.is_emergency wide=True label="Documented emergency" help="Allows same-day filing, with a written follow-up within 24 hours." %}
+  <div class="fk-wide" x-show="urgent" x-cloak>
+    {% fk_field form.emergency_justification required=True wide=True missing="Give the documentation for the emergency" %}
+  </div>
+</div>

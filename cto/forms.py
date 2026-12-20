@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django import forms
 
+from employees.forms import EmployeePickerField
 from employees.models import Employee
 
 from .models import DAY_TYPE_CHOICES, CTOClaim, CTOUsageApplication
@@ -14,9 +15,29 @@ class ClaimStartForm(forms.Form):
 
 
 class ExceptionClaimForm(forms.Form):
-    employee = forms.ModelChoiceField(queryset=Employee.objects.filter(is_active=True))
+    employee = EmployeePickerField(queryset=Employee.objects.filter(is_active=True).order_by("surname", "first_name"))
     duty_type = forms.ChoiceField(choices=CTOClaim.DUTY_TYPE_CHOICES)
     exception_reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}))
+    # CTO corrections (2026-12-09): optional, only to correct a documented error
+    # behind a rejected carry-over decision.
+    corrects_reason = forms.ModelChoiceField(
+        queryset=None, required=False, label="Corrects a rejected carry-over decision (optional)",
+        help_text="Only to correct a documented error. The rejection itself stays final.",
+    )
+    error_kind = forms.ChoiceField(choices=[("", "---------")] + CTOClaim.ERROR_KIND_CHOICES, required=False,
+                                   label="Documented error")
+    error_reference = forms.CharField(max_length=200, required=False, label="Where the error is documented")
+
+    def __init__(self, *args, **kwargs):
+        from .models import CTOCarryOverReason
+
+        super().__init__(*args, **kwargs)
+        self.fields["corrects_reason"].queryset = (CTOCarryOverReason.objects
+                                                   .filter(status=CTOCarryOverReason.REJECTED)
+                                                   .select_related("employee").order_by("-year"))
+        self.fields["corrects_reason"].label_from_instance = (
+            lambda r: f"{r.employee} - carry-over {r.year}, rejected {r.decided_at:%b %d, %Y}" if r.decided_at
+            else f"{r.employee} - carry-over {r.year}, rejected")
 
 
 class OTLineChoiceField(forms.ModelChoiceField):
@@ -50,7 +71,7 @@ class OpeningLineForm(forms.Form):
 
 
 class SeparationForm(forms.Form):
-    employee = forms.ModelChoiceField(queryset=Employee.objects.filter(is_active=True))
+    employee = EmployeePickerField(queryset=Employee.objects.filter(is_active=True).order_by("surname", "first_name"))
     separation_status = forms.ChoiceField(
         choices=[("", "— none (clear) —")] + Employee.SEPARATION_STATUS_CHOICES, required=False
     )

@@ -1,0 +1,4 @@
+<nav class="tab-row" aria-label="Recruitment">
+  <a class="tab{% if section == 'plantilla' %} is-active{% endif %}" href="{% url 'recruitment:plantilla' %}"{% if section == 'plantilla' %} aria-current="page"{% endif %}>Plantilla List</a>
+  <a class="tab{% if section == 'requests' %} is-active{% endif %}" href="{% url 'recruitment:requests' %}"{% if section == 'requests' %} aria-current="page"{% endif %}>Recruitment Requests</a>
+</nav>

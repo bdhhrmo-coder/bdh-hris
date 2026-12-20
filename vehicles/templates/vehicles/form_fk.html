@@ -1,0 +1,19 @@
+{% extends "formkit/single.html" %}
+{% load vehicles_ui %}
+{# Vehicle request on the form framework (vehicles/formspec.py). Same sections, fields and POST as form.html. #}
+{% block title %}{% if vr %}Correct {{ vr.reference }}{% else %}New Vehicle Request{% endif %}{% endblock %}
+{% block fk_title %}{% if vr %}Correct and resubmit {{ vr.reference }}{% else %}New Vehicle Request{% endif %}{% endblock %}
+{% block fk_top %}<div class="veh">{% vehicle_tabs "dispatch" %}</div>{% endblock %}
+{% block fk_scope_attrs %}x-data="{ parent: '{{ form.parent.value|default:''|escapejs }}' }"{% endblock %}
+{% block fk_header_extra %}
+<p class="fk-route-line" aria-live="polite"><span class="muted">Approval path:</span>
+  <template x-if="parent"><span class="fk-route-line"><span class="fk-route-step">Errand / Travel Order (already approved)</span><span class="fk-route-step">Dispatcher assigns</span></span></template>
+  <template x-if="!parent"><span class="fk-route-line"><span class="fk-route-step">Office head notes</span><span class="fk-route-step">AO approves</span><span class="fk-route-step">Dispatcher assigns</span></span></template>
+</p>
+{% endblock %}
+{% block fk_before %}
+{% if not has_parents %}
+<div class="jo-note">You have no approved Local Official Errand or Travel Order ready for a vehicle. If people will travel, file the errand or Travel Order first; once the AO approves it, it appears here. Use this form alone only for a trip with no traveller, such as picking up supplies.</div>
+{% endif %}
+{% endblock %}
+{% block fk_submit_label %}{% if vr %}Resubmit{% else %}File the request{% endif %}{% endblock %}
