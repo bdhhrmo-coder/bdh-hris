@@ -29,8 +29,8 @@
   <input type="text" name="transportation_allowed" id="id_transportation_allowed" maxlength="100" value="{{ form.transportation_allowed.value|default:'Government Vehicle' }}">
   {% for e in form.transportation_allowed.errors %}<p class="field-error"><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg> {{ e }}</p>{% endfor %}
 </div>
-<div class="fk-field fk-wide" x-show="kind === 'TRAVEL'" data-fk-field="vehicle" data-fk-label="Type of transport (F59)" data-fk-id="id_vehicle">
-  <label class="fk-label" for="id_vehicle">Type of transport (F59) <span class="fk-opt">(optional)</span></label>
+<div class="fk-field fk-wide" x-show="kind === 'TRAVEL'" data-fk-field="vehicle" data-fk-label="Mode of transport (F59)" data-fk-id="id_vehicle">
+  <label class="fk-label" for="id_vehicle">Mode of transport (F59) <span class="fk-opt">(optional)</span></label>
   <select name="vehicle" id="id_vehicle">
     {% for value, label in form.fields.vehicle.choices %}<option value="{{ value }}" {% if form.vehicle.value == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
   </select>
