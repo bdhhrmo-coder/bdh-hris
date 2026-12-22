@@ -35,7 +35,7 @@
   <p>Interested and qualified applicants, including persons with disability (PWD) and members of indigenous communities, regardless of age, sex, civil status, religion, political affiliation, sexual orientation and gender identity and expression (SOGIE), are encouraged to apply. Only applications with complete requirements as listed below will be considered.</p>
   <p>{{ p.how_to_apply|linebreaksbr }}</p>
   <ol>
-    {% if "letter" in p.documents %}<li>Letter of application, stating the position applied for{% if coh %}, addressed to {{ coh.name }}, {{ coh.position }}{% if ao %}, through {{ ao.name }}, {{ ao.position }}{% endif %}{% endif %}</li>{% endif %}
+    {% if "letter" in p.documents %}<li>Letter of application, stating the position applied for{% if coh %}, addressed to {{ coh.name }}{% if coh.position %}, {{ coh.position }}{% endif %}{% if ao %}, through {{ ao.name }}{% if ao.position %}, {{ ao.position }}{% endif %}{% endif %}{% endif %}</li>{% endif %}
     {% for k, l in docs %}{% if k != "letter" %}<li>{{ l }}</li>{% endif %}{% endfor %}
   </ol>
   <p><strong>Deadline for submission of applications: {{ p.closing_date|date:"F j, Y" }}</strong></p>

@@ -307,13 +307,19 @@ def approval_stamp(p):
     if a is None:
         return None
     emp = getattr(a.acted_by, "employee", None)
-    return {"name": emp.full_name if emp else a.acted_by.get_username(), "position": getattr(emp, "position", ""),
+    return {"name": _display(emp) if emp else a.acted_by.get_username(), "position": getattr(emp, "position", ""),
             "when": timezone.localtime(a.acted_at)}
+
+
+def _display(e):
+    """'Jose M. Garcia' for printing (first name, middle initial, surname, extension)."""
+    parts = [e.first_name, (e.middle_name[:1] + ".") if e.middle_name else "", e.surname, e.name_extension]
+    return " ".join(p for p in parts if p)
 
 
 def addressees():
     """Letter of application: to the COH, through the AO (current holders; nothing is typed in the code)."""
     def first(role):
         e = next(iter(employees_with_role(role)), None)
-        return {"name": e.full_name, "position": e.position} if e else None
+        return {"name": _display(e), "position": e.position} if e else None
     return first(R.CHIEF_OF_HOSPITAL), first(R.ADMINISTRATIVE_OFFICER)
