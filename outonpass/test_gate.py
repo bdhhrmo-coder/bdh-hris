@@ -97,7 +97,7 @@ class GateTests(TestCase):
         self.p = P.objects.get(pk=p2.pk)
         self.tap("out", at(10, d=date(2027, 2, 4)))
         self.tap("in", at(12, 9, d=date(2027, 2, 4)))
-        self.assertEqual((self.p.minutes_charged, self.p.excess_minutes), (129, 9))
+        self.assertEqual((self.p.minutes_charged, self.p.excess_minutes), (129, 4))
 
     def test_over_balance_recorded(self):
         from .models import PassOpeningUsage
@@ -218,7 +218,7 @@ class GateTests(TestCase):
         self.close(self.hr, at(15), what="close", time_in="2027-02-03T12:40", remark="")
         self.assertIsNone(self.p.tapped_in_at)  # remark required
         self.close(self.hr, at(15), what="close", time_in="2027-02-03T12:40", remark="Gate logbook: 12:40 PM")
-        self.assertEqual((self.p.status, self.p.minutes_charged, self.p.excess_minutes), (P.COMPLETED, 160, 40))
+        self.assertEqual((self.p.status, self.p.minutes_charged, self.p.excess_minutes), (P.COMPLETED, 160, 35))
         self.assertTrue(self.p.actions.filter(action="hr_close").exists())
 
     def test_staff_and_supervisor_cannot_close(self):

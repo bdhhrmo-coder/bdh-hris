@@ -8,7 +8,7 @@ number) and can see the day's passes on the Gate page.
 Charging happens on Tap In (or when HRMO reviews a missed tap that completes
 the pair):
   minutes charged  = actual whole minutes, seconds ignored, no rounding
-  excess minutes   = minutes over 2 hours, beyond the 5-minute grace
+  excess minutes   = minutes beyond the 5-minute grace over 2 hours
   over balance     = charged minutes the balance did not cover
 Excess and over-balance minutes are time not covered (undertime for
 permanent staff, hours not rendered for COSP/PGSS). They are recorded and
@@ -95,7 +95,7 @@ def tap_in_problem(acting, p):
 def complete(p, user, note=""):
     """Charge the pass from its two gate times and close it."""
     minutes, excess = rules.charged_minutes(p.tapped_out_at, p.tapped_in_at)
-    available = rules.balance_minutes(p.employee, p.pass_date.year, exclude_pk=p.pk)
+    available = rules.balance_minutes(p.employee, p.pass_date.year, exclude_pk=p.pk, on=p.pass_date)
     p.minutes_charged = minutes
     p.excess_minutes = excess
     p.over_balance_minutes = max(0, minutes - max(available, 0))

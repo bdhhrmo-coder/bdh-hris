@@ -1,6 +1,6 @@
 """
-Personal Out-on-Pass (CLAUDE.md section 13B; BDH-ADM-AO-01 as revised by the
-pending DICR, Rev 1; slip BDH-ADM-AO-01F16).
+Personal Out-on-Pass (CLAUDE.md section 13B; BDH-ADM-AO-01 Rev 1 as issued by
+Memorandum No. 010, s. 2026; slip BDH-ADM-AO-01F16).
 
 Stage 1 (2026-11-14): the records and the rules checker only (rules.py).
 Filing screens, routing, Tap Out / Tap In and the slip come in later stages.
@@ -174,6 +174,18 @@ class OutOnPass(models.Model):
     @property
     def is_special(self):
         return self.kind in self.SPECIAL_KINDS
+
+    @property
+    def uncovered_minutes(self):
+        """Time not covered (Memorandum No. 010, s. 2026, 11.1): beyond the
+        grace over 2 hours or beyond the balance (both are the last minutes of
+        the pass, so the larger, never the sum), or all of an emergency pass
+        that was not approved. Zero for an approved exception (9.1)."""
+        if self.kind == self.EMERGENCY and self.status == self.REJECTED:
+            return self.planned_minutes
+        if self.status != self.COMPLETED or self.kind == self.EXCEPTION:
+            return 0
+        return max(self.excess_minutes or 0, self.over_balance_minutes or 0)
 
     def may_view_document(self, acting_employee):
         from .routing import may_view_proof

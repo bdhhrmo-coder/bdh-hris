@@ -493,7 +493,7 @@ Must include:
 
 ## 13B. Out-on-Pass module (owner decisions 2026-11-14; BRANCH `feature/out-on-pass`, merge only after the pilot Go/No-Go)
 
-Rule set: BDH-ADM-AO-01 Rev 0 (effective 2027-01-01) **as revised by the pending DICR (Rev 1)**, slip form BDH-ADM-AO-01F16. The COH must sign Rev 1 before the Dec 18 test. Do not merge to main, and do not change leave, CTO or approval logic, without the owner's say-so.
+Rule set: **BDH-ADM-AO-01 Rev 1, issued by Memorandum No. 010, s. 2026** (Dec 22, 2026; effective Jan 1, 2027; replaces Rev 0), slip form BDH-ADM-AO-01F16 Rev 1. See §34 for the points corrected against it. Do not merge to main, and do not change leave, CTO or approval logic, without the owner's say-so.
 
 **Start date (owner decision 2026-11-24, Option B; merged to main the same day):** the module is on main ahead of the policy, so until `OUT_ON_PASS_START_DATE` (env `BDH_HRIS_OUT_ON_PASS_START`, default **2027-01-11**, the day the HRIS takes over from the Google Sheets tracker; blank = in use) its menu items and the Out-on-Pass waiting count are hidden and every page shows "not yet in use" (`outonpass/availability.py`, `in_use_required` in `urls.py`). Only HR Administration → Out-on-Pass Setup stays open, so HR can enter COSP/PGSS contract periods ahead of time. No data is changed. The module's own tests switch it on (`setUpModule`).
 
@@ -1054,3 +1054,15 @@ Plan: Claude Doc "BDH HRMS Recruitment Management Module: Stage 1 Review and Imp
 ## 33. test-r7 tweaks before the Go/No-Go (owner 2026-12-17; branch `test-r7`, not merged)
 - **Footer on the login page only:** the page footer (§21) is no longer on logged-in pages (`templates/base.html`) or the public help pages (`help_base.html`); only `registration/login.html` includes it. Settings, text and print rule unchanged. Tests: `accounts/test_site_footer.py`.
 - **CSC Form No. 6 printable from submission (replaces the 2026-11-18 print timing and Part B's "once For Capitol approval" for regular leave):** the filer prints their own CSC Form No. 6 as soon as it is submitted, at every step; never returned, rejected or cancelled (`leave/permissions.py print_wait_reason`, regular route only). HR still prints any stage; nobody else (Part B unchanged). The COSP form 01F04-A (digital stamps) still waits for the COH's approval. Salary item 7 before HR records = the current salary (§16 Item 3). Tests: `leave/tests.py PrintOnlyWhenChainCompleteTests`, `leave/test_csc6_print.py`.
+
+## 34. Out-on-Pass aligned with Memorandum No. 010, s. 2026 (owner 2026-12-22; branch `oop-memo-010`, from main a0b6f6f, not merged)
+The signed memo is the reference (§13B). Compared rule by rule; corrected (no migration):
+- **7.4 excess:** only the minutes beyond the 5-minute grace over 2 hours (130 minutes = 5 excess; was 10).
+- **4.2 / 4.3 COSP hours:** a contract's hours count from its first day, not before, and none are left once the contract ends without a renewal (`allowance_minutes(..., on=date)`).
+- **11.1 time not covered:** an emergency pass the COH rejected is listed for HR in full. "To enter (min)" (`OutOnPass.uncovered_minutes`) is the larger of excess and over-balance, never the sum. **9.1:** an approved exception is 0, "not undertime".
+- **9.4 proof:** HR who only recorded a gate time, closed the pass or recorded the COH's pass no longer sees the proof.
+- **5.1.5 with 9.2:** the unit limit also counts completed passes (gate times), which matters for emergency passes. The Supervisor's coverage tick also confirms the unit limit (13).
+- **12.3 year-end balances:** "All balances" PDF / Excel on the monthly report (`report.balances_table`).
+- **14.1 / 14.2:** a pass dated before `OUT_ON_PASS_START_DATE` is refused (it is on the Google Sheets tracker).
+- **Open (owner):** 8.1.5 / 9.1 "the COH alone ... if not available, not approved": today an OIC for the COH may decide special passes (the general OIC rule). Unchanged until the owner decides.
+- Tests: `outonpass/test_memo010.py`.

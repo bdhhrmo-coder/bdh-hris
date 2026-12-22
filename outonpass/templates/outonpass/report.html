@@ -8,6 +8,8 @@
   <button type="submit">Show</button>
   <a class="btn btn-secondary" href="?month={{ month_value }}&format=xlsx">Excel</a>
   <a class="btn btn-secondary" href="?month={{ month_value }}&format=pdf" target="_blank">PDF</a>
+  <a class="btn btn-secondary" href="?balances=pdf&year={{ r.year }}" target="_blank">All balances {{ r.year }} (PDF)</a>
+  <a class="btn btn-secondary" href="?balances=xlsx&year={{ r.year }}">All balances {{ r.year }} (Excel)</a>
 </form>
 <p class="muted">{{ r.label }}. Passes pending, approved or completed in the month. Hours are actual minutes from Tap Out to Tap In.</p>
 
@@ -36,9 +38,9 @@
 
 <h2>Time not covered <small class="muted">(HR enters these as minor attendance corrections)</small></h2>
 <div class="card"><div class="table-scroll"><table>
-  <tr><th>Pass no.</th><th>Employee</th><th>Employment</th><th>Date</th><th>Charged</th><th>Excess (min)</th><th>Not covered by balance (min)</th><th>Note</th></tr>
-  {% for p in r.not_covered %}<tr><td><a href="{% url 'outonpass:detail' p.pk %}">{{ p.pass_number }}</a></td><td>{{ p.employee.full_name }}</td><td>{{ p.employee.get_employment_status_display }}</td><td>{{ p.pass_date|date:"M d" }}</td><td>{{ p.minutes_charged|hm }}</td><td>{{ p.excess_minutes }}</td><td>{{ p.over_balance_minutes }}</td><td>{% if p.kind == "EXCEPTION" %}Exception approved by the COH{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="8" class="empty-note">None.</td></tr>{% endfor %}
+  <tr><th>Pass no.</th><th>Employee</th><th>Employment</th><th>Date</th><th>Charged</th><th>Excess (min)</th><th>Not covered by balance (min)</th><th>To enter (min)</th><th>Note</th></tr>
+  {% for p in r.not_covered %}<tr><td><a href="{% url 'outonpass:detail' p.pk %}">{{ p.pass_number }}</a></td><td>{{ p.employee.full_name }}</td><td>{{ p.employee.get_employment_status_display }}</td><td>{{ p.pass_date|date:"M d" }}</td><td>{% if p.minutes_charged is not None %}{{ p.minutes_charged|hm }}{% endif %}</td><td>{{ p.excess_minutes|default_if_none:"" }}</td><td>{{ p.over_balance_minutes|default_if_none:"" }}</td><td><strong>{{ p.uncovered_minutes }}</strong></td><td>{{ p.not_covered_note }}</td></tr>
+  {% empty %}<tr><td colspan="9" class="empty-note">None.</td></tr>{% endfor %}
 </table></div></div>
 
 {% if r.not_back or r.unused %}
