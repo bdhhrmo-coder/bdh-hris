@@ -132,12 +132,14 @@ def waiting_for(acting_employee):
 
 def may_view_proof(acting_employee, p):
     """Proof is confidential (CLAUDE.md 13B): the filer, the Supervisor step
-    and the approver only - not HR, unless HR is one of them."""
+    and the approver only - not HR, unless HR is one of them. HR recording a
+    gate time, closing a pass or recording the COH's own pass does not count
+    (Memorandum No. 010, s. 2026, 9.4)."""
     if acting_employee is None:
         return False
     if acting_employee.pk == p.employee_id:
         return True
-    acted = {a.acted_by_id for a in p.actions.all()}
-    if acting_employee.user_id in acted:
+    acted = {a.acted_by_id for a in p.actions.all() if a.action in (ENDORSE, APPROVE, RETURN, REJECT)}
+    if not p.recorded_only and acting_employee.user_id in acted:
         return True
     return acting_employee.pk in _ids(endorsers_for([p.employee])) | _ids(approvers(p))

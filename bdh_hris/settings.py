@@ -352,7 +352,7 @@ PERFORMANCE_START_DATE = date.fromisoformat(_pm_start) if _pm_start else None
 # this period has run out (owner decision 2026-12-06, 4B).
 PM_MR_FILING_DAYS = 15
 
-# Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, pending). Policy numbers
+# Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, Memorandum No. 010, s. 2026). Policy numbers
 # kept here, not in code. Minutes unless the name says hours.
 OUT_ON_PASS_RULES = {
     "REGULAR_HOURS_PER_YEAR": 12,

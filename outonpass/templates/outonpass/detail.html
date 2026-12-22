@@ -19,6 +19,7 @@
     <tr><th>Reason</th><td>{{ p.get_reason_type_display }}: {{ p.reason|linebreaksbr }}</td></tr>
     {% if p.kind == "THIRD" %}<tr><th>Proof</th><td>{% if proofs is None %}{% if has_proof %}Attached (confidential){% else %}None{% endif %}{% else %}{% for d in proofs %}<a href="{% url 'documents:document_download' d.pk %}">{{ d.original_filename }}</a>{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}{% endif %}</td></tr>
     {% elif proofs %}<tr><th>Attachment</th><td>{% for d in proofs %}<a href="{% url 'documents:document_download' d.pk %}">{{ d.original_filename }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>{% endif %}
+    {% if p.status == "REJECTED" and p.uncovered_minutes %}<tr><th>Time not covered</th><td><span class="text-danger">{{ p.uncovered_minutes|hm }}</span> <span class="muted">(emergency pass not approved: undertime for permanent employees; hours not rendered for COSP and PGSS)</span></td></tr>{% endif %}
     {% if p.covering_staff %}<tr><th>Staff covering the unit</th><td>{{ p.covering_staff }}</td></tr>{% endif %}
     {% if p.confirmed_coverage %}<tr><th>Supervisor confirmed</th><td>Unit can be covered; no surge or Code activation{% if p.confirmed_shift_hours %}; not in the first or last hour of the shift{% endif %}</td></tr>{% endif %}
   </table>
@@ -44,7 +45,7 @@
     <tr><th>Minutes charged</th><td><strong>{{ p.minutes_charged|hm }}</strong> (actual minutes, no rounding)</td></tr>
     <tr><th>Excess over 2 hours</th><td>{% if p.excess_minutes %}<span class="text-danger">{{ p.excess_minutes }} min</span>{% else %}None{% endif %}</td></tr>
     <tr><th>Not covered by the balance</th><td>{% if p.over_balance_minutes %}<span class="text-danger">{{ p.over_balance_minutes }} min</span>{% else %}None{% endif %}</td></tr>
-    {% if p.excess_minutes or p.over_balance_minutes %}<tr><th></th><td class="muted">{% if p.kind == "EXCEPTION" %}Approved as an exception by the Chief of Hospital.{% else %}Time not covered: undertime for permanent employees; hours not rendered for COSP and PGSS.{% endif %}</td></tr>{% endif %}
+    {% if p.excess_minutes or p.over_balance_minutes %}<tr><th></th><td class="muted">{% if p.kind == "EXCEPTION" %}Approved as an exception by the Chief of Hospital: not charged as undertime.{% else %}Time not covered: undertime for permanent employees; hours not rendered for COSP and PGSS.{% endif %}</td></tr>{% endif %}
     {% endif %}
   </table>
   {% if is_owner and p.status != "COMPLETED" %}
@@ -125,7 +126,7 @@
   <form method="post" action="{% url 'outonpass:action' p.pk %}" x-data="{ remark: '' }">
     {% csrf_token %}
     {% if supervisor_step %}
-    <p><label><input type="checkbox" name="confirmed_coverage"> The unit can be covered.</label></p>
+    <p><label><input type="checkbox" name="confirmed_coverage"> The unit can be covered, and no more than 2 of its employees will be out at the same time.</label></p>
     <p><label><input type="checkbox" name="confirmed_no_surge"> There is no surge or Code activation.</label></p>
     {% if needs_shift %}<p><label><input type="checkbox" name="confirmed_shift_hours"> The pass is not in the first or last hour of the employee's shift (no approved duty schedule this month, so the system cannot check it).</label></p>{% endif %}
     {% if p.kind == "THIRD" %}<p><label>Staff covering the unit <input type="text" name="covering_staff" maxlength="255" required></label></p>{% endif %}

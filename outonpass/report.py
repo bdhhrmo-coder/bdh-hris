@@ -7,10 +7,13 @@ third passes in 3 or more months of the year (for supervisor review).
 Display only - every figure comes from the pass records and rules.py.
 """
 
+from calendar import monthrange
 from collections import OrderedDict
 from datetime import date
 
 from django.conf import settings
+from django.db.models import Q
+from django.utils import timezone
 
 from employees.models import Employee
 
@@ -29,6 +32,30 @@ def area_of(e):
     if units:
         return ", ".join(units)
     return ", ".join(s.name for s in e.sections.all()) or "(no section)"
+
+
+def not_covered_note(p):
+    if p.kind == P.EXCEPTION:
+        return f"Exception approved by the COH for {rules.hm(p.planned_minutes)}: not undertime"
+    if p.status == P.REJECTED:
+        return "Emergency pass not approved: the whole time"
+    return ""
+
+
+def balances_table(year):
+    """(heading, header, rows): every employee's allowance, use and balance for
+    the year (Memorandum No. 010, s. 2026, 12.1 and 12.3), including former
+    staff with passes that year."""
+    rows = []
+    for e in (Employee.objects.filter(Q(is_active=True, archived_at__isnull=True)
+                                      | Q(out_on_passes__pass_date__year=year)).distinct()
+              .prefetch_related("units", "sections").order_by("surname", "first_name")):
+        allowance, used, held = (rules.allowance_minutes(e, year), rules.used_minutes(e, year),
+                                 rules.held_minutes(e, year))
+        rows.append([e.full_name, area_of(e), e.get_employment_status_display(), rules.hm(allowance), rules.hm(used),
+                     rules.hm(held), rules.hm(allowance - used - held)])
+    return (f"Balances for {year}, as of {timezone.localdate():%b %d, %Y}. Unused hours are not carried over.",
+            ["Employee", "Unit / Section", "Employment", "Allowance", "Used", "On hold", "Balance"], rows)
 
 
 def monthly(year, month):
@@ -57,6 +84,11 @@ def monthly(year, month):
     special = [p for p in passes if p.is_special]
     not_covered = [p for p in passes if p.status == P.COMPLETED and ((p.excess_minutes or 0) or
                                                                      (p.over_balance_minutes or 0))]
+    # The employee left, but the COH did not approve the emergency pass (Memorandum No. 010, s. 2026, 11.1).
+    not_covered += list(P.objects.filter(pass_date__year=year, pass_date__month=month, kind=P.EMERGENCY,
+                                         status=P.REJECTED).select_related("employee").order_by("pass_date"))
+    for p in not_covered:
+        p.not_covered_note = not_covered_note(p)
 
     # Staff with third passes in 3 or more months of the year (policy: review by the supervisor).
     third_months = {}
@@ -67,13 +99,15 @@ def monthly(year, month):
     repeaters = [(e, sorted(third_months[e.pk])) for e in Employee.objects.filter(pk__in=repeat_ids)]
 
     on = date(year, month, 1)
+    month_end = date(year, month, monthrange(year, month)[1])
+    as_of = max(on, min(month_end, timezone.localdate()))
     low = []
     for e in (Employee.objects.filter(is_active=True, archived_at__isnull=True)
               .prefetch_related("units", "sections")):
-        allowance = rules.allowance_minutes(e, year)
+        allowance = rules.allowance_minutes(e, year, on=as_of)
         if allowance <= 0:
             continue
-        bal = rules.balance_minutes(e, year)
+        bal = rules.balance_minutes(e, year, on=as_of)
         if bal <= low_balance_minutes():
             low.append({"employee": e, "area": area_of(e), "allowance": allowance, "balance": bal})
     low.sort(key=lambda r: (r["balance"], r["employee"].surname))
@@ -104,10 +138,11 @@ def export_tables(r):
            hm(p.minutes_charged) if p.minutes_charged is not None else ""] for p in r["special"]]),
         ("Time not covered (HR: minor attendance correction)", ["Pass no.", "Employee", "Employment", "Date",
                                                                 "Charged", "Excess (min)",
-                                                                "Not covered by balance (min)", "Note"],
+                                                                "Not covered by balance (min)", "To enter (min)",
+                                                                "Note"],
          [[p.pass_number, p.employee.full_name, p.employee.get_employment_status_display(), f"{p.pass_date:%b %d}",
            hm(p.minutes_charged or 0), p.excess_minutes or 0, p.over_balance_minutes or 0,
-           "Exception approved by the COH" if p.kind == P.EXCEPTION else ""] for p in r["not_covered"]]),
+           p.uncovered_minutes, p.not_covered_note] for p in r["not_covered"]]),
         ("Out, not back (HR to close)", ["Pass no.", "Employee", "Date", "Expected in", "Tapped out"],
          [[p.pass_number, p.employee.full_name, f"{p.pass_date:%b %d}", f"{p.time_in:%I:%M %p}",
            f"{p.tapped_out_at:%I:%M %p}"] for p in r["not_back"]]),
