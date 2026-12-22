@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Notices of Vacancy{% endblock %}
+{% block content %}
+<h1>Notices of Vacancy</h1>
+<p class="muted">HR prepares the Notice of Vacancy (BDH-ADM-HR-01F02) from a request that finished its route; the COH approves it. A posting is open from its start date to its deadline.</p>
+{% include "recruitment/_tabs.html" with section="postings" %}
+{% if ready %}<div class="card"><h2 class="mt-0">Ready to post</h2>
+  <p class="muted">Requests that finished their route and have no Notice of Vacancy yet.</p>
+  <table><tr><th>Request</th><th>Position</th><th>Section</th><th></th></tr>
+  {% for r in ready %}<tr><td><a href="{% url 'recruitment:request' r.pk %}">{{ r.reference }}</a></td><td>{{ r.position_title }}{% if r.item %} (item {{ r.item.item_no }}){% endif %}</td><td>{{ r.section|default:"—" }}</td>
+    <td><a class="btn" href="{% url 'recruitment:posting_new' %}?request={{ r.pk }}">Prepare notice</a></td></tr>{% endfor %}
+  </table></div>{% endif %}
+<nav class="tab-row" aria-label="Notice views">
+  <a class="tab{% if tab == 'waiting' %} is-active{% endif %}" href="?tab=waiting">Waiting for me{% if n_waiting %} <span class="pill">{{ n_waiting }}</span>{% endif %}</a>
+  <a class="tab{% if tab == 'open' %} is-active{% endif %}" href="?tab=open">Not yet closed</a>
+  <a class="tab{% if tab == 'all' %} is-active{% endif %}" href="?tab=all">All</a>
+</nav>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Vacancy ID</th><th>Position</th><th>Section</th><th>Posting period</th><th>Applications</th><th>Status</th></tr>
+  {% for row in rows %}<tr>
+    <td style="white-space:nowrap"><a href="{% url 'recruitment:posting' row.p.pk %}">{{ row.p.vacancy_id }}</a></td>
+    <td>{{ row.p.position_title }}{% if row.p.vacancies > 1 %} ({{ row.p.vacancies }}){% endif %}</td>
+    <td>{{ row.p.section|default:"—" }}</td>
+    <td style="white-space:nowrap">{{ row.p.posted_on|date:"M j" }} - {{ row.p.closing_date|date:"M j, Y" }}</td>
+    <td>{{ row.n }}</td>
+    <td><span class="badge {{ row.badge }}">{{ row.phase }}</span></td>
+  </tr>{% empty %}<tr><td colspan="6" class="empty-note">{% if tab == "waiting" %}Nothing is waiting for you.{% else %}No notices yet.{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

@@ -10,9 +10,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from employees.permissions import get_acting_employee
-from orgstructure.models import Section
 
 from . import plantilla as P
+from . import postings as PQ
 from . import requests as Q
 from .models import PlantillaItem, RecruitmentRequest as RR
 
@@ -59,9 +59,6 @@ def _form_data(request, track):
     if track == RR.PLANTILLA:
         pk = request.POST.get("item")
         data["item"] = PlantillaItem.objects.filter(pk=pk).first() if (pk or "").isdigit() else None
-    else:
-        pk = request.POST.get("section")
-        data["section"] = Section.objects.filter(pk=pk).first() if (pk or "").isdigit() else None
     return data
 
 
@@ -70,11 +67,15 @@ def _render_form(request, acting, track, r=None, values=None):
     if track == RR.PLANTILLA:
         open_req = Q.open_request_by_item()
         items = [i for i in P.vacant_items() if i.pk not in open_req or (r and r.item_id == i.pk)]
+        if not Q.is_hr(acting):  # an immediate head files only for vacant items of their own section
+            mine = Q.head_sections(acting)
+            items = [i for i in items if i.section_id in mine]
         if r and r.item and r.item not in items:
             items.insert(0, r.item)
     return render(request, "recruitment/request_form.html", {
-        "track": track, "r": r, "v": values or {}, "items": items, "sections": Q.cosp_sections(acting),
-        "funding_choices": RR.FUNDING_CHOICES, "track_label": dict(RR.TRACK_CHOICES)[track],
+        "track": track, "r": r, "v": values or {}, "items": items, "areas": [(Q.area_key(s, u), Q.area_label(s, u)) for s, u in Q.head_areas(acting)],
+        "reasons": RR.REASON_CHOICES, "natures": RR.NATURE_CHOICES, "modes": RR.MODE_CHOICES,
+        "funding_choices": RR.FUNDING_CHOICES, "is_hr": Q.is_hr(acting), "track_label": dict(RR.TRACK_CHOICES)[track],
         "route_text": Q.route_text(track)})
 
 
@@ -85,7 +86,8 @@ def request_new(request):
     if track not in dict(RR.TRACK_CHOICES):
         raise Http404
     if not Q.may_prepare(acting, track):
-        raise PermissionDenied("Plantilla requests are prepared by HR; COSP requests by the section head.")
+        raise PermissionDenied("Recruitment requests are filed by the immediate head (unit or section head); "
+                               "HR may also file plantilla requests.")
     if request.method == "POST":
         try:
             r = Q.file_request(acting, request.user, track, _form_data(request, track))
@@ -116,7 +118,11 @@ def request_edit(request, pk):
             for m in exc.messages:
                 messages.error(request, m)
         return _render_form(request, acting, r.track, r=r, values=request.POST)
-    values = {"item": str(r.item_id or ""), "section": str(r.section_id or ""), "position_title": r.position_title,
+    values = {"item": str(r.item_id or ""), "area": Q.area_key(r.section, r.unit) if r.section else "",
+              "position_title": r.position_title, "date_required": r.date_required.isoformat() if r.date_required else "",
+              "vacancy_reason": r.vacancy_reason, "vacancy_reason_other": r.vacancy_reason_other, "nature": r.nature,
+              "replaces_name": r.replaces_name, "hiring_mode": r.hiring_mode, "education_req": r.education_req,
+              "preferred_quals": r.preferred_quals,
               "workers_needed": r.workers_needed, "funding": r.funding, "duration_months": r.duration_months or "",
               "duties": r.duties, "justification": r.justification}
     return _render_form(request, acting, r.track, r=r, values=values)
@@ -130,6 +136,9 @@ def request_detail(request, pk):
     return render(request, "recruitment/request_detail.html", {
         "r": r, "stage": Q.stage_text(r), "step": step, "step_word": Q.ROLE_WORD[step[1]] if step else "",
         "may_act": Q.may_act(acting, request.user, r), "may_capitol": Q.may_record_capitol(acting, r),
+        "may_file": Q.may_mark_filed(acting, request.user, r),
+        "postings": r.postings.all() if P.sees_list(acting) else [],
+        "may_post": PQ.may_prepare(acting) and PQ.request_ready(r),
         "may_edit": Q.may_edit(acting, r), "may_cancel": Q.may_cancel(acting, r),
         "actions": r.actions.select_related("acted_by__employee"), "route_text": Q.route_text(r.track),
         "is_final": r.status == Q.FINAL[r.track]})
@@ -154,6 +163,8 @@ def request_act(request, pk):
         elif what in ("forward", "capitol_approve", "capitol_return", "capitol_reject"):
             Q.record_capitol(acting, request.user, r, what, _date(request.POST.get("on_date")),
                              request.POST.get("reference"), request.POST.get("remark"))
+        elif what == "mark_filed":
+            Q.mark_filed(acting, request.user, r, request.POST.get("remark"))
         elif what == "cancel":
             Q.cancel(acting, request.user, r, request.POST.get("remark"))
         else:

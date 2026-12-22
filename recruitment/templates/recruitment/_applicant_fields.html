@@ -1,0 +1,13 @@
+<div class="grid-2">
+  <label>Surname <span aria-hidden="true">*</span> <input type="text" name="surname" value="{{ v.surname|default:'' }}" maxlength="80" required></label>
+  <label>First name <span aria-hidden="true">*</span> <input type="text" name="first_name" value="{{ v.first_name|default:'' }}" maxlength="80" required></label>
+  <label>Middle name <input type="text" name="middle_name" value="{{ v.middle_name|default:'' }}" maxlength="80"></label>
+  <label>Name extension <input type="text" name="name_ext" value="{{ v.name_ext|default:'' }}" maxlength="10" placeholder="Jr., III"></label>
+  <label>Date of birth <span aria-hidden="true">*</span> <input type="date" name="birth_date" value="{{ v.birth_date|default:'' }}" required></label>
+  <label>Mobile number <input type="tel" name="mobile" value="{{ v.mobile|default:'' }}" maxlength="30"></label>
+  <label>Email <input type="email" name="email" value="{{ v.email|default:'' }}" maxlength="254"></label>
+  <label>Address <input type="text" name="address" value="{{ v.address|default:'' }}" maxlength="255"></label>
+</div>
+<p class="field-help">An email address or a mobile number is required, so the notices can reach the applicant.</p>
+<label>Works at BDH now (internal applicant)
+  <select name="employee" data-picker><option value="">No</option>{% for e in employees %}<option value="{{ e.pk }}" {% if v.employee_id|stringformat:"s" == e.pk|stringformat:"s" or v.employee == e.pk|stringformat:"s" %}selected{% endif %}>{{ e.full_name }}</option>{% endfor %}</select></label>

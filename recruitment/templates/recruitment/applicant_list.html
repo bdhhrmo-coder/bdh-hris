@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Applicants{% endblock %}
+{% block content %}
+<h1>Applicants</h1>
+<p class="muted">Everyone who applied, entered once by HR. Unsuccessful applicants' records are kept 3 years after the deadline of their last application; Kaagapay deletes nothing by itself.</p>
+{% include "recruitment/_tabs.html" with section="applicants" %}
+<form method="get" class="filter-bar card"><label>Name or Control No. <input type="search" name="q" value="{{ q }}"></label><button type="submit">Search</button></form>
+<div class="card"><div class="table-scroll"><table>
+  <tr><th>Applicant</th><th>Date of birth</th><th>Applications</th></tr>
+  {% for a in rows %}<tr><td><a href="{% url 'recruitment:applicant' a.pk %}">{{ a.surname }}, {{ a.first_name }}{% if a.middle_name %} {{ a.middle_name|slice:":1" }}.{% endif %}{% if a.name_ext %} {{ a.name_ext }}{% endif %}</a>{% if a.employee_id %} <span class="pill">BDH staff</span>{% endif %}</td>
+    <td>{{ a.birth_date|date:"M j, Y" }}</td>
+    <td>{% for x in a.applications.all %}<a href="{% url 'recruitment:application' x.pk %}">{{ x.control_no }}</a> ({{ x.posting.vacancy_id }}){% if not forloop.last %}, {% endif %}{% endfor %}</td></tr>
+  {% empty %}<tr><td colspan="3" class="empty-note">{% if q %}No applicant matches.{% else %}No applicants yet.{% endif %}</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

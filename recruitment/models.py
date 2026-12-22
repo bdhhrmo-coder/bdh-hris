@@ -101,9 +101,10 @@ class RecruitmentRequest(models.Model):
     TRACK_CHOICES = [(PLANTILLA, "Plantilla item"), (COSP, "COSP")]
 
     SUBMITTED = "SUBMITTED"
-    ENDORSED = "ENDORSED"
+    ENDORSED = "ENDORSED"  # Phase 1 only (HR Administrator step, removed 2026-12-22); never set now
     RECOMMENDED = "RECOMMENDED"
     APPROVED = "APPROVED"
+    FILED = "FILED"
     FORWARDED = "FORWARDED"
     CAPITOL_APPROVED = "CAPITOL_APPROVED"
     RETURNED = "RETURNED"
@@ -111,7 +112,7 @@ class RecruitmentRequest(models.Model):
     CANCELLED = "CANCELLED"
     STATUS_CHOICES = [
         (SUBMITTED, "Submitted"), (ENDORSED, "Endorsed by HR"), (RECOMMENDED, "Recommended by the AO"),
-        (APPROVED, "Approved by the COH"), (FORWARDED, "Forwarded to the Capitol"),
+        (APPROVED, "Approved by the COH"), (FILED, "Filed by HR"), (FORWARDED, "Forwarded to the Capitol"),
         (CAPITOL_APPROVED, "Approved by the Capitol"), (RETURNED, "Returned"), (REJECTED, "Disapproved"),
         (CANCELLED, "Cancelled"),
     ]
@@ -122,17 +123,38 @@ class RecruitmentRequest(models.Model):
     FUNDING_CHOICES = [(FUND_PGP, "PGP (Provincial Government of Palawan)"), (FUND_LGU, "LGU (Local Government Unit)"),
                        (FUND_OTHER, "Other (state it in the justification)")]
 
+    # BDH-ADM-HR-01F01 (Manpower Requisition Form) items 3, 7-10, 12-13 (owner decision P3, 2026-12-22).
+    REASON_CHOICES = [("RESIGNATION", "Resignation"), ("RETIREMENT", "Retirement"), ("DEATH", "Death"),
+                      ("TERMINATION", "Termination / dismissal"), ("TRANSFER", "Transfer"),
+                      ("NEW", "New / newly created position"), ("OTHER", "Other")]
+    NATURE_NEW = "NEW"
+    NATURE_REPLACEMENT = "REPLACEMENT"
+    NATURE_ADDITIONAL = "ADDITIONAL"
+    NATURE_CHOICES = [(NATURE_NEW, "New"), (NATURE_REPLACEMENT, "Replacement"), (NATURE_ADDITIONAL, "Additional")]
+    MODE_CHOICES = [("ORIGINAL", "Original appointment (no incumbent)"),
+                    ("PROMOTION", "Promotion (next-in-rank considered first)"), ("TRANSFER", "Transfer"),
+                    ("EXTERNAL", "External hiring")]
+
     reference = models.CharField(max_length=20, unique=True)
     track = models.CharField(max_length=10, choices=TRACK_CHOICES)
     item = models.ForeignKey(PlantillaItem, on_delete=models.PROTECT, null=True, blank=True, related_name="requests")
     section = models.ForeignKey("orgstructure.Section", on_delete=models.PROTECT, null=True, blank=True,
                                 related_name="+")
+    unit = models.ForeignKey("orgstructure.Unit", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     position_title = models.CharField("Position", max_length=150)
+    date_required = models.DateField("Date required", null=True, blank=True)
+    vacancy_reason = models.CharField("Reason for vacancy", max_length=15, choices=REASON_CHOICES, blank=True)
+    vacancy_reason_other = models.CharField("Other reason", max_length=150, blank=True)
+    nature = models.CharField("Nature of request", max_length=12, choices=NATURE_CHOICES, blank=True)
+    replaces_name = models.CharField("Employee to replace", max_length=150, blank=True)
+    hiring_mode = models.CharField("Recommended mode of hiring", max_length=10, choices=MODE_CHOICES, blank=True)
+    education_req = models.TextField("Educational requirement", blank=True)
+    preferred_quals = models.TextField("Preferred qualifications / experience", blank=True)
     workers_needed = models.PositiveSmallIntegerField("Number needed", default=1)
     funding = models.CharField("Funding source", max_length=10, choices=FUNDING_CHOICES, blank=True)
     duration_months = models.PositiveSmallIntegerField("Contract length (months)", null=True, blank=True)
     duties = models.TextField("Main duties", blank=True)
-    justification = models.TextField("Why the post must be filled")
+    justification = models.TextField("Why the post must be filled", blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=SUBMITTED)
     filed_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="recruitment_requests")
     filed_at = models.DateTimeField(auto_now_add=True)
@@ -166,7 +188,7 @@ class RecruitmentRequestAction(models.Model):
         ordering = ["acted_at", "pk"]
 
     LABELS = {"file": "Filed", "resubmit": "Resubmitted", "endorse": "Endorsed (HR Administrator)",
-              "recommend": "Recommended (AO)", "approve": "Approved (COH)", "return": "Returned",
+              "recommend": "Recommended (AO)", "approve": "Approved (COH)", "mark_filed": "Filed by HR", "edit": "Edited", "return": "Returned",
               "reject": "Disapproved", "cancel": "Cancelled", "forward": "Forwarded to the Capitol (recorded by HR)",
               "capitol_approve": "Approved by the Capitol (recorded by HR)",
               "capitol_return": "Returned by the Capitol (recorded by HR)",
@@ -175,3 +197,183 @@ class RecruitmentRequestAction(models.Model):
     @property
     def label(self):
         return self.LABELS.get(self.action, self.action.replace("_", " ").capitalize())
+
+
+# --- Phase 2: Notice of Vacancy, applicants and applications (owner decisions P1-P3, 2026-12-22) -------------
+
+# BDH-ADM-HR-01F03 Part A, in the form's order. HR ticks the ones a posting asks for (F02 "documents required").
+DOCUMENTS = [
+    ("letter", "Application letter"),
+    ("pds", "Personal Data Sheet (CS Form No. 212) with Work Experience Sheet"),
+    ("eligibility", "Certificate of Eligibility / PRC License (photocopy; original shown)"),
+    ("tor", "Transcript of Records / Diploma"),
+    ("training", "Certificates of relevant training or seminars"),
+    ("employment", "Certificate of employment / service record"),
+    ("clearance", "NBI or Police Clearance"),
+    ("rating", "Most recent performance rating (promotion or transfer applicants)"),
+]
+DOCUMENT_LABELS = dict(DOCUMENTS)
+DEFAULT_DOCUMENTS = ["letter", "pds", "eligibility", "tor", "training"]
+
+
+class VacancyPosting(models.Model):
+    """A Notice of Vacancy (BDH-ADM-HR-01F02): HR prepares it from an approved request, the COH approves it
+    (P2). Open or closed is worked out from the dates, never stored."""
+
+    DRAFT = "DRAFT"
+    FOR_APPROVAL = "FOR_APPROVAL"
+    RETURNED = "RETURNED"
+    APPROVED = "APPROVED"
+    CANCELLED = "CANCELLED"
+    STATUS_CHOICES = [(DRAFT, "Draft"), (FOR_APPROVAL, "Waiting: COH"), (RETURNED, "Returned to HR"),
+                      (APPROVED, "Approved by the COH"), (CANCELLED, "Cancelled")]
+
+    vacancy_id = models.CharField("Vacancy ID", max_length=20, unique=True)
+    request = models.ForeignKey(RecruitmentRequest, on_delete=models.PROTECT, related_name="postings")
+    position_title = models.CharField("Position", max_length=150)
+    item_no = models.CharField("Item No.", max_length=50, blank=True)
+    salary_grade = models.CharField("Salary grade", max_length=10, blank=True)
+    salary = models.CharField("Salary", max_length=80, blank=True, help_text='e.g. "27,000.00 / month"')
+    vacancies = models.PositiveSmallIntegerField("Number of vacancies", default=1)
+    section = models.ForeignKey("orgstructure.Section", on_delete=models.PROTECT, null=True, blank=True,
+                                related_name="+")
+    benefits = models.TextField("Benefits and other perks", blank=True)
+    qs_education = models.TextField("Education", blank=True)
+    qs_experience = models.TextField("Work experience", blank=True)
+    qs_training = models.TextField("Training", blank=True)
+    qs_eligibility = models.TextField("Eligibility", blank=True)
+    qs_certification = models.TextField("Certification", blank=True)
+    general_function = models.TextField("Brief description of the general function", blank=True)
+    duties = models.TextField("Duties and responsibilities", blank=True)
+    documents = models.JSONField("Documents required", default=list, blank=True)
+    other_documents = models.CharField("Other position-specific requirements", max_length=300, blank=True)
+    how_to_apply = models.TextField("How to submit", blank=True)
+    posted_on = models.DateField("Posting starts")
+    closing_date = models.DateField("Deadline for submission")
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=DRAFT)
+    prepared_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-posted_on", "-pk"]
+
+    def __str__(self):
+        return f"{self.vacancy_id} {self.position_title}"
+
+    def checklist_items(self):
+        """(key, label) of every document this posting asks for, "other" last."""
+        out = [(k, DOCUMENT_LABELS[k]) for k, _ in DOCUMENTS if k in (self.documents or [])]
+        if self.other_documents:
+            out.append(("other", self.other_documents))
+        return out
+
+
+class VacancyPostingAction(models.Model):
+    posting = models.ForeignKey(VacancyPosting, on_delete=models.CASCADE, related_name="actions")
+    action = models.CharField(max_length=20)
+    notes = models.CharField(max_length=500, blank=True)
+    acted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+")
+    acted_at = models.DateTimeField(auto_now_add=True)
+    acting_capacity = models.CharField(max_length=10, blank=True, default="")
+    acting_for = models.ForeignKey("employees.Employee", null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name="+")
+
+    class Meta:
+        ordering = ["acted_at", "pk"]
+
+    LABELS = {"create": "Draft prepared", "edit": "Draft edited", "submit": "Sent to the COH",
+              "resubmit": "Sent again to the COH", "approve": "Approved (COH)", "return": "Returned to HR",
+              "cancel": "Cancelled", "start_moved": "Posting start moved to the approval date"}
+
+    @property
+    def label(self):
+        return self.LABELS.get(self.action, self.action)
+
+
+class Applicant(models.Model):
+    """A person who applied, entered once by HR (D1: no public form). Kept 3 years when unsuccessful (D8,
+    display only; nothing is deleted by the system)."""
+
+    surname = models.CharField(max_length=80)
+    first_name = models.CharField("First name", max_length=80)
+    middle_name = models.CharField("Middle name", max_length=80, blank=True)
+    name_ext = models.CharField("Name extension", max_length=10, blank=True)
+    birth_date = models.DateField("Date of birth")
+    mobile = models.CharField(max_length=30, blank=True)
+    email = models.EmailField(blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    employee = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+", help_text="Only if the applicant works at BDH now.")
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["surname", "first_name", "pk"]
+
+    def __str__(self):
+        return self.full_name
+
+    @property
+    def full_name(self):
+        parts = [self.first_name, (self.middle_name[:1] + ".") if self.middle_name else "", self.surname,
+                 self.name_ext]
+        return " ".join(p for p in parts if p)
+
+
+class Application(models.Model):
+    RECEIVED = "RECEIVED"
+    INCOMPLETE = "INCOMPLETE"
+    COMPLETE = "COMPLETE"
+    WITHDRAWN = "WITHDRAWN"
+    STATUS_CHOICES = [(RECEIVED, "Received, documents not yet checked"), (INCOMPLETE, "Incomplete"),
+                      (COMPLETE, "Documents complete"), (WITHDRAWN, "Withdrawn")]
+    HOW_CHOICES = [("IN_PERSON", "In person"), ("EMAIL", "By email"), ("MAIL", "By mail or courier")]
+    # Checklist values (F03 Part A).
+    DOC_COMPLETE = "C"
+    DOC_INCOMPLETE = "I"
+    DOC_NA = "NA"
+    DOC_CHOICES = [(DOC_COMPLETE, "Complete"), (DOC_INCOMPLETE, "Incomplete"), (DOC_NA, "Not applicable")]
+
+    control_no = models.CharField("Control No.", max_length=12, unique=True)
+    posting = models.ForeignKey(VacancyPosting, on_delete=models.PROTECT, related_name="applications")
+    applicant = models.ForeignKey(Applicant, on_delete=models.PROTECT, related_name="applications")
+    received_on = models.DateField("Date received")
+    received_how = models.CharField("How received", max_length=10, choices=HOW_CHOICES)
+    checklist = models.JSONField(default=dict, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=RECEIVED)
+    complete_by = models.DateField("Complete the documents by", null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["control_no"]
+        constraints = [models.UniqueConstraint(fields=["posting", "applicant"], name="one_application_per_posting")]
+
+    def __str__(self):
+        return self.control_no
+
+    @property
+    def late(self):
+        """Received outside the posting period (F03 Part C); a flag for the HRMPSB, never a block."""
+        p = self.posting
+        return self.received_on > p.closing_date or self.received_on < p.posted_on
+
+
+class ApplicationAction(models.Model):
+    application = models.ForeignKey(Application, on_delete=models.CASCADE, related_name="actions")
+    action = models.CharField(max_length=20)
+    notes = models.CharField(max_length=500, blank=True)
+    acted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+")
+    acted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["acted_at", "pk"]
+
+    LABELS = {"receive": "Application received", "checklist": "Documents checked", "withdraw": "Withdrawn",
+              "applicant_edit": "Applicant details changed", "reopen": "Withdrawal undone"}
+
+    @property
+    def label(self):
+        return self.LABELS.get(self.action, self.action)

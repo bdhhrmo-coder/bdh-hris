@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ p.vacancy_id }} Notice of Vacancy{% endblock %}
+{% block content %}
+<div class="no-print split-row spread">
+  <p><a href="{% url 'recruitment:posting' p.pk %}">&larr; {{ p.vacancy_id }}</a></p>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head">
+    <img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">NOTICE OF VACANCY</h1>
+      <p class="mt-0 field-help">{{ form_code }} &middot; Vacancy ID {{ p.vacancy_id }}</p></div>
+  </header>
+  <table>
+    <tr><th style="width:32%">Position</th><td><strong>{{ p.position_title|upper }}</strong></td></tr>
+    <tr><th>Number of vacancies</th><td>{{ p.vacancies }}</td></tr>
+    <tr><th>Item No.</th><td>{{ p.item_no|default:"N/A" }}</td></tr>
+    <tr><th>Salary grade</th><td>{{ p.salary_grade|default:"—" }}</td></tr>
+    <tr><th>Salary</th><td>{{ p.salary|default:"—" }}</td></tr>
+    {% if p.benefits %}<tr><th>Benefits and other perks</th><td>{{ p.benefits|linebreaksbr }}</td></tr>{% endif %}
+    {% if p.section %}<tr><th>Place of assignment</th><td>{{ p.section }}</td></tr>{% endif %}
+  </table>
+  <h2>Minimum qualification standards</h2>
+  <table>
+    <tr><th style="width:32%">Education</th><td>{{ p.qs_education|linebreaksbr|default:"—" }}</td></tr>
+    <tr><th>Work experience</th><td>{{ p.qs_experience|linebreaksbr|default:"—" }}</td></tr>
+    <tr><th>Training</th><td>{{ p.qs_training|linebreaksbr|default:"—" }}</td></tr>
+    <tr><th>Eligibility</th><td>{{ p.qs_eligibility|linebreaksbr|default:"—" }}</td></tr>
+    {% if p.qs_certification %}<tr><th>Certification</th><td>{{ p.qs_certification|linebreaksbr }}</td></tr>{% endif %}
+  </table>
+  {% if p.general_function %}<h2>Brief description of the general function</h2><p>{{ p.general_function|linebreaksbr }}</p>{% endif %}
+  {% if p.duties %}<h2>Statement of duties and responsibilities</h2><ul>{% for line in p.duties.splitlines %}{% if line.strip %}<li>{{ line }}</li>{% endif %}{% endfor %}</ul>{% endif %}
+  <p>Interested and qualified applicants, including persons with disability (PWD) and members of indigenous communities, regardless of age, sex, civil status, religion, political affiliation, sexual orientation and gender identity and expression (SOGIE), are encouraged to apply. Only applications with complete requirements as listed below will be considered.</p>
+  <p>{{ p.how_to_apply|linebreaksbr }}</p>
+  <ol>
+    {% if "letter" in p.documents %}<li>Letter of application, stating the position applied for{% if coh %}, addressed to {{ coh.name }}, {{ coh.position }}{% if ao %}, through {{ ao.name }}, {{ ao.position }}{% endif %}{% endif %}</li>{% endif %}
+    {% for k, l in docs %}{% if k != "letter" %}<li>{{ l }}</li>{% endif %}{% endfor %}
+  </ol>
+  <p><strong>Deadline for submission of applications: {{ p.closing_date|date:"F j, Y" }}</strong></p>
+  {% if stamp %}<p class="nov-stamp">Approved: <strong>{{ stamp.name }}</strong>{% if stamp.position %}, {{ stamp.position }}{% endif %}<br><span class="field-help">Digitally approved in {{ system.short }}, {{ stamp.when|date:"M j, Y g:i A" }}</span></p>{% endif %}
+  <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }}. {{ system.full }}.</p>
+</div>
+{% endblock %}

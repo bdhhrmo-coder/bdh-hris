@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ app.control_no }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:posting' app.posting.pk %}">&larr; {{ app.posting.vacancy_id }}</a></p>
+<h1>Application {{ app.control_no }}</h1>
+<p><span class="badge {% if app.status == 'COMPLETE' %}badge-approved{% elif app.status == 'WITHDRAWN' or app.status == 'INCOMPLETE' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ app.get_status_display }}</span>
+  {% if app.late %}<span class="badge badge-not-approved">Late: received outside the posting period</span>{% endif %}</p>
+<div class="card"><table>
+  <tr><th>Applicant</th><td><a href="{% url 'recruitment:applicant' app.applicant.pk %}">{{ app.applicant.full_name }}</a></td></tr>
+  <tr><th>Vacancy</th><td>{{ app.posting.vacancy_id }}: {{ app.posting.position_title }} (deadline {{ app.posting.closing_date|date:"M j, Y" }})</td></tr>
+  <tr><th>Received</th><td>{{ app.received_on|date:"M j, Y" }}, {{ app.get_received_how_display|lower }}</td></tr>
+  {% if app.complete_by %}<tr><th>Complete the documents by</th><td>{{ app.complete_by|date:"M j, Y" }}</td></tr>{% endif %}
+</table></div>
+
+<div class="card"><h2 class="mt-0">Documents (screening checklist, F03 Part A)</h2>
+<p class="muted">Tick what the applicant gave. The documents themselves stay in the HR mailbox or the folder.</p>
+{% if may_check and app.status != "WITHDRAWN" %}
+<form method="post" action="{% url 'recruitment:application_act' app.pk %}">{% csrf_token %}
+  <table><tr><th>Document</th>{% for k, l in doc_choices %}<th>{{ l }}</th>{% endfor %}</tr>
+  {% for key, label, value in rows %}<tr><td>{{ label }}</td>{% for k, l in doc_choices %}<td><input type="radio" name="doc_{{ key }}" value="{{ k }}" aria-label="{{ label }}: {{ l }}" {% if value == k %}checked{% endif %}></td>{% endfor %}</tr>{% endfor %}
+  </table>
+  <label>If incomplete: complete the documents by (optional) <input type="date" name="complete_by" value="{{ app.complete_by|date:'Y-m-d' }}"></label>
+  <button type="submit" name="what" value="checklist">Save the checklist</button>
+</form>
+{% else %}
+<table><tr><th>Document</th><th>Status</th></tr>{% for key, label, value in rows %}<tr><td>{{ label }}</td><td>{% if value == "C" %}Complete{% elif value == "I" %}Incomplete{% elif value == "NA" %}Not applicable{% else %}Not checked{% endif %}</td></tr>{% endfor %}</table>
+{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">Notice to the applicant</h2>
+<p class="muted">Copy the text into an email to {{ app.applicant.email|default:"the applicant" }}{% if not app.applicant.email and app.applicant.mobile %} or send it by text to {{ app.applicant.mobile }}{% endif %}. Kaagapay does not send it.</p>
+{% for key, title, text in notices %}<div x-data="{ copied: false }" class="mt-1">
+  <h3>{{ title }}</h3>
+  <textarea rows="9" readonly id="notice-{{ key }}" style="width:100%">{{ text }}</textarea>
+  <button type="button" class="btn-secondary" @click="navigator.clipboard.writeText(document.getElementById('notice-{{ key }}').value).then(() => { copied = true; setTimeout(() => copied = false, 2000) })">Copy text</button>
+  <span role="status" x-show="copied">Copied.</span>
+</div>{% endfor %}
+</div>
+
+<div class="card"><h2 class="mt-0">History</h2>
+<table><tr><th>When</th><th>Step</th><th>By</th><th>Note</th></tr>
+{% for a in actions %}<tr><td style="white-space:nowrap">{{ a.acted_at|date:"M j, Y g:i A" }}</td><td>{{ a.label }}</td><td>{{ a.acted_by|short_name }}</td><td>{{ a.notes }}</td></tr>{% endfor %}
+</table></div>
+
+{% if may_check %}<details class="card"><summary>{% if app.status == "WITHDRAWN" %}Undo the withdrawal{% else %}Mark as withdrawn{% endif %}</summary>
+<form method="post" action="{% url 'recruitment:application_act' app.pk %}" class="mt-1" x-data="{ rem: '' }">{% csrf_token %}
+  <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="400" size="60"></label>
+  {% if app.status == "WITHDRAWN" %}<button type="submit" name="what" value="reopen" :disabled="!rem.trim()">Undo</button>
+  {% else %}<button type="submit" name="what" value="withdraw" class="btn-danger" :disabled="!rem.trim()">Mark as withdrawn</button>{% endif %}
+</form></details>{% endif %}
+{% endblock %}

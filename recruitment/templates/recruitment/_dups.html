@@ -1,0 +1,8 @@
+{% if dups %}<div class="card" role="alert" style="border-left:4px solid var(--color-warning, #b7791f)">
+  <h2 class="mt-0">Possible duplicate</h2>
+  <p>These applicant records may be the same person:</p>
+  <table><tr><th>Name</th><th>Date of birth</th><th>Email</th><th>Mobile</th>{% if pick %}<th></th>{% endif %}</tr>
+  {% for d in dups %}<tr><td><a href="{% url 'recruitment:applicant' d.pk %}" target="_blank" rel="noopener">{{ d.full_name }}</a></td><td>{{ d.birth_date|date:"M j, Y" }}</td><td>{{ d.email|default:"—" }}</td><td>{{ d.mobile|default:"—" }}</td>
+    {% if pick %}<td><button type="submit" name="existing" value="{{ d.pk }}" class="btn-secondary">Use this record</button></td>{% endif %}</tr>{% endfor %}
+  </table>
+</div>{% endif %}

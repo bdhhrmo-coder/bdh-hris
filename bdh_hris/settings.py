@@ -338,6 +338,16 @@ LICENSE_RULES = {
 # reminder this many days before the due date.
 PER_DIEM_RULES = {"LIQUIDATE_WITHIN_WORKING_DAYS": 5, "REMINDER_DAYS_BEFORE": 5}
 
+# Recruitment, Phase 2 (CLAUDE.md §29). MIN_POSTING_DAYS: the BDH Merit Selection Plan's posting period
+# (calendar days; a shorter one is warned, never blocked). KEEP_YEARS: unsuccessful applicants' records (D8,
+# display only, nothing is deleted). APPLY_EMAIL: the recruitment mailbox printed on the Notice of Vacancy
+# (server .env only, never in git; blank = "submit in person").
+RECRUITMENT_RULES = {
+    "MIN_POSTING_DAYS": 15,
+    "KEEP_YEARS": 3,
+    "APPLY_EMAIL": os.environ.get("BDH_HRIS_RECRUITMENT_EMAIL", "").strip(),
+}
+
 # Performance Management start date (owner decision 2026-12-02, Option A): the
 # module's code goes live with Deploy 1, but until this date its menu items,
 # home card, waiting counts and daily jobs are off and its pages say "not yet in

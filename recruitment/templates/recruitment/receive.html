@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Record an application: {{ p.vacancy_id }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:posting' p.pk %}">&larr; {{ p.vacancy_id }}</a></p>
+<h1>Record an application</h1>
+<p class="muted">{{ p.vacancy_id }}: {{ p.position_title }}. Posting period {{ p.posted_on|date:"M j" }} to {{ p.closing_date|date:"M j, Y" }}; an application received outside it is recorded and flagged as late. Documents are not uploaded: keep them in the HR mailbox or the folder, and tick the checklist on the next page.</p>
+<form method="post" class="card" style="max-width:880px">{% csrf_token %}
+  {% include "recruitment/_dups.html" with pick=1 %}
+  <h2 class="mt-0">Received</h2>
+  <div class="grid-2">
+    <label>Date received <span aria-hidden="true">*</span> <input type="date" name="received_on" value="{{ v.received_on|default:'' }}" required></label>
+    <label>How received <span aria-hidden="true">*</span>
+      <select name="received_how" required><option value=""></option>{% for k, l in hows %}<option value="{{ k }}" {% if v.received_how == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  </div>
+  <h2>Applicant</h2>
+  {% include "recruitment/_applicant_fields.html" %}
+  {% if dups %}<label class="checkbox"><input type="checkbox" name="confirm_new" value="1"> This is a different person: make a new applicant record</label>{% endif %}
+  <p><button type="submit">Record the application</button></p>
+</form>
+{% endblock %}

@@ -207,6 +207,19 @@ def _rows_from_recruitment():
         rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": a.label,
                      "detail": f"{r.reference} {r.position_title}" + (f": {a.notes}" if a.notes else ""),
                      "actor": a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    # Phase 2: notices of vacancy, and each application by Control No. only (no applicant names here).
+    from recruitment.models import ApplicationAction, VacancyPostingAction
+
+    for a in VacancyPostingAction.objects.select_related("posting", "acted_by"):
+        p = a.posting
+        rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": f"Notice of Vacancy: {a.label}",
+                     "detail": f"{p.vacancy_id} {p.position_title}" + (f": {a.notes}" if a.notes else ""),
+                     "actor": a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    for a in ApplicationAction.objects.select_related("application__posting", "acted_by"):
+        app = a.application
+        rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": f"Application: {a.label}",
+                     "detail": f"{app.control_no} ({app.posting.vacancy_id})" + (f": {a.notes}" if a.notes else ""),
+                     "actor": a.acted_by, "employee_ids": set(), "employee_display": "—"})
     return rows
 
 

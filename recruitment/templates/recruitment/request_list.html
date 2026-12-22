@@ -2,10 +2,10 @@
 {% block title %}Recruitment Requests{% endblock %}
 {% block content %}
 <h1>Recruitment Requests</h1>
-<p class="muted">A request to fill a vacancy. Plantilla: prepared by HR, endorsed by the HR Administrator, recommended by the AO, approved by the COH, then forwarded to the Capitol; HR records the Capitol's action (the Governor appoints). COSP: filed by the section head and decided inside BDH.</p>
+<p class="muted">A request to fill a vacancy (Manpower Requisition, BDH-ADM-HR-01F01). The immediate head files it, the AO recommends, the COH approves and HR marks it filed. Plantilla requests (HR may also file them) then go to the Capitol; HR records the Capitol's action (the Governor appoints). COSP requests are decided inside BDH.</p>
 {% include "recruitment/_tabs.html" with section="requests" %}
 <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.6rem">
-  {% if may_plantilla %}<a class="btn" href="{% url 'recruitment:plantilla' %}?tab=vacant">New plantilla request (pick a vacant item)</a>{% endif %}
+  {% if may_plantilla %}<a class="btn" href="{% url 'recruitment:request_new' %}?track=PLANTILLA">New plantilla request</a>{% endif %}
   {% if may_cosp %}<a class="btn" href="{% url 'recruitment:request_new' %}?track=COSP">New COSP request</a>{% endif %}
 </div>
 <nav class="tab-row" aria-label="Request views">
@@ -21,9 +21,9 @@
   {% for row in rows %}<tr>
     <td style="white-space:nowrap"><a href="{% url 'recruitment:request' row.r.pk %}">{{ row.r.reference }}</a></td>
     <td>{% if row.r.item %}Item {{ row.r.item.item_no }}{% else %}COSP{% if row.r.workers_needed > 1 %} ({{ row.r.workers_needed }}){% endif %}{% endif %}</td>
-    <td>{{ row.r.position_title }}</td><td>{{ row.r.section|default:"—" }}</td>
+    <td>{{ row.r.position_title }}</td><td>{% if row.r.unit %}{{ row.r.unit.name }}, {% endif %}{{ row.r.section|default:"—" }}</td>
     <td style="white-space:nowrap">{{ row.r.filed_at|date:"M j, Y" }}<br><span class="muted">{{ row.r.filed_by.full_name }}</span></td>
-    <td><span class="badge {% if row.r.status == 'REJECTED' or row.r.status == 'RETURNED' or row.r.status == 'CANCELLED' %}badge-not-approved{% elif row.r.status == 'CAPITOL_APPROVED' or row.r.status == 'APPROVED' and row.r.track == 'COSP' %}badge-approved{% else %}badge-pending{% endif %}">{{ row.stage }}</span></td>
+    <td><span class="badge {% if row.r.status == 'REJECTED' or row.r.status == 'RETURNED' or row.r.status == 'CANCELLED' %}badge-not-approved{% elif row.r.status == 'CAPITOL_APPROVED' or row.r.status == 'FILED' and row.r.track == 'COSP' %}badge-approved{% else %}badge-pending{% endif %}">{{ row.stage }}</span></td>
   </tr>{% empty %}<tr><td colspan="6" class="empty-note">{% if tab == "waiting" %}Nothing is waiting for you.{% else %}No requests yet.{% endif %}</td></tr>{% endfor %}
 </table></div></div>
 {% endblock %}

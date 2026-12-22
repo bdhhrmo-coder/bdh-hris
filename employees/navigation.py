@@ -78,7 +78,9 @@ MENU = [
         ("Performance Reviews and Contests", "performance:reviews", "award", "pm_reviewer",
          "Performance results to review and contests to decide.", ""),
         ("Recruitment Requests", "recruitment:requests", "user-round", "rec_approver",
-         "Requests to fill a vacancy, to endorse or approve.", ""),
+         "Requests to fill a vacancy, to recommend or approve.", ""),
+        ("Notices of Vacancy", "recruitment:postings", "megaphone", "rec_nov_approver",
+         "Notices of Vacancy for the COH to approve.", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
          "Staff requests to change their records.", ""),
         ("Officer-in-Charge (OIC)", "oic_home", "calendar-clock", "can_designate_oic",
@@ -115,10 +117,14 @@ MENU = [
         ("Vehicle Report", "vehicles:report", "chart-column", "veh_trips", "Month, quarter or year: trips, km, use, response, incidents.", ""),
         ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
     ]),
-    ("recruitment", "Recruitment", "user-round", "Plantilla list and recruitment requests.", [
+    ("recruitment", "Recruitment", "user-round", "Plantilla, requests, notices of vacancy and applicants.", [
         ("Plantilla List", "recruitment:plantilla", "list", "rec_list", "Items, holders and vacancies (Provincial HRMO copy).", ""),
         ("Recruitment Requests", "recruitment:requests", "file-plus", "rec_requests",
          "Requests to fill a vacancy: plantilla and COSP.", ""),
+        ("Notices of Vacancy", "recruitment:postings", "megaphone", "rec_postings",
+         "Prepare, approve and post notices of vacancy.", ""),
+        ("Applicants", "recruitment:applicants", "users", "rec_applicants",
+         "Applications received, document checklists and notices.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
@@ -200,7 +206,7 @@ QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_que
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
                     "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions",
-                    "recruitment:requests"}
+                    "recruitment:requests", "recruitment:postings"}
 
 
 def _flags(request, acting):
@@ -294,6 +300,12 @@ def _flags(request, acting):
     f["rec_requests"] = rec_sees_all(acting) or rec_may_prepare(acting)
     f["rec_approver"] = acting is not None and (acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)
                                                 or acting.has_role(RoleAssignment.ADMINISTRATIVE_OFFICER))
+    # Phase 2 (2026-12-22): notices of vacancy and applicants.
+    from recruitment.applications import sees_applicants as rec_sees_applicants
+    from recruitment.postings import sees_postings as rec_sees_postings
+    f["rec_postings"] = rec_sees_postings(acting)
+    f["rec_applicants"] = rec_sees_applicants(acting)
+    f["rec_nov_approver"] = acting is not None and acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)
     f["all"] = True
     return f
 

@@ -9,14 +9,20 @@
 <div class="card"><table>
   <tr><th>Kind</th><td>{{ r.get_track_display }}</td></tr>
   {% if r.item %}<tr><th>Plantilla item</th><td><a href="{% url 'recruitment:item' r.item.pk %}">{{ r.item.item_no }}</a> {{ r.item.position_title }}{% if r.item.salary_grade %}, SG {{ r.item.salary_grade }}{% endif %}{% if r.item.vacant_since and not r.item.current %} <span class="muted">(vacant since {{ r.item.vacant_since|date:"M j, Y" }})</span>{% endif %}</td></tr>{% endif %}
-  <tr><th>Section</th><td>{{ r.section|default:"—" }}</td></tr>
+  <tr><th>Requesting section / unit</th><td>{% if r.unit %}{{ r.unit.name }}, {% endif %}{{ r.section|default:"—" }}</td></tr>
+  <tr><th>Date required</th><td>{{ r.date_required|date:"M j, Y"|default:"—" }}</td></tr>
+  <tr><th>Reason for vacancy</th><td>{{ r.get_vacancy_reason_display|default:"—" }}{% if r.vacancy_reason_other %}: {{ r.vacancy_reason_other }}{% endif %}</td></tr>
+  <tr><th>Nature of request</th><td>{{ r.get_nature_display|default:"—" }}{% if r.replaces_name %} (replaces {{ r.replaces_name }}){% endif %}</td></tr>
+  <tr><th>Recommended mode of hiring</th><td>{{ r.get_hiring_mode_display|default:"—" }}</td></tr>
   {% if r.track == "COSP" %}
   <tr><th>Number needed</th><td>{{ r.workers_needed }}</td></tr>
   <tr><th>Contract length</th><td>{{ r.duration_months }} month{{ r.duration_months|pluralize }}</td></tr>
   <tr><th>Funding source</th><td>{{ r.get_funding_display }}</td></tr>
-  <tr><th>Main duties</th><td>{{ r.duties|linebreaksbr }}</td></tr>
   {% endif %}
-  <tr><th>Why the post must be filled</th><td>{{ r.justification|linebreaksbr }}</td></tr>
+  <tr><th>Duties</th><td>{{ r.duties|linebreaksbr|default:"—" }}</td></tr>
+  {% if r.education_req %}<tr><th>Educational requirement</th><td>{{ r.education_req|linebreaksbr }}</td></tr>{% endif %}
+  {% if r.preferred_quals %}<tr><th>Preferred qualifications</th><td>{{ r.preferred_quals|linebreaksbr }}</td></tr>{% endif %}
+  <tr><th>Justification</th><td>{{ r.justification|linebreaksbr|default:"—" }}</td></tr>
   <tr><th>Filed by</th><td>{{ r.filed_by.full_name }}, {{ r.filed_at|date:"M j, Y g:i A" }}</td></tr>
   {% if r.forwarded_on %}<tr><th>Forwarded to the Capitol</th><td>{{ r.forwarded_on|date:"M j, Y" }}{% if r.forward_ref %}, ref. {{ r.forward_ref }}{% endif %}</td></tr>{% endif %}
   {% if r.capitol_on %}<tr><th>Capitol's action</th><td>{{ r.capitol_on|date:"M j, Y" }}{% if r.capitol_ref %}, ref. {{ r.capitol_ref }}{% endif %}</td></tr>{% endif %}
@@ -28,14 +34,21 @@
   <h2 class="mt-0">Your step: {{ step_word }}</h2>
   <label>Remark <span class="muted">(required to return or disapprove)</span> <textarea name="remark" rows="2" x-model="rem" maxlength="500"></textarea></label>
   <div style="display:flex;gap:.5rem;flex-wrap:wrap">
-    <button type="submit" name="what" value="{{ step.0 }}">{% if step.0 == "endorse" %}Endorse{% elif step.0 == "recommend" %}Recommend approval{% else %}Approve{% endif %}</button>
+    <button type="submit" name="what" value="{{ step.0 }}">{% if step.0 == "recommend" %}Recommend approval{% else %}Approve{% endif %}</button>
     <button type="submit" name="what" value="return" class="btn-secondary" :disabled="!rem.trim()">Return</button>
     <button type="submit" name="what" value="reject" class="btn-danger" :disabled="!rem.trim()">Disapprove</button>
   </div>
 </form>{% endif %}
 
+{% if may_file %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="card">{% csrf_token %}
+  <h2 class="mt-0">Your step: HR files the request</h2>
+  <p class="muted">The "For HRS use only" box of the form. {% if r.track == "PLANTILLA" %}After filing, record when it goes to the Capitol.{% else %}This is the last step; the vacancy can then be posted.{% endif %}</p>
+  <label>Note (optional) <input type="text" name="remark" maxlength="400" size="60"></label>
+  <button type="submit" name="what" value="mark_filed">Mark as filed</button>
+</form>{% endif %}
+
 {% if may_capitol %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="card" x-data="{ rem: '' }">{% csrf_token %}
-  {% if r.status == "APPROVED" %}
+  {% if r.status == "FILED" %}
   <h2 class="mt-0">Record: forwarded to the Capitol</h2>
   <div class="grid-2"><label>Date sent <input type="date" name="on_date" required></label>
     <label>Transmittal reference (optional) <input type="text" name="reference" maxlength="120"></label></div>
@@ -53,6 +66,11 @@
   </div>
   {% endif %}
 </form>{% endif %}
+
+{% if postings or may_post %}<div class="card"><h2 class="mt-0">Notice of Vacancy</h2>
+  {% for p in postings %}<p><a href="{% url 'recruitment:posting' p.pk %}">{{ p.vacancy_id }}</a> {{ p.get_status_display }}, {{ p.posted_on|date:"M j, Y" }} to {{ p.closing_date|date:"M j, Y" }}</p>{% endfor %}
+  {% if may_post %}<p><a class="btn" href="{% url 'recruitment:posting_new' %}?request={{ r.pk }}">Prepare the Notice of Vacancy</a></p>{% endif %}
+</div>{% endif %}
 
 <div class="card"><h2 class="mt-0">History</h2>
 <table><tr><th>When</th><th>Step</th><th>By</th><th>Remark</th></tr>

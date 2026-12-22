@@ -175,26 +175,36 @@ class HolderTests(TestCase):
         self.assertNotIn(("N-1", c.nurse.pk), why)
 
 
+F01 = {"date_required": date(2099, 1, 1), "vacancy_reason": "RESIGNATION", "nature": RR.NATURE_REPLACEMENT,
+       "replaces_name": "Former Nurse", "hiring_mode": "ORIGINAL"}
+
+
 class RequestTests(TestCase):
     def setUp(self):
         self.c = RCast()
-        load(self.c, [["N-2", "Nurse I", "11", "Nursing Service Section", None, None, date(2026, 10, 1), ""]])
+        load(self.c, [["N-2", "Nurse I", "11", "Nursing Service Section", None, None, date(2026, 10, 1), ""],
+                      ["L-1", "Medical Technologist I", "11", "Laboratory Section", None, None, date(2026, 10, 1), ""]])
         self.item = PlantillaItem.objects.get(item_no="N-2")
 
     def file(self, who=None, **kw):
         who = who or self.c.hrp
-        data = {"item": self.item, "justification": "Ward is short of nurses."}
+        data = dict(F01, item=self.item, justification="Ward is short of nurses.")
         data.update(kw)
         return Q.file_request(who, who.user, RR.PLANTILLA, data)
+
+    def to_coh(self, r):
+        c = self.c
+        Q.act(c.ao, c.ao.user, r, "recommend")
+        Q.act(c.coh, c.coh.user, r, "approve")
+        r.refresh_from_db()
+        return r
 
     def test_plantilla_route_to_the_capitol(self):
         c = self.c
         r = self.file()
         self.assertEqual(r.reference, f"REC-{timezone.localdate().year}-0001")
-        self.assertFalse(Q.may_act(c.coh, c.coh.user, r))  # HR Administrator first
-        Q.act(c.hradmin, c.hradmin.user, r, "endorse")
-        r.refresh_from_db()
-        self.assertEqual(Q.stage_text(r), "Waiting: AO")
+        self.assertEqual(Q.stage_text(r), "Waiting: AO")  # F01: no HR Administrator step (P3)
+        self.assertFalse(Q.may_act(c.hradmin, c.hradmin.user, r))
         self.assertFalse(Q.may_act(c.coh, c.coh.user, r))  # AO before COH
         Q.act(c.ao, c.ao.user, r, "recommend")
         r.refresh_from_db()
@@ -202,6 +212,13 @@ class RequestTests(TestCase):
         Q.act(c.coh, c.coh.user, r, "approve")
         r.refresh_from_db()
         self.assertEqual(r.status, RR.APPROVED)
+        self.assertFalse(Q.may_record_capitol(c.hradmin, r))  # HR files it first
+        with self.assertRaises(ValidationError):
+            Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate())
+        self.assertFalse(Q.may_mark_filed(c.hrp, c.hrp.user, r))  # the filer never files it
+        Q.mark_filed(c.hradmin, c.hradmin.user, r)
+        r.refresh_from_db()
+        self.assertEqual(Q.stage_text(r), "Filed by HR, waiting: HR to forward to the Capitol")
         self.assertFalse(Q.may_record_capitol(c.hrp, r))  # the filer never records it
         Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate(), "T-1")
         Q.record_capitol(c.hradmin, c.hradmin.user, r, "capitol_approve", timezone.localdate(), "Gov-1")
@@ -209,41 +226,67 @@ class RequestTests(TestCase):
         self.assertEqual(r.status, RR.CAPITOL_APPROVED)
         self.assertTrue(Notification.objects.filter(recipient=c.hrp, message__contains=r.reference).exists())
 
+    def test_immediate_head_files_for_own_section_only(self):
+        c = self.c
+        with self.assertRaises(ValidationError):  # N-2 is a Nursing item
+            self.file(who=c.labhead)
+        lab_item = PlantillaItem.objects.get(item_no="L-1")
+        r = self.file(who=c.labhead, item=lab_item)
+        self.assertEqual(r.section, c.lab)
+        r2 = self.file(who=c.unithead)  # an ER unit head, Nursing item
+        self.assertEqual(r2.unit, c.er)
+        self.assertTrue(Q.may_view(c.cn, r2))  # the Chief Nurse sees the section's requests
+        self.assertTrue(Q.may_view(c.unithead, r2))
+        self.assertFalse(Q.may_view(c.labhead, r2))
+        self.assertFalse(Q.may_prepare(c.nurse, RR.PLANTILLA))
+
+    def test_f01_fields_checked(self):
+        with self.assertRaises(ValidationError) as cm:
+            self.file(date_required=None, vacancy_reason="", nature="", hiring_mode="", replaces_name="")
+        msgs = " ".join(cm.exception.messages)
+        for words in ("date the post is required", "reason for the vacancy", "nature of the request",
+                      "mode of hiring"):
+            self.assertIn(words, msgs)
+        with self.assertRaises(ValidationError) as cm:
+            self.file(replaces_name="")
+        self.assertIn("employee to replace", " ".join(cm.exception.messages))
+        with self.assertRaises(ValidationError):  # other reason needs words
+            self.file(vacancy_reason="OTHER")
+        with self.assertRaises(ValidationError):  # a new post needs a justification
+            self.file(nature=RR.NATURE_NEW, justification="")
+        r = self.file(justification="")  # a replacement may skip it, as on the form
+        self.assertEqual(r.replaces_name, "Former Nurse")
+
     def test_no_self_and_no_two_steps(self):
         c = self.c
+        R.objects.create(employee=c.ao, role=R.HR_ADMINISTRATOR)
         r = self.file(who=c.hradmin)
-        self.assertFalse(Q.may_act(c.hradmin, c.hradmin.user, r))  # own request
-        self.assertTrue(Q.may_act(c.hradmin2, c.hradmin2.user, r))
-        R.objects.create(employee=c.hradmin2, role=R.CHIEF_OF_HOSPITAL)
-        Q.act(c.hradmin2, c.hradmin2.user, r, "endorse")
-        r.refresh_from_db()
-        self.assertFalse(Q.may_act(c.hradmin2, c.hradmin2.user, r))  # already acted in this cycle
+        self.assertFalse(Q.may_act(c.hradmin, c.hradmin.user, r))  # never at any step of their own
         Q.act(c.ao, c.ao.user, r, "recommend")
+        Q.act(c.coh, c.coh.user, r, "approve")
         r.refresh_from_db()
-        self.assertFalse(Q.may_act(c.hradmin2, c.hradmin2.user, r))  # holds COH too, but endorsed it
-        self.assertTrue(Q.may_act(c.coh, c.coh.user, r))
+        self.assertFalse(Q.may_mark_filed(c.ao, c.ao.user, r))  # holds HR too, but recommended it
+        self.assertTrue(Q.may_mark_filed(c.hrp, c.hrp.user, r))
+        self.assertFalse(Q.may_mark_filed(c.hradmin, c.hradmin.user, r))  # the filer
 
     def test_return_needs_remark_and_resubmit_restarts(self):
         c = self.c
         r = self.file()
         with self.assertRaises(ValidationError):
-            Q.act(c.hradmin, c.hradmin.user, r, "return", " ")
-        Q.act(c.hradmin, c.hradmin.user, r, "endorse")
+            Q.act(c.ao, c.ao.user, r, "return", " ")
         Q.act(c.ao, c.ao.user, r, "recommend")
         Q.act(c.coh, c.coh.user, r, "return", "Add the patient load figures.")
         r.refresh_from_db()
         self.assertEqual(r.status, RR.RETURNED)
-        Q.edit_request(c.hrp, c.hrp.user, r, {"item": self.item, "justification": "Ward is short; 40 beds."})
+        Q.edit_request(c.hrp, c.hrp.user, r, dict(F01, item=self.item, justification="Ward is short; 40 beds."))
         r.refresh_from_db()
         self.assertEqual(r.status, RR.SUBMITTED)
-        self.assertTrue(Q.may_act(c.hradmin, c.hradmin.user, r))  # starts again at the first step
+        self.assertTrue(Q.may_act(c.ao, c.ao.user, r))  # starts again at the first step
 
     def test_capitol_return_goes_back_to_the_filer(self):
         c = self.c
-        r = self.file()
-        Q.act(c.hradmin, c.hradmin.user, r, "endorse")
-        Q.act(c.ao, c.ao.user, r, "recommend")
-        Q.act(c.coh, c.coh.user, r, "approve")
+        r = self.to_coh(self.file())
+        Q.mark_filed(c.hradmin, c.hradmin.user, r)
         with self.assertRaises(ValidationError):  # before the COH approved it
             Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate() - timedelta(days=1))
         Q.record_capitol(c.hradmin, c.hradmin.user, r, "forward", timezone.localdate())
@@ -267,37 +310,45 @@ class RequestTests(TestCase):
         with self.assertRaises(ValidationError):
             self.file(item=other)
 
-    def test_cosp_route_section_head_files(self):
+    def test_cosp_route_immediate_head_files(self):
         c = self.c
-        data = {"section": c.lab, "position_title": "Laboratory Aide", "workers_needed": "2",
-                "duration_months": "6", "funding": RR.FUND_PGP, "duties": "Specimen runs",
-                "justification": "Two aides resigned."}
+        data = dict(F01, area=Q.area_key(c.lab), position_title="Laboratory Aide", workers_needed="2",
+                    duration_months="6", funding=RR.FUND_PGP, duties="Specimen runs", nature=RR.NATURE_ADDITIONAL,
+                    justification="Two more aides for the night shift.")
         with self.assertRaises(ValidationError):
             Q.file_request(c.hrp, c.hrp.user, RR.COSP, data)  # HR does not file COSP requests
         with self.assertRaises(ValidationError):
             Q.file_request(c.cn, c.cn.user, RR.COSP, data)  # not the head of that section
         r = Q.file_request(c.labhead, c.labhead.user, RR.COSP, data)
-        for who, action in ((c.hradmin, "endorse"), (c.ao, "recommend"), (c.coh, "approve")):
+        for who, action in ((c.ao, "recommend"), (c.coh, "approve")):
             self.assertTrue(Q.may_act(who, who.user, r), action)
             Q.act(who, who.user, r, action)
             r.refresh_from_db()
         self.assertEqual(r.status, RR.APPROVED)
+        self.assertTrue(Q.may_cancel(c.hradmin, r))
+        Q.mark_filed(c.hrp, c.hrp.user, r)
+        r.refresh_from_db()
+        self.assertEqual(r.status, Q.FINAL[RR.COSP])
         self.assertFalse(Q.may_record_capitol(c.hradmin, r))  # COSP never goes to the Capitol
+        self.assertFalse(Q.may_cancel(c.hradmin, r))
         self.assertTrue(Q.may_view(c.labhead, r))
         self.assertFalse(Q.may_view(c.cn, r))
+        # a unit head files for their own unit
+        r2 = Q.file_request(c.unithead, c.unithead.user, RR.COSP, dict(data, area=Q.area_key(c.nursing, c.er)))
+        self.assertEqual((r2.section, r2.unit), (c.nursing, c.er))
 
     def test_waiting_counts_and_audit(self):
         c = self.c
         r = self.file()
-        self.assertEqual(Q.waiting_count(c.hradmin, c.hradmin.user), 1)
-        self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 0)
-        Q.act(c.hradmin, c.hradmin.user, r, "endorse")
         self.assertEqual(Q.waiting_count(c.ao, c.ao.user), 1)
         self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 0)
         Q.act(c.ao, c.ao.user, r, "recommend")
         self.assertEqual(Q.waiting_count(c.coh, c.coh.user), 1)
+        Q.act(c.coh, c.coh.user, r, "approve")
+        self.assertEqual(Q.waiting_count(c.hradmin, c.hradmin.user), 1)  # HR to file
+        self.assertEqual(Q.waiting_count(c.hrp, c.hrp.user), 0)  # the filer
         acts = [x["action"] for x in audit_rows() if x["module"] == "Recruitment"]
-        self.assertIn("Endorsed (HR Administrator)", acts)
+        self.assertIn("Recommended (AO)", acts)
 
 
 class PageTests(TestCase):
@@ -315,8 +366,10 @@ class PageTests(TestCase):
         for who in (c.nurse, c.labhead):
             self.client.force_login(who.user)
             self.assertEqual(self.client.get(reverse("recruitment:plantilla")).status_code, 403)
-        self.client.force_login(c.labhead.user)  # section head: requests (COSP) only
+        self.client.force_login(c.labhead.user)  # section head: requests only
         self.assertEqual(self.client.get(reverse("recruitment:requests")).status_code, 200)
+        for name in ("recruitment:postings", "recruitment:applicants"):
+            self.assertEqual(self.client.get(reverse(name)).status_code, 403)
         self.client.force_login(c.nurse.user)
         self.assertEqual(self.client.get(reverse("recruitment:requests")).status_code, 403)
         self.client.force_login(c.hrp.user)  # HR Processor cannot load a copy
@@ -330,15 +383,13 @@ class PageTests(TestCase):
         self.assertContains(self.client.get(reverse("recruitment:plantilla") + "?tab=checks"), "What to check")
         self.assertEqual(self.client.get(reverse("recruitment:plantilla") + "?format=xlsx").status_code, 200)
         self.assertContains(self.client.get(reverse("recruitment:item", args=[item.pk])), "Prepare a recruitment")
-        r = self.client.post(reverse("recruitment:request_new"), {"track": "PLANTILLA", "item": item.pk,
-                                                                   "justification": "Needed."})
+        r = self.client.post(reverse("recruitment:request_new"), {
+            "track": "PLANTILLA", "item": item.pk, "justification": "Needed.", "date_required": "2099-01-01",
+            "vacancy_reason": "RETIREMENT", "nature": "NEW", "hiring_mode": "EXTERNAL"})
         req = RR.objects.get()
         self.assertRedirects(r, reverse("recruitment:request", args=[req.pk]))
         self.client.force_login(c.hradmin.user)
-        self.assertContains(self.client.get(reverse("recruitment:requests")), req.reference)
-        self.client.post(reverse("recruitment:request_act", args=[req.pk]), {"what": "endorse"})
-        req.refresh_from_db()
-        self.assertEqual(req.status, RR.ENDORSED)
+        self.assertContains(self.client.get(reverse("recruitment:requests") + "?tab=all"), req.reference)
         self.client.force_login(c.ao.user)
         self.assertContains(self.client.get(reverse("homepage:home")), reverse("recruitment:requests"))
         page = self.client.get(reverse("recruitment:request", args=[req.pk]))

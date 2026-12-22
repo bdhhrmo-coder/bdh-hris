@@ -3,29 +3,46 @@
 {% block content %}
 <p><a href="{% if r %}{% url 'recruitment:request' r.pk %}{% else %}{% url 'recruitment:requests' %}{% endif %}">&larr; {% if r %}{{ r.reference }}{% else %}Recruitment Requests{% endif %}</a></p>
 <h1>{% if r %}{% if r.status == "RETURNED" %}Correct and resubmit {{ r.reference }}{% else %}Edit {{ r.reference }}{% endif %}{% else %}New recruitment request: {{ track_label }}{% endif %}</h1>
-<p class="muted">{{ route_text }}</p>
-<form method="post" class="card" style="max-width:880px">{% csrf_token %}
+<p class="muted">Manpower Requisition (BDH-ADM-HR-01F01). {{ route_text }}</p>
+<form method="post" class="card" style="max-width:880px" x-data="{ nature: '{{ v.nature|default:'' }}', reason: '{{ v.vacancy_reason|default:'' }}' }">{% csrf_token %}
   <input type="hidden" name="track" value="{{ track }}">
+  <h2 class="mt-0">Position</h2>
   {% if track == "PLANTILLA" %}
   <label>Vacant plantilla item <span aria-hidden="true">*</span>
     <select name="item" required><option value=""></option>
       {% for i in items %}<option value="{{ i.pk }}" {% if v.item == i.pk|stringformat:"s" %}selected{% endif %}>{{ i.item_no }} - {{ i.position_title }}{% if i.salary_grade %} (SG {{ i.salary_grade }}){% endif %}{% if i.section %}, {{ i.section }}{% endif %}{% if i.vacant_since %}, vacant since {{ i.vacant_since|date:"M j, Y" }}{% endif %}</option>{% endfor %}
     </select>
-    <span class="field-help">Only vacant, active items with no open request are listed.</span></label>
-  {% if not items %}<p class="text-warning">No vacant item without a request. Check the <a href="{% url 'recruitment:plantilla' %}?tab=vacant">Plantilla List</a>.</p>{% endif %}
+    <span class="field-help">Only vacant, active items with no open request are listed{% if not is_hr %}, in your own section{% endif %}.</span></label>
+  {% if not items %}<p class="text-warning">No vacant item without a request{% if is_hr %}. Check the <a href="{% url 'recruitment:plantilla' %}?tab=vacant">Plantilla List</a>{% else %} in your section{% endif %}.</p>{% endif %}
   {% else %}
   <div class="grid-2">
-    <label>Section <span aria-hidden="true">*</span>
-      <select name="section" required>{% for s in sections %}<option value="{{ s.pk }}" {% if v.section == s.pk|stringformat:"s" %}selected{% endif %}>{{ s }}</option>{% endfor %}</select></label>
+    <label>Requesting section or unit <span aria-hidden="true">*</span>
+      <select name="area" required>{% for k, l in areas %}<option value="{{ k }}" {% if v.area == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
     <label>Position <span aria-hidden="true">*</span> <input type="text" name="position_title" value="{{ v.position_title|default:'' }}" maxlength="150" required placeholder="e.g. Nursing Attendant"></label>
     <label>Number needed <span aria-hidden="true">*</span> <input type="number" name="workers_needed" value="{{ v.workers_needed|default:1 }}" min="1" max="50" required></label>
     <label>Contract length (months) <span aria-hidden="true">*</span> <input type="number" name="duration_months" value="{{ v.duration_months|default:'' }}" min="1" max="12" required></label>
     <label>Funding source <span aria-hidden="true">*</span>
       <select name="funding" required><option value=""></option>{% for k, l in funding_choices %}<option value="{{ k }}" {% if v.funding == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
   </div>
-  <label>Main duties <span aria-hidden="true">*</span> <textarea name="duties" rows="3" maxlength="4000" required>{{ v.duties|default:'' }}</textarea></label>
   {% endif %}
-  <label>Why the post must be filled <span aria-hidden="true">*</span> <textarea name="justification" rows="4" maxlength="4000" required placeholder="e.g. workload, patient load, service that stops without it">{{ v.justification|default:'' }}</textarea></label>
+  <div class="grid-2">
+    <label>Date required <span aria-hidden="true">*</span> <input type="date" name="date_required" value="{{ v.date_required|default:'' }}" required></label>
+    <label>Recommended mode of hiring <span aria-hidden="true">*</span>
+      <select name="hiring_mode" required><option value=""></option>{% for k, l in modes %}<option value="{{ k }}" {% if v.hiring_mode == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label>Reason for vacancy <span aria-hidden="true">*</span>
+      <select name="vacancy_reason" x-model="reason" required><option value=""></option>{% for k, l in reasons %}<option value="{{ k }}" {% if v.vacancy_reason == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label x-show="reason === 'OTHER'">Other reason <span aria-hidden="true">*</span> <input type="text" name="vacancy_reason_other" value="{{ v.vacancy_reason_other|default:'' }}" maxlength="150" placeholder="e.g. Non-renewal"></label>
+    <label>Nature of request <span aria-hidden="true">*</span>
+      <select name="nature" x-model="nature" required><option value=""></option>{% for k, l in natures %}<option value="{{ k }}" {% if v.nature == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+    <label x-show="nature === 'REPLACEMENT'">Name of employee to replace <span aria-hidden="true">*</span> <input type="text" name="replaces_name" value="{{ v.replaces_name|default:'' }}" maxlength="150"></label>
+  </div>
+  <h2>Details <span class="muted" x-show="nature === 'REPLACEMENT'" style="font-size:.9rem;font-weight:normal">(optional for a replacement, as on the form)</span></h2>
+  <label>Brief description of duties{% if track == "COSP" %} <span aria-hidden="true" x-show="nature !== 'REPLACEMENT'">*</span>{% endif %} <textarea name="duties" rows="3" maxlength="4000">{{ v.duties|default:'' }}</textarea></label>
+  <div class="grid-2">
+    <label>Educational requirement <textarea name="education_req" rows="2" maxlength="2000">{{ v.education_req|default:'' }}</textarea></label>
+    <label>Preferred qualifications / experience <textarea name="preferred_quals" rows="2" maxlength="2000">{{ v.preferred_quals|default:'' }}</textarea></label>
+  </div>
+  <label>Justification for the request <span aria-hidden="true" x-show="nature !== 'REPLACEMENT'">*</span> <textarea name="justification" rows="4" maxlength="4000" placeholder="Why the post must be filled now: workload, patient load, a service that stops without it">{{ v.justification|default:'' }}</textarea></label>
   <button type="submit">{% if r and r.status == "RETURNED" %}Resubmit{% elif r %}Save{% else %}File the request{% endif %}</button>
 </form>
 {% endblock %}

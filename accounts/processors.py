@@ -251,6 +251,7 @@ ACTION_MODELS = [
     "datechange.DateChangeAction", "schedules.ScheduleAction", "outonpass.OutOnPassAction",
     "outonpass.MissedTapAction", "joborders.JobOrderAction",
     "vehicles.VehicleRequestAction", "recruitment.RecruitmentRequestAction",
+    "recruitment.VacancyPostingAction",
 ]
 
 

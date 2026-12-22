@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{{ a.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:applicants' %}">&larr; Applicants</a></p>
+<h1>{{ a.full_name }}</h1>
+<div class="card"><table>
+  <tr><th>Date of birth</th><td>{{ a.birth_date|date:"M j, Y" }}</td></tr>
+  <tr><th>Mobile</th><td>{{ a.mobile|default:"—" }}</td></tr>
+  <tr><th>Email</th><td>{{ a.email|default:"—" }}</td></tr>
+  <tr><th>Address</th><td>{{ a.address|default:"—" }}</td></tr>
+  <tr><th>Works at BDH now</th><td>{% if a.employee %}{{ a.employee.full_name }}{% else %}No{% endif %}</td></tr>
+  {% if keep_until %}<tr><th>Keep the record until</th><td>{{ keep_until|date:"M j, Y" }} <span class="muted">(if not hired; 3 years after the last deadline)</span></td></tr>{% endif %}
+</table></div>
+<div class="card"><h2 class="mt-0">Applications</h2><table><tr><th>Control No.</th><th>Vacancy</th><th>Received</th><th>Documents</th></tr>
+  {% for x in apps %}<tr><td><a href="{% url 'recruitment:application' x.pk %}">{{ x.control_no }}</a></td><td><a href="{% url 'recruitment:posting' x.posting.pk %}">{{ x.posting.vacancy_id }}</a> {{ x.posting.position_title }}</td>
+    <td>{{ x.received_on|date:"M j, Y" }}{% if x.late %} <span class="badge badge-not-approved">Late</span>{% endif %}</td><td>{{ x.get_status_display }}</td></tr>{% endfor %}
+</table></div>
+{% if may_edit %}<details class="card"{% if v %} open{% endif %}><summary>Change the applicant's details</summary>
+<form method="post" class="mt-1">{% csrf_token %}
+  {% include "recruitment/_dups.html" %}
+  {% if v %}{% include "recruitment/_applicant_fields.html" %}{% else %}{% include "recruitment/_applicant_fields.html" with v=a %}{% endif %}
+  {% if dups %}<label class="checkbox"><input type="checkbox" name="confirm" value="1"> Save anyway: they are different people</label>{% endif %}
+  <button type="submit">Save</button>
+</form></details>{% endif %}
+{% endblock %}

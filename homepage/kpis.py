@@ -330,6 +330,8 @@ def waiting_for_me(acting_employee, user):
         items.append(("Ambulance trips to note", ambulance_note_count(acting_employee), "vehicles:ambulance"))
     from recruitment.requests import waiting_count as rec_waiting  # Recruitment Phase 1 (CLAUDE.md §29)
     items.append(("Recruitment requests", rec_waiting(acting_employee, user), "recruitment:requests"))
+    from recruitment.postings import waiting_count as nov_waiting  # Phase 2: the COH approves the notice (P2)
+    items.append(("Notices of Vacancy", nov_waiting(acting_employee, user), "recruitment:postings"))
     return [i for i in items if i[1]]
 
 

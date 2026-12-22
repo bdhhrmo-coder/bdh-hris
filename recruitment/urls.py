@@ -1,6 +1,8 @@
 from django.urls import path
 
+from . import applicant_views as av
 from . import plantilla_views as pv
+from . import posting_views as nv
 from . import request_views as rv
 
 app_name = "recruitment"
@@ -16,4 +18,15 @@ urlpatterns = [
     path("requests/<int:pk>/", rv.request_detail, name="request"),
     path("requests/<int:pk>/edit/", rv.request_edit, name="request_edit"),
     path("requests/<int:pk>/act/", rv.request_act, name="request_act"),
+    path("postings/", nv.posting_list, name="postings"),
+    path("postings/new/", nv.posting_new, name="posting_new"),
+    path("postings/<int:pk>/", nv.posting_detail, name="posting"),
+    path("postings/<int:pk>/edit/", nv.posting_edit, name="posting_edit"),
+    path("postings/<int:pk>/act/", nv.posting_act, name="posting_act"),
+    path("postings/<int:pk>/print/", nv.posting_print, name="posting_print"),
+    path("postings/<int:pk>/receive/", av.receive, name="receive"),
+    path("applicants/", av.applicant_list, name="applicants"),
+    path("applicants/<int:pk>/", av.applicant_detail, name="applicant"),
+    path("applications/<int:pk>/", av.application_detail, name="application"),
+    path("applications/<int:pk>/act/", av.application_act, name="application_act"),
 ]

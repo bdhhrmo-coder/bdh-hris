@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{% if p %}Edit {{ p.vacancy_id }}{% else %}New Notice of Vacancy{% endif %}{% endblock %}
+{% block content %}
+<p><a href="{% if p %}{% url 'recruitment:posting' p.pk %}{% else %}{% url 'recruitment:request' r.pk %}{% endif %}">&larr; {% if p %}{{ p.vacancy_id }}{% else %}{{ r.reference }}{% endif %}</a></p>
+<h1>{% if p %}Edit {{ p.vacancy_id }}{% else %}New Notice of Vacancy{% endif %}</h1>
+<p class="muted">BDH-ADM-HR-01F02, from request {{ r.reference }} ({{ r.get_track_display }}{% if r.item %}, item {{ r.item.item_no }}{% endif %}). HR prepares it; the COH approves it.</p>
+<form method="post" class="card" style="max-width:880px">{% csrf_token %}
+  <input type="hidden" name="request" value="{{ r.pk }}">
+  <h2 class="mt-0">Position</h2>
+  <div class="grid-2">
+    <label>Position <span aria-hidden="true">*</span> <input type="text" name="position_title" value="{{ v.position_title|default:'' }}" maxlength="150" required></label>
+    <label>Number of vacancies <span aria-hidden="true">*</span> <input type="number" name="vacancies" value="{{ v.vacancies|default:1 }}" min="1" max="{% if r.track == 'COSP' %}{{ r.workers_needed }}{% else %}1{% endif %}" required></label>
+    <label>Item No. <input type="text" name="item_no" value="{{ v.item_no|default:'' }}" maxlength="50" placeholder="N/A for COSP"></label>
+    <label>Salary grade <input type="text" name="salary_grade" value="{{ v.salary_grade|default:'' }}" maxlength="10"></label>
+    <label>Salary <input type="text" name="salary" value="{{ v.salary|default:'' }}" maxlength="80" placeholder="e.g. 27,000.00 / month"></label>
+  </div>
+  <label>Benefits and other perks <textarea name="benefits" rows="2" maxlength="4000">{{ v.benefits|default:'' }}</textarea></label>
+  <h2>Minimum qualification standards</h2>
+  <div class="grid-2">
+    <label>Education <textarea name="qs_education" rows="2" maxlength="4000">{{ v.qs_education|default:'' }}</textarea></label>
+    <label>Work experience <textarea name="qs_experience" rows="2" maxlength="4000">{{ v.qs_experience|default:'' }}</textarea></label>
+    <label>Training <textarea name="qs_training" rows="2" maxlength="4000">{{ v.qs_training|default:'' }}</textarea></label>
+    <label>Eligibility <textarea name="qs_eligibility" rows="2" maxlength="4000">{{ v.qs_eligibility|default:'' }}</textarea></label>
+    <label>Certification <textarea name="qs_certification" rows="2" maxlength="4000">{{ v.qs_certification|default:'' }}</textarea></label>
+  </div>
+  <h2>The job</h2>
+  <label>Brief description of the general function <textarea name="general_function" rows="3" maxlength="4000">{{ v.general_function|default:'' }}</textarea></label>
+  <label>Duties and responsibilities <textarea name="duties" rows="5" maxlength="4000">{{ v.duties|default:'' }}</textarea><span class="field-help">One duty per line.</span></label>
+  <h2>How to apply</h2>
+  <label>How to submit <span aria-hidden="true">*</span> <textarea name="how_to_apply" rows="3" maxlength="4000" required>{{ v.how_to_apply|default:'' }}</textarea></label>
+  <fieldset><legend>Documents required <span class="field-help">(also the screening checklist, F03 Part A)</span></legend>
+    {% for k, l, on in doc_choices %}<label class="checkbox"><input type="checkbox" name="documents" value="{{ k }}" {% if on %}checked{% endif %}> {{ l }}</label>{% endfor %}
+    <label>Other position-specific requirement <input type="text" name="other_documents" value="{{ v.other_documents|default:'' }}" maxlength="300" placeholder="e.g. Updated BLS and ACLS certificates"></label>
+  </fieldset>
+  <h2>Posting period</h2>
+  <div class="grid-2">
+    <label>Posting starts <span aria-hidden="true">*</span> <input type="date" name="posted_on" value="{{ v.posted_on|default:'' }}" required></label>
+    <label>Deadline for submission <span aria-hidden="true">*</span> <input type="date" name="closing_date" value="{{ v.closing_date|default:'' }}" required></label>
+  </div>
+  <p class="field-help">At least {{ least }} calendar days, counting both days (BDH Merit Selection Plan). If the COH approves after the start date, the posting starts on the approval date.</p>
+  {% if warning %}<p class="text-warning">{{ warning }}</p>{% endif %}
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="submit" name="send" value="1">Save and send to the COH</button>
+    <button type="submit" name="send" value="0" class="btn-secondary">Save as draft</button>
+  </div>
+</form>
+{% endblock %}

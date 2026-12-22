@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ p.vacancy_id }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:postings' %}">&larr; Notices of Vacancy</a></p>
+<h1>{{ p.vacancy_id }}: {{ p.position_title }}</h1>
+<p><span class="badge {{ badge }}">{{ phase }}</span></p>
+{% if warning %}<p class="text-warning">{{ warning }}</p>{% endif %}
+<div class="card"><table>
+  <tr><th>Request</th><td><a href="{% url 'recruitment:request' p.request.pk %}">{{ p.request.reference }}</a> ({{ p.request.get_track_display }})</td></tr>
+  <tr><th>Number of vacancies</th><td>{{ p.vacancies }}</td></tr>
+  <tr><th>Item No. / Salary grade</th><td>{{ p.item_no|default:"N/A" }} / {{ p.salary_grade|default:"—" }}</td></tr>
+  <tr><th>Salary</th><td>{{ p.salary|default:"—" }}</td></tr>
+  {% if p.benefits %}<tr><th>Benefits and other perks</th><td>{{ p.benefits|linebreaksbr }}</td></tr>{% endif %}
+  <tr><th>Section</th><td>{{ p.section|default:"—" }}</td></tr>
+  <tr><th>Qualification standards</th><td>
+    {% if p.qs_education %}<strong>Education:</strong> {{ p.qs_education|linebreaksbr }}<br>{% endif %}
+    {% if p.qs_experience %}<strong>Work experience:</strong> {{ p.qs_experience|linebreaksbr }}<br>{% endif %}
+    {% if p.qs_training %}<strong>Training:</strong> {{ p.qs_training|linebreaksbr }}<br>{% endif %}
+    {% if p.qs_eligibility %}<strong>Eligibility:</strong> {{ p.qs_eligibility|linebreaksbr }}<br>{% endif %}
+    {% if p.qs_certification %}<strong>Certification:</strong> {{ p.qs_certification|linebreaksbr }}{% endif %}</td></tr>
+  {% if p.general_function %}<tr><th>General function</th><td>{{ p.general_function|linebreaksbr }}</td></tr>{% endif %}
+  {% if p.duties %}<tr><th>Duties</th><td>{{ p.duties|linebreaksbr }}</td></tr>{% endif %}
+  <tr><th>How to submit</th><td>{{ p.how_to_apply|linebreaksbr }}</td></tr>
+  <tr><th>Documents required</th><td><ul class="mt-0">{% for k, l in docs %}<li>{{ l }}</li>{% endfor %}</ul></td></tr>
+  <tr><th>Posting period</th><td>{{ p.posted_on|date:"M j, Y" }} to {{ p.closing_date|date:"M j, Y" }} ({{ days }} calendar day{{ days|pluralize }})</td></tr>
+  <tr><th>Prepared by</th><td>{{ p.prepared_by.full_name }}</td></tr>
+</table>
+<div style="display:flex;gap:.5rem;flex-wrap:wrap">
+  {% if may_edit %}<a class="btn" href="{% url 'recruitment:posting_edit' p.pk %}">Edit</a>
+    <form method="post" action="{% url 'recruitment:posting_act' p.pk %}">{% csrf_token %}<button type="submit" name="what" value="send">Send to the COH</button></form>{% endif %}
+  {% if printable %}<a class="btn btn-secondary" href="{% url 'recruitment:posting_print' p.pk %}">Print Notice of Vacancy (01F02)</a>{% endif %}
+</div></div>
+
+{% if may_approve %}<form method="post" action="{% url 'recruitment:posting_act' p.pk %}" class="card" x-data="{ rem: '' }">{% csrf_token %}
+  <h2 class="mt-0">Your step: COH approves the notice</h2>
+  <label>Remark <span class="muted">(required to return)</span> <textarea name="remark" rows="2" x-model="rem" maxlength="500"></textarea></label>
+  <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+    <button type="submit" name="what" value="approve">Approve</button>
+    <button type="submit" name="what" value="return" class="btn-secondary" :disabled="!rem.trim()">Return to HR</button>
+  </div>
+</form>{% endif %}
+
+{% if sees_apps %}<div class="card"><h2 class="mt-0">Applications ({{ apps|length }})</h2>
+  {% if may_receive %}<p><a class="btn" href="{% url 'recruitment:receive' p.pk %}">Record an application</a></p>{% endif %}
+  <div class="table-scroll"><table><tr><th>Control No.</th><th>Applicant</th><th>Received</th><th>Documents</th></tr>
+  {% for a in apps %}<tr><td><a href="{% url 'recruitment:application' a.pk %}">{{ a.control_no }}</a></td>
+    <td>{{ a.applicant.full_name }}</td>
+    <td style="white-space:nowrap">{{ a.received_on|date:"M j, Y" }}{% if a.late %} <span class="badge badge-not-approved">Late</span>{% endif %}</td>
+    <td><span class="badge {% if a.status == 'COMPLETE' %}badge-approved{% elif a.status == 'WITHDRAWN' or a.status == 'INCOMPLETE' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ a.get_status_display }}</span>{% if a.complete_by %} <span class="muted">by {{ a.complete_by|date:"M j" }}</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="4" class="empty-note">No applications recorded yet.</td></tr>{% endfor %}
+  </table></div></div>{% endif %}
+
+<div class="card"><h2 class="mt-0">History</h2>
+<table><tr><th>When</th><th>Step</th><th>By</th><th>Remark</th></tr>
+{% for a in actions %}<tr><td style="white-space:nowrap">{{ a.acted_at|date:"M j, Y g:i A" }}</td><td>{{ a.label }}</td><td>{% processed_by a %}</td><td>{{ a.notes }}</td></tr>{% endfor %}
+</table></div>
+
+{% if may_cancel %}<details class="card"><summary>Cancel this notice</summary>
+<form method="post" action="{% url 'recruitment:posting_act' p.pk %}" class="mt-1" x-data="{ rem: '' }">{% csrf_token %}
+  <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="400" size="60"></label>
+  <button type="submit" name="what" value="cancel" class="btn-danger" :disabled="!rem.trim()">Cancel notice</button>
+</form></details>{% endif %}
+{% endblock %}
