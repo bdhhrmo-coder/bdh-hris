@@ -1064,5 +1064,5 @@ The signed memo is the reference (§13B). Compared rule by rule; corrected (no m
 - **5.1.5 with 9.2:** the unit limit also counts completed passes (gate times), which matters for emergency passes. The Supervisor's coverage tick also confirms the unit limit (13).
 - **12.3 year-end balances:** "All balances" PDF / Excel on the monthly report (`report.balances_table`).
 - **14.1 / 14.2:** a pass dated before `OUT_ON_PASS_START_DATE` is refused (it is on the Google Sheets tracker).
-- **Open (owner):** 8.1.5 / 9.1 "the COH alone ... if not available, not approved": today an OIC for the COH may decide special passes (the general OIC rule). Unchanged until the owner decides.
+- **OIC for the COH (owner decision 2026-12-22):** an OIC may also decide third, exception and emergency passes while the COH is away (the general OIC rule, unchanged). The memo (8.1.5, 9.1) says "the COH alone"; its next revision should name the OIC.
 - Tests: `outonpass/test_memo010.py`.

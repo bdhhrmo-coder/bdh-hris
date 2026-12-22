@@ -6,6 +6,8 @@ from django.test import override_settings
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import RoleAssignment as RA
+
 from . import report, routing, rules
 from .models import CospContractPeriod, OutOnPass as P, OutOnPassAction
 from .test_stage4 import Base, at, emp
@@ -68,6 +70,15 @@ class Memo010Tests(Base):
         self.assertFalse(routing.may_view_proof(self.hradmin, p))
         for who in (self.staff, self.head, self.coh):
             self.assertTrue(routing.may_view_proof(who, p), who)
+
+    # Owner decision 2026-12-22: an OIC for the COH may also decide special passes
+    def test_oic_for_the_coh_may_decide_a_special_pass(self):
+        today = timezone.localdate()
+        p = self.make(self.staff, kind=P.THIRD, status=P.ENDORSED)
+        self.assertFalse(routing.can_act(self.ao, p))
+        RA.objects.create(employee=self.ao, role=RA.CHIEF_OF_HOSPITAL, is_oic=True, delegated_by=self.coh,
+                          start_date=today, end_date=today)
+        self.assertTrue(routing.can_act(self.ao, p))
 
     # 9.1, 11.1
     def test_time_not_covered(self):
