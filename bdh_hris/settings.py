@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 import sys
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -121,6 +122,14 @@ CTO_OPENING_BALANCE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_OPENI
 # The only year a date earned may fall in (was "the year of the lock date";
 # kept at 2026 when the lock moved into 2027). Older credit: exception claim.
 CTO_OPENING_EARNED_YEAR = 2026
+# CTO caps (cto/caps.py, CLAUDE.md §35): Office Order No. 113, s. 2026, in credited hours.
+CTO_MONTHLY_CAP_HOURS = Decimal("40")  # Sec. 5: for work rendered in one calendar month
+CTO_BALANCE_CAP_HOURS = Decimal("120")  # Sec. 6: unused balance
+CTO_WARNING_HOURS = Decimal("80")  # Sec. 8: warning level
+CTO_NOTICE_WORKING_DAYS = 5  # Sec. 8.1: HR notifies within
+CTO_PLAN_WORKING_DAYS = 10  # Sec. 8.2 / 9.4: explanation and plan due within
+# Sec. 13: effective Jan 1, 2027. An earlier date is only for trying the caps on the test PC.
+CTO_CAPS_EFFECTIVE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_CAPS_START", "").strip() or "2027-01-01")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

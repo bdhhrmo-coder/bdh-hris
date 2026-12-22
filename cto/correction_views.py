@@ -1,4 +1,4 @@
-"""Pages for CTO corrections (cto/corrections.py, CLAUDE.md §26)."""
+"""Pages for CTO corrections (cto/corrections.py, CLAUDE.md §26) and the CTO Balance Watch (cto/caps.py, §35)."""
 
 from django.conf import settings
 from django.contrib import messages
@@ -11,6 +11,7 @@ from accounts.models import RoleAssignment as RA
 from employees.models import Employee
 from orgstructure.models import Section, Unit
 
+from . import caps
 from . import corrections as C
 from .carryover import remaining_days
 from .models import CTOClaimLine, CTOOpeningReview, CTOReduction
@@ -111,4 +112,45 @@ def opening_review(request):
         "is_hr": is_hr,
         "entry_open": entry_is_open(today),
         "lock_date": settings.CTO_OPENING_BALANCE_DATE,
+    })
+
+
+LEVEL_LABELS = {"over": "Above the cap", "full": "At the cap", "warning": "Warning level"}
+
+
+@login_required
+def balance_watch(request):
+    """Unused CTO balances at or above the warning level (Office Order No. 113, s. 2026)."""
+    actor = _employee_or_403(request)
+    if not caps.can_open_watch(actor):
+        raise PermissionDenied("Only Supervisors (for their own staff), HR, the AO and the COH open this page.")
+    today = timezone.localdate()
+    if request.method == "POST":
+        employee = get_object_or_404(Employee, pk=request.POST.get("employee"))
+        try:
+            notice = caps.send_notice(actor, employee, today)
+            messages.success(request, f"Notice sent to {employee} and their supervisor. "
+                                      f"Plan due {notice.plan_due_on:%b %d, %Y}.")
+        except ValidationError as exc:
+            _show_errors(request, exc)
+        return redirect(request.path)
+    rows = caps.watch_rows(actor)
+    for r in rows:
+        r["label"] = LEVEL_LABELS[r["level"]]
+    start = settings.CTO_CAPS_EFFECTIVE_DATE
+    if request.GET.get("format") == "xlsx":
+        from accounts.branding import file_prefix
+        from dashboard.exports import _xlsx_response
+
+        header = ["Employee", "Unit / section", "Unused CTO (hours)", "Status", f"Balance on {start:%b %d, %Y} (hours)",
+                  "Hours above the cap on that date", "Last notice", "Plan due"]
+        data = [[r["employee"].full_name, r["area"], float(r["hours"]), r["label"], float(r["start"]),
+                 float(max(r["start"] - settings.CTO_BALANCE_CAP_HOURS, 0)),
+                 r["notice"].sent_on if r["notice"] else "", r["notice"].plan_due_on if r["notice"] else ""]
+                for r in rows]
+        return _xlsx_response(f"{file_prefix()}_CTO_Balance_Watch_{today:%Y-%m-%d}", [("CTO balances", header, data)])
+    return render(request, "cto/balance_watch.html", {
+        "rows": rows, "caps_on": caps.in_force(today), "start": start,
+        "warning": settings.CTO_WARNING_HOURS, "cap": settings.CTO_BALANCE_CAP_HOURS,
+        "sees_all": caps.sees_all(actor), "any_notify": any(r["can_notify"] for r in rows),
     })

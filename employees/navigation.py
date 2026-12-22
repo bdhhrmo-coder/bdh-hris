@@ -89,6 +89,8 @@ MENU = [
          "Reductions of opening CTO lines to endorse or approve.", ""),
         ("Review Opening CTO Lines", "cto:opening_review", "clipboard-check", "cto_review_sup",
          "Check the opening CTO lines of your staff before the lock.", ""),
+        ("CTO Balance Watch", "cto:balance_watch", "clock-3", "cto_watch_approver",
+         "Staff with 80 or more hours of unused CTO.", ""),
     ]),
     ("schedule", "Duty Schedule", "calendar-range", "Duty schedules and approved swaps.", [
         ("My Schedule", "schedules:mine", "calendar-days", "all", "Your duties for the month.", ""),
@@ -165,6 +167,8 @@ MENU = [
          "Lower an opening CTO line after the lock (AO, then COH).", "Records"),
         ("Opening CTO Line Reviews", "cto:opening_review", "clipboard-check", "cto_review_hr",
          "Which Supervisors reviewed their staff's opening lines.", "Records"),
+        ("CTO Balance Watch", "cto:balance_watch", "clock-3", "cto_watch_hr",
+         "Staff with 80 or more hours of unused CTO; send the notice.", "Records"),
         ("Per Diem and Liquidation", "perdiem:tracker", "wallet", "pd_tracker",
          "Releases, liquidations and overdue lists for Travel Orders with Per Diem.", "Records"),
         ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
@@ -259,6 +263,8 @@ def _flags(request, acting):
                           and _hr_or_ao_fallback(acting, hr_admin))
     f["cto_review_hr"] = f["is_hr"]
     f["cto_review_sup"] = acting is not None and not f["is_hr"] and bool(review_areas(acting))
+    f["cto_watch_hr"] = f["is_hr"]
+    f["cto_watch_approver"] = not f["is_hr"] and (ao_coh or f["cto_review_sup"])
     f["can_set_separation"] = can_set_separation(acting) and _hr_or_ao_fallback(acting, hr_any)
     # CTO does not apply to the COH (Dec 16, 2025 policy; main hides the homepage CTO card too).
     f["cto_eligible"] = acting is None or is_cto_eligible(acting)

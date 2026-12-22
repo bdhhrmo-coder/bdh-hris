@@ -225,6 +225,9 @@ class CTOClaimLine(models.Model):
     multiplier_applied = models.DecimalField(max_digits=4, decimal_places=2)
     credited_hours = models.DecimalField(max_digits=6, decimal_places=2)
     credited_days = models.DecimalField(max_digits=6, decimal_places=2)
+    # Office Order No. 113, s. 2026 (cto/caps.py): computed hours left out of credited_hours, by the cap that applied.
+    over_monthly_hours = models.DecimalField(max_digits=6, decimal_places=2, default=0)
+    over_balance_hours = models.DecimalField(max_digits=6, decimal_places=2, default=0)
     state = models.CharField(max_length=15, choices=STATE_CHOICES, default=PENDING)
     effective_date = models.DateField(null=True, blank=True)
     year_earned = models.PositiveSmallIntegerField(null=True, blank=True)
@@ -483,3 +486,29 @@ class CTOOpeningReview(models.Model):
 
     class Meta:
         ordering = ["-reviewed_at", "-id"]
+
+
+class CTOBalanceNotice(models.Model):
+    """HR's notice to an employee and their supervisor about a high unused CTO
+    balance (Office Order No. 113, s. 2026, Sec. 8.1 and 9.1; cto/caps.py)."""
+
+    WARNING = "WARNING"
+    REDUCTION = "REDUCTION"
+    KIND_CHOICES = [
+        (WARNING, "Explanation and CTO use plan"),
+        (REDUCTION, "Reduction plan"),
+    ]
+
+    employee = models.ForeignKey("employees.Employee", on_delete=models.CASCADE, related_name="cto_balance_notices")
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    balance_hours = models.DecimalField(max_digits=7, decimal_places=2)
+    sent_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    sent_on = models.DateField()
+    sent_at = models.DateTimeField(auto_now_add=True)
+    plan_due_on = models.DateField()
+
+    class Meta:
+        ordering = ["-sent_on", "-id"]
+
+    def __str__(self):
+        return f"CTO balance notice to {self.employee}, {self.sent_on}"

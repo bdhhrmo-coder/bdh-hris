@@ -32,6 +32,7 @@ ACTION_LABELS = {
     "opening_line_added": "Opening CTO line added",
     "opening_line_voided": "Opening CTO line voided",
     "correct_day_type": "Day type corrected",
+    "caps_check": "CTO caps checked",
     "skip": "Step skipped",
     "endorse_unit_first": "Endorsed by the first of two unit heads",
     "cancel": "Cancelled by the filer",
@@ -195,7 +196,7 @@ def _rows_from_licenses():
 
 
 def _rows_from_recruitment():
-    """Recruitment, Phase 1 (CLAUDE.md §29): changes to the plantilla list and each request step."""
+    """Recruitment, Phase 1 (CLAUDE.md §35): changes to the plantilla list and each request step."""
     from recruitment.models import PlantillaChange, RecruitmentRequestAction
 
     rows = []
@@ -212,7 +213,7 @@ def _rows_from_recruitment():
 
 def _rows_from_cto_corrections():
     """CTO corrections (2026-12-09, CLAUDE.md §26): reductions of opening lines and Supervisors' reviews."""
-    from cto.models import CTOOpeningReview, CTOReductionAction
+    from cto.models import CTOBalanceNotice, CTOOpeningReview, CTOReductionAction
 
     rows = []
     for a in CTOReductionAction.objects.select_related("reduction__line__claim__employee", "acted_by__user"):
@@ -227,6 +228,12 @@ def _rows_from_cto_corrections():
         rows.append({"timestamp": r.reviewed_at, "module": "CTO Correction", "action": "Opening lines reviewed",
                      "detail": f"{r.unit or r.section}" + (f" - {r.note}" if r.note else ""),
                      "actor": getattr(r.reviewer, "user", None), "employee_ids": set(), "employee_display": "—"})
+    # Office Order No. 113, s. 2026 (CLAUDE.md §35): HR's notices on high unused balances.
+    for n in CTOBalanceNotice.objects.select_related("employee", "sent_by__user"):
+        rows.append({"timestamp": n.sent_at, "module": "CTO Correction", "action": "CTO balance notice sent",
+                     "detail": f"{n.balance_hours} h unused; {n.get_kind_display()} due {n.plan_due_on:%b %d, %Y}",
+                     "actor": getattr(n.sent_by, "user", None), "employee_ids": {n.employee_id},
+                     "employee_display": str(n.employee)})
     return rows
 
 

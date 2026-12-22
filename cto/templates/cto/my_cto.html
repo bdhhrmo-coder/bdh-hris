@@ -7,6 +7,16 @@
 
 {% if cto_panel %}{% include "components/balance_summary.html" with bal=cto_panel %}{% endif %}
 
+{% if caps_on and cto_eligible %}
+<div class="card">
+  <h2 class="mt-0">CTO caps</h2>
+  <p>Unused balance: <strong>{{ cap_hours }}</strong> of {{ balance_cap }} h.
+    {% if cap_level == "over" or cap_level == "full" %}<span class="badge badge-not-approved">No new CTO is credited until you use some</span>{% elif cap_level %}<span class="badge badge-pending">Warning level: plan your CTO with your supervisor</span>{% endif %}<br>
+    Credited for work this month: <strong>{{ month_hours }}</strong> of {{ monthly_cap }} h.</p>
+  <p class="muted">Hours above either cap are not credited (Office Order No. 113, s. 2026). Days in a pending application count as unused until it is approved.</p>
+</div>
+{% endif %}
+
 <p><a href="{% url 'cto:cto_apply' %}" class="btn">+ New CTO application</a></p>
 
 <div class="card">

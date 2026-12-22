@@ -27,6 +27,7 @@ from .claims import (
     claimable_ot_lines,
     correct_day_type,
     create_exception_claim,
+    preview_with_caps,
     submission_errors,
     submit_claim,
 )
@@ -52,7 +53,7 @@ from .models import (
 )
 from .notifications import notify_status_change
 from .opening import add_opening_line, can_enter_opening, entry_is_open, opening_entry_actors, void_opening_line
-from . import carryover
+from . import caps, carryover
 from .separation import can_set_separation, is_separating, set_separation
 from .permissions import (
     UNIT_STEP,
@@ -181,13 +182,20 @@ def claim_detail(request, pk):
             line_form = OTClaimLineForm(ot_lines=claimable_ot_lines(claim.employee))
         else:
             line_form = ManualClaimLineForm()
-    lines = list(claim.lines.select_related("ot_line"))
+    # Until it is approved, the page shows what would be credited today, caps applied (cto/caps.py).
+    if claim.status in (RoutedRecord.DRAFT, RoutedRecord.PENDING, RoutedRecord.RETURNED):
+        lines = preview_with_caps(claim, today)
+    else:
+        lines = list(claim.lines.select_related("ot_line"))
     for line in lines:
         line.filing_deadline = filing_deadline_for(line.work_date)
     return render(request, "cto/claim_detail.html", {
         "claim": claim,
         "lines": lines,
         "line_form": line_form,
+        "caps": caps.summary(claim, lines, claim.approved_on or today) if lines else None,
+        "other_pending": (CTOClaim.objects.filter(employee=claim.employee, status=RoutedRecord.PENDING)
+                          .exclude(pk=claim.pk) if claim.status == RoutedRecord.PENDING else []),
         "editable": editable,
         "submission_errors": submission_errors(claim, today) if editable else [],
         "requirement_status": requirement_status_for(claim),
@@ -402,7 +410,15 @@ def my_cto(request):
     from leave.balance_panels import cto_panel
 
     employee = _employee_or_403(request)
+    today = timezone.localdate()
+    hours = caps.unused_hours(employee)
     return render(request, "cto/my_cto.html", {
+        "caps_on": caps.in_force(today),
+        "cap_hours": caps.hours_text(hours),
+        "cap_level": caps.level(hours),
+        "month_hours": caps.hours_text(caps.month_hours(employee, today.year, today.month)),
+        "monthly_cap": settings.CTO_MONTHLY_CAP_HOURS,
+        "balance_cap": settings.CTO_BALANCE_CAP_HOURS,
         "balance": compute_available_cto_balance(employee),
         "cto_panel": cto_panel(employee),
         "applications": employee.cto_usage_applications.all(),
