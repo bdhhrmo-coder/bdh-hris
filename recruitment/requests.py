@@ -33,7 +33,10 @@ ROUTES = {RR.PLANTILLA: F01_ROUTE, RR.COSP: F01_ROUTE}
 ROLE_WORD = {R.HR_ADMINISTRATOR: "HR Administrator", R.ADMINISTRATIVE_OFFICER: "AO", R.CHIEF_OF_HOSPITAL: "COH",
              R.HR_PROCESSOR: "HR"}
 
-LIVE = [RR.SUBMITTED, RR.RECOMMENDED, RR.APPROVED, RR.FILED, RR.FORWARDED, RR.CAPITOL_APPROVED, RR.RETURNED]
+LIVE = [RR.SUBMITTED, RR.RECOMMENDED, RR.APPROVED, RR.FILED, RR.FORWARDED, RR.CAPITOL_APPROVED, RR.RETURNED,
+        RR.ON_HOLD]
+# F01 "For HRS use only": HR may put a request on hold once the COH approved it (owner 2026-12-23).
+HOLDABLE = [RR.APPROVED, RR.FILED, RR.FORWARDED, RR.CAPITOL_APPROVED]
 IN_CHAIN = [RR.SUBMITTED, RR.RECOMMENDED]
 FINAL = {RR.PLANTILLA: RR.CAPITOL_APPROVED, RR.COSP: RR.FILED}
 
@@ -134,6 +137,17 @@ def may_mark_filed(acting, user, r):
             and user.pk not in _cycle_actor_ids(r))
 
 
+def may_hold(acting, user, r):
+    """HR puts a request on hold (F01, For HRS use only): after COH approval, before a Notice of Vacancy is
+    prepared; never on a request they filed or acted on in this cycle."""
+    return (r.status in HOLDABLE and is_hr(acting) and r.filed_by_id != acting.pk
+            and user.pk not in _cycle_actor_ids(r) and not r.postings.exclude(status="CANCELLED").exists())
+
+
+def may_release(acting, r):
+    return r.status == RR.ON_HOLD and is_hr(acting) and r.filed_by_id != acting.pk
+
+
 def may_record_capitol(acting, r):
     """HR records what happened at the Capitol; never on a request they filed."""
     return (r.track == RR.PLANTILLA and r.status in (RR.FILED, RR.FORWARDED) and is_hr(acting)
@@ -163,6 +177,8 @@ def stage_text(r):
         return "Forwarded to the Capitol"
     if r.status == RR.RETURNED:
         return "Returned to the filer"
+    if r.status == RR.ON_HOLD:
+        return "On hold (HR)"
     return r.get_status_display()
 
 
@@ -388,6 +404,40 @@ def mark_filed(acting, user, r, remark=""):
     _log(r, user, "mark_filed", " ".join((remark or "").split()))
     if r.track == RR.COSP:
         notify(r.filed_by, f"Recruitment request {r.reference} was filed by HR.", _url(r))
+    return r
+
+
+@transaction.atomic
+def hold(acting, user, r, reason):
+    r = RR.objects.select_for_update().get(pk=r.pk)
+    reason = " ".join((reason or "").split())
+    if not may_hold(acting, user, r):
+        raise ValidationError("HR puts a request on hold after the COH approved it and before a Notice of "
+                              "Vacancy is prepared, never one they filed or acted on.")
+    if not reason:
+        raise ValidationError("Type the reason for the hold. Nothing was changed.")
+    r.held_from, r.status = r.status, RR.ON_HOLD
+    r.save(update_fields=["status", "held_from"])
+    _log(r, user, "hold", reason)
+    notify(r.filed_by, f"Recruitment request {r.reference} was put on hold by HR: {reason}", _url(r))
+    return r
+
+
+@transaction.atomic
+def release(acting, user, r, remark):
+    r = RR.objects.select_for_update().get(pk=r.pk)
+    remark = " ".join((remark or "").split())
+    if not may_release(acting, r):
+        raise ValidationError("Only HR takes a request off hold, never one they filed.")
+    if not remark:
+        raise ValidationError("Type why the hold ends. Nothing was changed.")
+    if r.track == RR.PLANTILLA and r.item and r.item.current is not None:
+        raise ValidationError(f"Item {r.item.item_no} now has a holder; it is no longer vacant. Cancel the "
+                              "request instead.")
+    r.status, r.held_from = r.held_from or RR.APPROVED, ""
+    r.save(update_fields=["status", "held_from"])
+    _log(r, user, "release", remark)
+    notify(r.filed_by, f"Recruitment request {r.reference} is no longer on hold: {remark}", _url(r))
     return r
 
 

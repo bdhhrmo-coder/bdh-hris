@@ -12,6 +12,7 @@ from employees.permissions import get_acting_employee
 
 from . import applications as AP
 from . import postings as PQ
+from . import screening as SC
 from .models import DOCUMENTS, Application, RecruitmentRequest as RR, VacancyPosting as VP
 
 
@@ -124,14 +125,15 @@ def posting_detail(request, pk):
     acting = _acting(request)
     p = _get(acting, pk)
     today = timezone.localdate()
-    apps = list(p.applications.select_related("applicant").order_by("control_no")) \
+    apps = list(p.applications.select_related("applicant", "screening").order_by("control_no")) \
         if AP.sees_applicants(acting) else []
     return render(request, "recruitment/posting_detail.html", {
         "p": p, "phase": PQ.phase(p, today), "badge": PQ.badge(p, today), "warning": PQ.short_warning(p),
         "days": PQ.period_days(p), "docs": p.checklist_items(),
         "may_edit": PQ.may_edit(acting, p), "may_approve": PQ.may_approve(acting, request.user, p),
         "may_cancel": PQ.may_cancel(acting, p), "may_receive": AP.may_encode(acting) and AP.may_receive_for(p),
-        "apps": apps, "sees_apps": AP.sees_applicants(acting),
+        "apps": apps, "sees_apps": AP.sees_applicants(acting), "screen_counts": SC.counts(apps),
+        "plantilla": p.request.track == RR.PLANTILLA,
         "actions": p.actions.select_related("acted_by__employee"), "printable": p.status == VP.APPROVED})
 
 

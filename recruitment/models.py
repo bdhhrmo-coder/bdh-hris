@@ -110,11 +110,12 @@ class RecruitmentRequest(models.Model):
     RETURNED = "RETURNED"
     REJECTED = "REJECTED"
     CANCELLED = "CANCELLED"
+    ON_HOLD = "ON_HOLD"
     STATUS_CHOICES = [
         (SUBMITTED, "Submitted"), (ENDORSED, "Endorsed by HR"), (RECOMMENDED, "Recommended by the AO"),
         (APPROVED, "Approved by the COH"), (FILED, "Filed by HR"), (FORWARDED, "Forwarded to the Capitol"),
         (CAPITOL_APPROVED, "Approved by the Capitol"), (RETURNED, "Returned"), (REJECTED, "Disapproved"),
-        (CANCELLED, "Cancelled"),
+        (CANCELLED, "Cancelled"), (ON_HOLD, "On hold (HR)"),
     ]
 
     FUND_PGP = "PGP"
@@ -155,6 +156,8 @@ class RecruitmentRequest(models.Model):
     duration_months = models.PositiveSmallIntegerField("Contract length (months)", null=True, blank=True)
     duties = models.TextField("Main duties", blank=True)
     justification = models.TextField("Why the post must be filled", blank=True)
+    # F01 "For HRS use only": Hold (owner 2026-12-23). The status the request goes back to when released.
+    held_from = models.CharField(max_length=20, blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=SUBMITTED)
     filed_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="recruitment_requests")
     filed_at = models.DateTimeField(auto_now_add=True)
@@ -192,7 +195,8 @@ class RecruitmentRequestAction(models.Model):
               "reject": "Disapproved", "cancel": "Cancelled", "forward": "Forwarded to the Capitol (recorded by HR)",
               "capitol_approve": "Approved by the Capitol (recorded by HR)",
               "capitol_return": "Returned by the Capitol (recorded by HR)",
-              "capitol_reject": "Disapproved by the Capitol (recorded by HR)"}
+              "capitol_reject": "Disapproved by the Capitol (recorded by HR)", "hold": "Put on hold (HR)",
+              "release": "Taken off hold (HR)"}
 
     @property
     def label(self):
@@ -372,8 +376,54 @@ class ApplicationAction(models.Model):
         ordering = ["acted_at", "pk"]
 
     LABELS = {"receive": "Application received", "checklist": "Documents checked", "withdraw": "Withdrawn",
-              "applicant_edit": "Applicant details changed", "reopen": "Withdrawal undone"}
+              "applicant_edit": "Applicant details changed", "reopen": "Withdrawal undone",
+              "screen": "Screened (F03)", "rescreen": "Screening changed"}
 
     @property
     def label(self):
         return self.LABELS.get(self.action, self.action)
+
+
+class Screening(models.Model):
+    """Preliminary evaluation of one application (F03 Parts B and C, Recruitment Phase 3). The HRMPSB
+    secretariat or HR judges each factor against the Notice of Vacancy's QS; the system only records it and
+    suggests the overall result (owner decision 2026-12-23). Nothing is rejected automatically."""
+
+    YES = "Y"
+    NO = "N"
+    YN = [(YES, "Yes"), (NO, "No")]
+    QUALIFIED = "QUALIFIED"
+    NOT_QUALIFIED = "NOT_QUALIFIED"
+    INCOMPLETE = "INCOMPLETE"
+    RESULT_CHOICES = [(QUALIFIED, "Qualified: proceed to comparative assessment"),
+                      (NOT_QUALIFIED, "Not qualified"),
+                      (INCOMPLETE, "Incomplete: applicant asked to complete the documents")]
+    # F03 Part B factors and Part C items, in the form's order: (field, label).
+    FACTORS = [("education", "Education"), ("training", "Training"), ("experience", "Experience"),
+               ("eligibility", "Eligibility")]
+    CHECKS = [("no_case", "No record of administrative case resulting in dismissal, or disqualification under "
+                          "the BDH Re-Hiring Policy (BDH-ADM-HR-00)"),
+              ("no_relation", "No undisclosed relationship with an HRMPSB member that would constitute nepotism "
+                              "(cross-check with the Annex F disclosures on file)"),
+              ("on_time", "Application submitted within the posting period")]
+
+    application = models.OneToOneField(Application, on_delete=models.CASCADE, related_name="screening")
+    education = models.CharField(max_length=1, choices=YN)
+    education_note = models.CharField("Remarks / basis", max_length=300, blank=True)
+    training = models.CharField(max_length=1, choices=YN)
+    training_note = models.CharField("Remarks / basis", max_length=300, blank=True)
+    experience = models.CharField(max_length=1, choices=YN)
+    experience_note = models.CharField("Remarks / basis", max_length=300, blank=True)
+    eligibility = models.CharField(max_length=1, choices=YN)
+    eligibility_note = models.CharField("Remarks / basis", max_length=300, blank=True)
+    no_case = models.CharField(max_length=1, choices=YN)
+    no_relation = models.CharField(max_length=1, choices=YN)
+    on_time = models.CharField(max_length=1, choices=YN)
+    result = models.CharField(max_length=14, choices=RESULT_CHOICES)
+    reason = models.CharField("Reason", max_length=500, blank=True)
+    override = models.CharField("Why the result differs from the checks", max_length=500, blank=True)
+    screened_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    screened_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.application.control_no}: {self.get_result_display()}"

@@ -29,4 +29,5 @@ urlpatterns = [
     path("applicants/<int:pk>/", av.applicant_detail, name="applicant"),
     path("applications/<int:pk>/", av.application_detail, name="application"),
     path("applications/<int:pk>/act/", av.application_act, name="application_act"),
+    path("applications/<int:pk>/screening/print/", av.screening_print, name="screening_print"),
 ]

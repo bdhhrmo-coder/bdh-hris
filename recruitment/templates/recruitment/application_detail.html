@@ -28,6 +28,36 @@
 {% endif %}
 </div>
 
+<div class="card" id="screening"><h2 class="mt-0">Preliminary evaluation (F03 Parts B and C)</h2>
+{% if screening %}<p><span class="badge {% if screening.result == 'QUALIFIED' %}badge-approved{% elif screening.result == 'NOT_QUALIFIED' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ screening.get_result_display }}</span>
+  <span class="muted">Screened by {{ screening.screened_by|short_name }}, {{ screening.screened_at|date:"M j, Y g:i A" }}</span>
+  <a class="btn btn-secondary" href="{% url 'recruitment:screening_print' app.pk %}">Print F03</a></p>
+  {% if screening.reason %}<p><strong>Reason:</strong> {{ screening.reason }}</p>{% endif %}
+  {% if screening.override %}<p><strong>Differs from the checks:</strong> {{ screening.override }}</p>{% endif %}
+{% elif not may_screen %}<p class="muted">Not screened yet.</p>{% endif %}
+{% if may_screen %}
+<p class="muted">You judge each factor against the qualification standards of the Notice of Vacancy, shown beside it. Kaagapay only records your answers and suggests the result; it rejects no one by itself.</p>
+<form method="post" action="{% url 'recruitment:application_act' app.pk %}" x-data="{ result: '{{ sv.result|default:'' }}' }">{% csrf_token %}
+  <h3>B. Minimum qualification standards met?</h3>
+  <div class="table-scroll"><table><tr><th>Factor</th><th>Qualification standard (from the notice)</th><th>Met?</th><th>Remarks / basis</th></tr>
+  {% for key, label, qs, val, note in factors %}<tr><td>{{ label }}</td><td>{{ qs|linebreaksbr|default:"—" }}</td>
+    <td style="white-space:nowrap"><label><input type="radio" name="{{ key }}" value="Y" {% if val == "Y" %}checked{% endif %}> Yes</label> <label><input type="radio" name="{{ key }}" value="N" {% if val == "N" %}checked{% endif %}> No</label></td>
+    <td><input type="text" name="{{ key }}_note" value="{{ note }}" maxlength="300" aria-label="{{ label }}: remarks or basis"></td></tr>{% endfor %}
+  </table></div>
+  <h3>C. Eligibility / disqualification screen</h3>
+  <table>{% for key, label, val in checks %}<tr><td>{{ label }}{% if key == "on_time" %}<br><span class="field-help">Dates on file: {% if on_time_dates == "Y" %}received within the posting period{% else %}received outside the posting period{% endif %}.</span>{% endif %}</td>
+    <td style="white-space:nowrap"><label><input type="radio" name="{{ key }}" value="Y" {% if val == "Y" %}checked{% endif %}> Yes</label> <label><input type="radio" name="{{ key }}" value="N" {% if val == "N" %}checked{% endif %}> No</label></td></tr>{% endfor %}
+  </table>
+  <h3>Overall result</h3>
+  <p class="field-help">The checks suggest: Qualified when the documents are complete and every answer is Yes; Not qualified when an answer is No; Incomplete when documents are missing. A different result needs a remark.</p>
+  {% for k, l in results %}<label style="display:block"><input type="radio" name="result" value="{{ k }}" x-model="result"> {{ l }}</label>{% endfor %}
+  <label x-show="result === 'NOT_QUALIFIED'">Reason (required; it goes into the notice to the applicant) <input type="text" name="reason" value="{{ sv.reason }}" maxlength="500" size="70"></label>
+  <label>If the result differs from the checks, or the posting-period answer differs from the dates on file: why <input type="text" name="override" value="{{ sv.override }}" maxlength="500" size="70"></label>
+  <button type="submit" name="what" value="screen">{% if screening %}Save changes{% else %}Save the screening{% endif %}</button>
+</form>
+{% endif %}
+</div>
+
 <div class="card"><h2 class="mt-0">Notice to the applicant</h2>
 <p class="muted">Copy the text into an email to {{ app.applicant.email|default:"the applicant" }}{% if not app.applicant.email and app.applicant.mobile %} or send it by text to {{ app.applicant.mobile }}{% endif %}. Kaagapay does not send it.</p>
 {% for key, title, text in notices %}<div x-data="{ copied: false }" class="mt-1">

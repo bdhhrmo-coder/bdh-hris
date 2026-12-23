@@ -47,6 +47,21 @@
   <button type="submit" name="what" value="mark_filed">Mark as filed</button>
 </form>{% endif %}
 
+{% if hold_reason %}<div class="card"><h2 class="mt-0">On hold</h2>
+  <p>Put on hold by {{ hold_reason.acted_by|short_name }} on {{ hold_reason.acted_at|date:"M j, Y" }}: {{ hold_reason.notes }}</p>
+  {% if may_release %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" x-data="{ rem: '' }">{% csrf_token %}
+    <label>Why the hold ends (required) <input type="text" name="remark" x-model="rem" maxlength="400" size="60"></label>
+    <button type="submit" name="what" value="release" :disabled="!rem.trim()">Take off hold</button>
+  </form>{% endif %}
+</div>{% endif %}
+
+{% if may_hold %}<details class="card"><summary>Put on hold (F01, For HRS use only)</summary>
+<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="mt-1" x-data="{ rem: '' }">{% csrf_token %}
+  <p class="muted">Recruitment stops until HR takes it off hold: no Notice of Vacancy can be prepared and no Capitol step recorded. The filer is told.</p>
+  <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="400" size="60"></label>
+  <button type="submit" name="what" value="hold" :disabled="!rem.trim()">Put on hold</button>
+</form></details>{% endif %}
+
 {% if may_capitol %}<form method="post" action="{% url 'recruitment:request_act' r.pk %}" class="card" x-data="{ rem: '' }">{% csrf_token %}
   {% if r.status == "FILED" %}
   <h2 class="mt-0">Record: forwarded to the Capitol</h2>

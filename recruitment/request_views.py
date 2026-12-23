@@ -137,6 +137,9 @@ def request_detail(request, pk):
         "r": r, "stage": Q.stage_text(r), "step": step, "step_word": Q.ROLE_WORD[step[1]] if step else "",
         "may_act": Q.may_act(acting, request.user, r), "may_capitol": Q.may_record_capitol(acting, r),
         "may_file": Q.may_mark_filed(acting, request.user, r),
+        "may_hold": Q.may_hold(acting, request.user, r), "may_release": Q.may_release(acting, r),
+        "hold_reason": r.actions.filter(action="hold").order_by("-acted_at", "-pk").first()
+        if r.status == RR.ON_HOLD else None,
         "postings": r.postings.all() if P.sees_list(acting) else [],
         "may_post": PQ.may_prepare(acting) and PQ.request_ready(r),
         "may_edit": Q.may_edit(acting, r), "may_cancel": Q.may_cancel(acting, r),
@@ -165,6 +168,10 @@ def request_act(request, pk):
                              request.POST.get("reference"), request.POST.get("remark"))
         elif what == "mark_filed":
             Q.mark_filed(acting, request.user, r, request.POST.get("remark"))
+        elif what == "hold":
+            Q.hold(acting, request.user, r, request.POST.get("remark"))
+        elif what == "release":
+            Q.release(acting, request.user, r, request.POST.get("remark"))
         elif what == "cancel":
             Q.cancel(acting, request.user, r, request.POST.get("remark"))
         else:

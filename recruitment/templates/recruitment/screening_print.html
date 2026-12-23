@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ app.control_no }} Screening Checklist{% endblock %}
+{% block content %}
+<div class="no-print split-row spread">
+  <p><a href="{% url 'recruitment:application' app.pk %}">&larr; {{ app.control_no }}</a></p>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head">
+    <img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">APPLICANT SCREENING CHECKLIST</h1>
+      <p class="mt-0 field-help">BDH-ADM-HR-01F03 &middot; Control No. {{ app.control_no }}</p></div>
+  </header>
+  <table>
+    <tr><th style="width:32%">Applicant name</th><td>{{ app.applicant.full_name }}</td></tr>
+    <tr><th>Position applied for / Item No.</th><td>{{ app.posting.position_title }}{% if app.posting.item_no %} / {{ app.posting.item_no }}{% endif %} ({{ app.posting.vacancy_id }})</td></tr>
+    <tr><th>Date application received</th><td>{{ app.received_on|date:"m/d/Y" }}</td></tr>
+  </table>
+  <h2>A. Documentary completeness</h2>
+  <table>{% for key, label, value in rows %}<tr><td>{{ label }}</td><td style="width:22%">{% if value == "C" %}Complete{% elif value == "I" %}Incomplete{% elif value == "NA" %}Not applicable{% else %}Not checked{% endif %}</td></tr>{% endfor %}</table>
+  <h2>B. Minimum qualification standards met?</h2>
+  <table><tr><th>Factor</th><th>Met? (Y/N)</th><th>Remarks / basis</th></tr>
+  {% for label, qs, val, note in factors %}<tr><td>{{ label }}</td><td>{{ val }}</td><td>{{ note }}</td></tr>{% endfor %}</table>
+  <h2>C. Eligibility / disqualification screen</h2>
+  <table>{% for label, val in checks %}<tr><td>{{ label }}</td><td style="width:12%">{% if val == "Y" %}Yes{% else %}No{% endif %}</td></tr>{% endfor %}</table>
+  <h2>Overall result</h2>
+  <p><strong>{{ s.get_result_display|upper }}</strong>{% if s.reason %}: {{ s.reason }}{% endif %}{% if s.result == "INCOMPLETE" and app.complete_by %}, by {{ app.complete_by|date:"F j, Y" }}{% endif %}</p>
+  {% if s.override %}<p>Differs from the checks: {{ s.override }}</p>{% endif %}
+  <p class="nov-stamp">Screened by: <strong>{{ s.screened_by|short_name }}</strong><br><span class="field-help">Recorded in {{ system.short }}, {{ s.screened_at|date:"M j, Y g:i A" }}</span></p>
+  <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }}. {{ system.full }}.</p>
+</div>
+{% endblock %}

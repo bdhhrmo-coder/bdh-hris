@@ -300,4 +300,8 @@ def notices(app):
     out = [("received", "Application received", received_text(app))]
     if app.status == A.INCOMPLETE:
         out.append(("incomplete", "Documents incomplete", incomplete_text(app)))
+    from . import screening
+    text = screening.result_text(app)
+    if text:
+        out.append(("result", "Result of the preliminary evaluation", text))
     return out

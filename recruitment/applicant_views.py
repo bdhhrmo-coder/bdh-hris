@@ -9,13 +9,15 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
 from . import applications as AP
-from .models import Applicant, Application as A, VacancyPosting as VP
+from . import screening as SC
+from .models import Applicant, Application as A, Screening as S, VacancyPosting as VP
 
 
 def _acting(request):
@@ -124,11 +126,32 @@ def applicant_detail(request, pk):
 def application_detail(request, pk):
     acting = _acting(request)
     _require_view(acting)
-    app = get_object_or_404(A.objects.select_related("posting", "applicant"), pk=pk)
+    app = get_object_or_404(A.objects.select_related("posting", "applicant", "screening__screened_by"), pk=pk)
+    sv = request.session.pop(f"rec_screen_{app.pk}", None) or SC.initial(app)
+    screening = getattr(app, "screening", None)
     return render(request, "recruitment/application_detail.html", {
         "app": app, "rows": AP.checklist_rows(app), "doc_choices": A.DOC_CHOICES, "missing": AP.missing(app),
         "notices": AP.notices(app), "may_check": AP.may_check(acting, app),
-        "actions": app.actions.select_related("acted_by__employee")})
+        "actions": app.actions.select_related("acted_by__employee"),
+        "screening": screening, "may_screen": SC.may_screen(acting, app), "sv": sv,
+        "factors": [(k, label, qs, sv.get(k, ""), sv.get(f"{k}_note", "")) for k, label, qs in SC.rows(app)],
+        "checks": [(k, label, sv.get(k, "")) for k, label in S.CHECKS], "results": S.RESULT_CHOICES,
+        "on_time_dates": SC.on_time_from_dates(app)})
+
+
+@login_required
+def screening_print(request, pk):
+    """BDH-ADM-HR-01F03 filled in from the application's checklist and screening."""
+    acting = _acting(request)
+    _require_view(acting)
+    app = get_object_or_404(A.objects.select_related("posting", "applicant", "screening__screened_by"), pk=pk)
+    s = getattr(app, "screening", None)
+    if s is None:
+        raise Http404
+    return render(request, "recruitment/screening_print.html", {
+        "app": app, "s": s, "rows": AP.checklist_rows(app),
+        "factors": [(label, qs, getattr(s, k), getattr(s, f"{k}_note")) for k, label, qs in SC.rows(app)],
+        "checks": [(label, getattr(s, k)) for k, label in S.CHECKS], "printed_at": timezone.localtime()})
 
 
 @login_required
@@ -143,6 +166,16 @@ def application_act(request, pk):
             values = {k: request.POST.get(f"doc_{k}", "") for k, _ in app.posting.checklist_items()}
             app = AP.set_checklist(acting, request.user, app, values, _date(request.POST.get("complete_by")))
             messages.success(request, f"Checklist saved: {app.get_status_display()}.")
+        elif what == "screen":
+            keys = [k for k, _ in S.FACTORS + S.CHECKS] + [f"{k}_note" for k, _ in S.FACTORS] + [
+                "result", "reason", "override"]
+            data = {k: request.POST.get(k, "") for k in keys}
+            try:
+                s = SC.save(acting, request.user, app, data)
+            except ValidationError:
+                request.session[f"rec_screen_{app.pk}"] = data
+                raise
+            messages.success(request, f"Screening saved: {s.get_result_display().split(':')[0]}.")
         elif what == "withdraw":
             AP.withdraw(acting, request.user, app, request.POST.get("remark"))
             messages.success(request, "Marked as withdrawn.")
