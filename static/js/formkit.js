@@ -22,6 +22,7 @@ document.addEventListener("alpine:init", () => {
     pct: 0,
     done: 0,
     total: 0,
+    rev: 0,                 // goes up on every recount; review() and missingList() read it so they always redraw
     long: !!cfg.long,       // Part D: completion ring on very long forms (4+ sections from the server, or 15+ required items)
     announce: "",           // polite screen-reader line when a section becomes complete (not on every keystroke)
     ready: false,
@@ -93,6 +94,7 @@ document.addEventListener("alpine:init", () => {
       });
       this.pct = total ? Math.round((done / total) * 100) : 100;
       this.done = done; this.total = total;
+      this.rev += 1;
       if (total >= 15) this.long = true;      // stays shown once shown (no flicker when a choice hides fields)
       // Announce a section that has just become complete (only after the first count, and only once).
       this.order.forEach((key, i) => {
@@ -137,7 +139,7 @@ document.addEventListener("alpine:init", () => {
     },
     /* Every required item still blank, by name, for the review step's list (jump links). */
     missingList() {
-      void this.pct;
+      void this.rev;
       const out = [];
       this.order.forEach((key) => {
         const sec = this.sectionEl(key);
@@ -157,7 +159,7 @@ document.addEventListener("alpine:init", () => {
 
     /* Review step: label and value of every field still shown, section by section. */
     review() {
-      void this.pct; // recompute when values change
+      void this.rev; // redraw after EVERY change (pct alone stays at 100% when a filled-in date is changed)
       return this.order.map((key) => {
         const sec = this.sectionEl(key);
         if (!sec || sec.hasAttribute("data-fk-review")) return null;
