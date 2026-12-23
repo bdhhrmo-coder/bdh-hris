@@ -79,6 +79,16 @@ class SeparationForm(forms.Form):
     reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}))
 
 
+class SeparationDateForm(forms.Form):
+    """Date of resignation, retirement, termination or death (employees/separation.py). Inactive and archived
+    records are listed too: the date is often entered after the account is closed."""
+
+    employee = EmployeePickerField(queryset=Employee.objects.order_by("surname", "first_name"))
+    separation_date = forms.DateField(widget=DATE, required=False, help_text="Leave blank to clear a wrong date.")
+    reason = forms.CharField(widget=forms.Textarea(attrs={"rows": 2}),
+                             help_text="Say which it is (resignation, retirement, termination or death) and cite the document.")
+
+
 class CTOUsageApplicationForm(forms.ModelForm):
     class Meta:
         model = CTOUsageApplication

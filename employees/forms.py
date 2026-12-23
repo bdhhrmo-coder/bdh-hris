@@ -3,7 +3,7 @@ from django import forms
 from accounts.models import RoleAssignment
 
 from .models import Employee, EmployeeProfileEditRequest
-from .permissions import SYSTEM_ADMIN_ONLY_FIELDS, is_self_record_locked
+from .permissions import SYSTEM_ADMIN_ONLY_FIELDS, SYSTEM_OR_HR_ADMIN_FIELDS, is_self_record_locked
 
 
 class EmployeeCreateForm(forms.ModelForm):
@@ -25,6 +25,7 @@ class EmployeeForm(forms.ModelForm):
     Employee master-data form with role-based field locking.
 
     - employee_id / is_active: enabled only for a System Administrator.
+    - separation_date: a System Administrator or an HR Administrator (owner 2026-12-23).
     - Everything else: enabled only for an HR Administrator.
     - If the acting employee is an HR Administrator editing their own
       record, the whole form is disabled (read-only) — see
@@ -122,6 +123,8 @@ class EmployeeForm(forms.ModelForm):
                 self.fields[name].disabled = True
             elif name in SYSTEM_ADMIN_ONLY_FIELDS:
                 self.fields[name].disabled = not is_sysadmin
+            elif name in SYSTEM_OR_HR_ADMIN_FIELDS:
+                self.fields[name].disabled = not (is_sysadmin or is_hr_admin)
             else:
                 self.fields[name].disabled = not is_hr_admin
 
@@ -161,6 +164,16 @@ class EmployeeForm(forms.ModelForm):
             for name in ("sections", "units"):
                 if name in self.fields:
                     self._old_m2m_snapshot[name] = list(getattr(self.instance, name).all())
+
+    def clean_separation_date(self):
+        from .separation import date_error
+
+        day = self.cleaned_data.get("separation_date")
+        if "separation_date" in self.changed_data:
+            error = date_error(self.instance, day)
+            if error:
+                raise forms.ValidationError(error)
+        return day
 
     def changed_editable_data(self):
         """

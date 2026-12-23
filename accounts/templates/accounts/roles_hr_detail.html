@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load ui formkit %}
+{% block title %}Roles: {{ employee.full_name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'roles_hr_list' %}">&larr; User Accounts and Roles</a></p>
+<h1>Roles: {{ employee.full_name }} ({{ employee.employee_id }})</h1>
+{% if own %}<div class="locked-note">These are your own roles, so you can only view them. Another HR Administrator or the System Administrator must change them.</div>
+{% else %}<p class="muted">One role per line; a person may have several. To correct a line, end it and add the right one. Every change is recorded with your reason, and the employee is notified.</p>{% endif %}
+
+<div class="card"><h2 class="mt-0">Current roles</h2><div class="table-scroll">
+<table>
+  <tr><th>Role</th><th>From</th><th>To</th><th>Status</th><th></th></tr>
+  {% for row in rows %}
+  <tr>
+    <td>{{ row.ra.scope_label }}{% if row.ra.is_oic %} (OIC for {{ row.ra.delegated_by.full_name }}){% endif %}</td>
+    <td>{{ row.ra.start_date|date:"M d, Y"|default:"—" }}</td>
+    <td>{{ row.ra.end_date|date:"M d, Y"|default:"No end date" }}</td>
+    <td>{{ row.status }}</td>
+    <td>{% if row.can_end %}
+      <form method="post" action="{% url 'roles_hr_end' row.ra.pk %}" class="m-0"
+            data-confirm="{{ employee.full_name }} will lose this role now: {{ row.ra.scope_label }}."
+            data-confirm-title="End this role?" data-confirm-ok="End role" data-confirm-reason="Reason for ending the role (required)">
+        {% csrf_token %}<button type="submit" class="btn-sm btn-secondary">End role</button>
+      </form>
+      {% elif row.ra.is_oic %}<span class="muted">Set on the OIC screen</span>
+      {% elif not own %}<span class="muted">System Administrator only</span>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="empty-note">No role line.</td></tr>
+  {% endfor %}
+</table>
+</div></div>
+
+{% if form %}
+{% if fk_form %}{% fk_embedded fk_form form heading="Add a role" submit="Add role" %}{% else %}
+<div class="card form-card"><h2 class="mt-0">Add a role</h2>
+  <form method="post" novalidate>{% csrf_token %}{{ form.as_p }}<button type="submit">Add role</button></form>
+</div>{% endif %}
+{% endif %}
+
+<div class="card"><h2 class="mt-0">Role changes made by HR</h2><div class="table-scroll">
+<table>
+  <tr><th>When</th><th>Before</th><th>After</th><th>Reason</th><th>By</th></tr>
+  {% for h in history %}
+  <tr><td>{{ h.edited_at|date:"M d, Y h:i A" }}</td><td>{{ h.old_value|default:"—" }}</td><td>{{ h.new_value }}</td><td>{{ h.reason }}</td><td>{{ h.changed_by|short_name }}</td></tr>
+  {% empty %}
+  <tr><td colspan="5" class="empty-note">None yet.</td></tr>
+  {% endfor %}
+</table>
+</div></div>
+{% endblock %}

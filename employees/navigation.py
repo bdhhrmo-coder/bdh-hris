@@ -167,8 +167,8 @@ MENU = [
          "Which Supervisors reviewed their staff's opening lines.", "Records"),
         ("Per Diem and Liquidation", "perdiem:tracker", "wallet", "pd_tracker",
          "Releases, liquidations and overdue lists for Travel Orders with Per Diem.", "Records"),
-        ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
-         "Separating staff and their last day.", "Records"),
+        ("Separation Status and Date", "cto:separation", "user-round", "can_set_separation",
+         "Separating staff, their last day, and the date of separation.", "Records"),
         ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic",
          "Record an OIC from a signed designation.", "Settings"),
         ("Manage Announcements", "announcements:manage", "megaphone", "can_manage_announcements",
@@ -188,6 +188,9 @@ MENU = [
         ("Exchange of Duty Rules", "exchange:rules", "repeat", "is_hr_admin", "Rest and duty-day limits.", "Settings"),
         ("User Accounts and Roles", "admin:index", "user-cog", "is_system_admin",
          "Accounts and role lines (System Administration).", "Settings"),
+        # Owner 2026-12-23: roles only. Someone who is also System Administrator keeps the full page above.
+        ("User Accounts and Roles", "roles_hr_list", "user-cog", "hr_roles",
+         "Add or end a person's role. Accounts and passwords stay with the System Administrator.", "Settings"),
     ]),
 ]
 
@@ -267,6 +270,7 @@ def _flags(request, acting):
     from outonpass.views import _can_view_report
     f["can_view_oop_report"] = _can_view_report(acting)
     f["is_hr_admin"] = acting is not None and acting.has_role(RoleAssignment.HR_ADMINISTRATOR)
+    f["hr_roles"] = f["is_hr_admin"] and not f["is_system_admin"]
     # Out-on-Pass items wait for the start date (outonpass/availability.py); Setup does not.
     from outonpass.availability import in_use as oop_in_use
     oop = oop_in_use()

@@ -11,6 +11,7 @@ class Employee(models.Model):
     Field-level edit permissions (enforced in employees/forms.py and
     employees/views.py, not here):
       - employee_id and is_active: System Administrator only.
+      - separation_date: HR or the System Administrator (owner 2026-12-23, employees/separation.py).
       - Every other field: HR Administrator (or authorized HR Processor),
         EXCEPT an HR Administrator may not edit their own record — it is
         read-only to them, per CLAUDE.md 6.4 (closes the self-approval
@@ -147,10 +148,8 @@ class Employee(models.Model):
     separation_date = models.DateField(
         null=True,
         blank=True,
-        help_text="System Administrator only. Date of resignation, retirement, termination, or "
-        "death — anchors the personnel-record retention clock (CLAUDE.md §13 / auditlog app). "
-        "Not set automatically when is_active is unticked, since the two can differ (e.g. a "
-        "suspension) — the System Administrator enters the actual separation date on record.",
+        help_text="Date of resignation, retirement, termination, or death. Set by HR or the System "
+        "Administrator. Saving it does not close the login or archive the record.",
     )
 
     # Archive (Batch 3 Item 5, owner decisions 2026-10-07): a SOFT delete by
@@ -175,8 +174,8 @@ class Employee(models.Model):
 
     # CTO separation status (CLAUDE.md §7.1, decided 2026-11-01). Set by HR
     # (Processor or Administrator) and audit-logged in EmployeeEditHistory.
-    # Separate from separation_date above, which is the System
-    # Administrator's record-retention anchor.
+    # Separate from separation_date above, the actual date the person left
+    # (record-retention anchor).
     SEPARATION_NOT_RENEWING = "NOT_RENEWING"
     SEPARATION_RESIGNED = "RESIGNED"
     SEPARATION_RETIRED = "RETIRED"

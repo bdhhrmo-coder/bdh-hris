@@ -1,8 +1,9 @@
 {% extends "base.html" %}
 {% load ui formkit %}
-{% block title %}Separation status{% endblock %}
+{% block title %}Separation Status and Date{% endblock %}
 {% block content %}
-<h1>Separation status (CTO)</h1>
+<h1>Separation Status and Date</h1>
+<h2>1. Before the person leaves: CTO separation status</h2>
 <p class="muted">COSP: not renewing or resigned. Regular: resigned or retired. While set, the employee can use credited CTO up to the last day of service without the effective-date wait, the Dec 15 deadline, or the monthly and consecutive-day limits. Their Supervisor still approves the dates. Unused CTO and unapproved claims lapse after the last day. Choose "none" to clear it. Every change is recorded with your reason.</p>
 {% if fk_form %}{% fk_embedded fk_form form submit="Save" %}{% else %}
 <div class="card">
@@ -24,4 +25,28 @@
     {% endfor %}
   </table>
 </div>
+{% if date_form %}
+<h2>2. Date of resignation, retirement, termination or death</h2>
+<p class="muted">The actual date the person left. The new Dashboard and the record-retention list use it. Saving it does not close the login or change the Home headcount. For both, the HR Administrator archives the employee record after the last day.</p>
+{% if fk_date_form %}{% fk_embedded fk_date_form date_form submit="Save date" hidden="what=date" %}{% else %}
+<div class="card">
+  <form method="post">
+    {% csrf_token %}<input type="hidden" name="what" value="date">
+    {{ date_form.as_p }}
+    <button type="submit">Save date</button>
+  </form>
+</div>{% endif %}
+<div class="card">
+  <h2 class="mt-0">Recorded separation dates</h2>
+  <table>
+    <tr><th>Employee</th><th>Separation date</th><th>Login</th></tr>
+    {% for e in separated %}
+    <tr><td>{{ e.full_name }}</td><td>{{ e.separation_date|date:"M d, Y" }}</td>
+        <td>{% if e.archived_at %}Closed (archived){% elif not e.user %}No account{% elif not e.user.is_active %}Closed{% else %}<span class="badge badge-pending">Still open</span>{% endif %}</td></tr>
+    {% empty %}
+    <tr><td colspan="3" class="empty-note">None recorded.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
 {% endblock %}

@@ -21,7 +21,7 @@ from django.contrib.auth.decorators import login_required
 from django.urls import include, path
 from django.views.generic import RedirectView
 
-from accounts import oic, oic_hr
+from accounts import oic, oic_hr, roles_hr
 from accounts.views import (BDHLoginView, BDHLogoutView, BDHPasswordChangeView, help_page, help_privacy_pms, help_support, home,
                             settings_page)
 from employees.menu_views import menu_group
@@ -63,6 +63,10 @@ urlpatterns = [
     path("oic/<int:pk>/end/", oic.oic_end, name="oic_end"),
     path("oic/hr/", oic_hr.oic_hr_home, name="oic_hr_home"),
     path("oic/<int:pk>/instruction/", oic_hr.oic_instruction, name="oic_instruction"),
+    # User roles for the HR Administrator (owner 2026-12-23, accounts/roles_hr.py)
+    path("hris/roles/", roles_hr.role_list, name="roles_hr_list"),
+    path("hris/roles/<int:pk>/", roles_hr.role_detail, name="roles_hr_detail"),
+    path("hris/roles/line/<int:pk>/end/", roles_hr.role_end, name="roles_hr_end"),
     path("employees/", include("employees.urls")),
     path("leave/", include("leave.urls")),
     path("cto/", include("cto.urls")),

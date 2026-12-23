@@ -36,6 +36,7 @@ from .forms import (
     ExceptionClaimForm,
     ManualClaimLineForm,
     OpeningLineForm,
+    SeparationDateForm,
     SeparationForm,
     OTClaimLineForm,
 )
@@ -260,8 +261,9 @@ def _fk_embedded(which, form):
     """Kaagapay form framework (key "cto_hr"): the short HR form in the shared look; same fields and POST."""
     from formkit.spec import embedded
 
-    from .formspec_hr import OPENING_SPEC, SEPARATION_SPEC
-    ctx = embedded("cto_hr", OPENING_SPEC if which == "opening" else SEPARATION_SPEC, form)
+    from .formspec_hr import OPENING_SPEC, SEPARATION_DATE_SPEC, SEPARATION_SPEC
+    spec = {"opening": OPENING_SPEC, "separation": SEPARATION_SPEC, "separation_date": SEPARATION_DATE_SPEC}[which]
+    ctx = embedded("cto_hr", spec, form)
     return {"fk_form": ctx} if ctx else {}
 
 
@@ -365,8 +367,27 @@ def separation(request):
     actor = _employee_or_403(request)
     if not can_set_separation(actor):
         raise PermissionDenied("Only HR can set a separation status.")
-    form = SeparationForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    # Second form on the page: the actual date of separation, HR only (owner 2026-12-23, employees/separation.py).
+    from employees.separation import can_record_separation_date, set_separation_date
+    may_date = can_record_separation_date(actor)
+    is_date = request.method == "POST" and request.POST.get("what") == "date"
+    if is_date and not may_date:
+        raise PermissionDenied("Only HR can record a separation date.")
+    form = SeparationForm(None if is_date else request.POST or None)
+    date_form = SeparationDateForm(request.POST if is_date else None, prefix="date") if may_date else None
+    if is_date and date_form.is_valid():
+        d = date_form.cleaned_data
+        try:
+            changed = set_separation_date(actor, d["employee"], d["separation_date"], d["reason"], request.user)
+        except ValidationError as exc:
+            date_form.add_error(None, exc)
+        else:
+            if changed:
+                messages.success(request, f"Separation date saved for {d['employee'].full_name}.")
+            else:
+                messages.info(request, "No change: that date is already on record.")
+            return redirect("cto:separation")
+    if request.method == "POST" and not is_date and form.is_valid():
         try:
             set_separation(actor, form.cleaned_data["employee"], form.cleaned_data["separation_status"],
                            form.cleaned_data["last_day_of_service"], form.cleaned_data["reason"], request.user)
@@ -379,6 +400,11 @@ def separation(request):
         "form": form,
         "separating": _with_recorder(Employee.objects.exclude(separation_status="").order_by("last_day_of_service")),
         **_fk_embedded("separation", form),
+        "date_form": date_form,
+        "fk_date_form": _fk_embedded("separation_date", date_form).get("fk_form") if date_form else None,
+        "separated": (Employee.objects.filter(separation_date__isnull=False).select_related("user")
+                      .order_by("-separation_date")[:50]
+                      if may_date else []),
     })
 
 

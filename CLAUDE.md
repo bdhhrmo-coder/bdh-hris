@@ -330,7 +330,7 @@ Decided by the project owner in a 2026-11-01 design session; these **replace** t
 - Every credited line has a `use_deadline`: Dec 15 of its year earned, or Dec 15 of the next year if it took effect after Dec 15. CTO can only be used on dates up to a line's deadline (this replaced the blanket "no use after Dec 15" check). An approved carry-over moves it forward one year.
 - `cto_year_end` runs **daily** and does nothing new until Dec 17. It handles every credited line whose deadline and reason deadline (Dec 16) have passed: approved reason → carry over; pending → held, not usable; rejected or none → forfeited.
 - `cto_separation_lapse` runs nightly. `cto_carryover_reminders` runs daily and acts only on `CTO_CARRYOVER_REMINDER_DATES`. Logic is in `cto/carryover.py` and `cto/separation.py`. Schedules: DEPLOYMENT.md §8a.
-- Separation status and last day of service are `Employee.separation_status` / `last_day_of_service`. They are separate from `separation_date`, which is the System Administrator's record-retention date.
+- Separation status and last day of service are `Employee.separation_status` / `last_day_of_service`. They are separate from `separation_date`, the actual date the person left (record retention; set by HR or the System Administrator since 2026-12-23, §35).
 - Migration `cto 0006_ot_cto_claims` stops, changing nothing, if the old CTO ledger tables hold rows.
 
 **Decided 2026-12-09 (owner, Option B for both; NOT BUILT yet, after go-live; see §21):**
@@ -1067,3 +1067,9 @@ The signed memo is the reference (§13B). Compared rule by rule; corrected (no m
 - **14.1 / 14.2:** a pass dated before `OUT_ON_PASS_START_DATE` is refused (it is on the Google Sheets tracker).
 - **OIC for the COH (owner decision 2026-12-22):** an OIC may also decide third, exception and emergency passes while the COH is away (the general OIC rule, unchanged). The memo (8.1.5, 9.1) says "the COH alone"; its next revision should name the OIC.
 - Tests: `outonpass/test_memo010.py`.
+
+## 35. Separation date by HR; user roles for the HR Administrator (owner 2026-12-23; branch `hr-roles-sep`, from main b196651, not merged)
+- **Separation date** (`Employee.separation_date`: resignation, retirement, termination or death; `employees/separation.py`): HR Processors and HR Administrators set, correct or clear it on **HR Admin -> Separation Status and Date** (was "CTO Separation Status", same URL; second form on the page). An HR Administrator, like the System Administrator, may also change it on the employee record. Reason required, never one's own, not before the date hired; kept in the edit history and Audit Log. The AO, who may open the page under D3, does not get this form. Saving it changes nothing else: login, archive, CTO status, balances and pending requests stay. The page lists whose login is still open; archiving closes it.
+- **User Accounts and Roles for the HR Administrator, roles only** (`accounts/roles_hr.py`, `/hris/roles/`): add a role line or end one, with a reason. Never their own roles, never a System Administrator line, never an OIC line. Lines are ended, not edited or deleted. Scope rules are those of `accounts/admin.py`. Logged as "User role" in the edit history and Audit Log; the employee is notified. No access to Django admin, accounts, passwords, Employee ID or active status. HR Processors: 403. Someone who is also System Administrator keeps the full System Administration link instead.
+- **Known, not changed:** `Employee.is_active` off ("Inactive") does not block login; only archiving or switching off the login account does (`accounts/backends.py`).
+- Migration `employees 0018` changes help text only. Tests: `employees/test_separation_date.py`, `accounts/test_roles_hr.py`.

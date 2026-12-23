@@ -93,7 +93,7 @@ class OtCtoMenuTests(TestCase):
     """Step 6 (2026-11-02): the AO's HR Administration CTO items follow the D3
     fallback; the COH has no CTO in My Requests."""
 
-    CTO_ADMIN = ["CTO Opening Balances", "Exception CTO Claim", "CTO Separation Status"]
+    CTO_ADMIN = ["CTO Opening Balances", "Exception CTO Claim", "Separation Status and Date"]
 
     def items(self, employee):
         self.client.force_login(employee.user)
@@ -118,9 +118,9 @@ class OtCtoMenuTests(TestCase):
 
     def test_separation_one_hr_person_ao_sees_it_two_do_not(self):
         person("navproc1", R.HR_PROCESSOR)
-        self.assertIn("CTO Separation Status", self.items(self.ao))
+        self.assertIn("Separation Status and Date", self.items(self.ao))
         person("navhra1", R.HR_ADMINISTRATOR)  # a second HR person, other role
-        self.assertNotIn("CTO Separation Status", self.items(self.ao))
+        self.assertNotIn("Separation Status and Date", self.items(self.ao))
 
     def test_coh_has_no_cto_entry_or_new_claim_button(self):
         coh = person("navcoh", R.CHIEF_OF_HOSPITAL)
@@ -179,7 +179,8 @@ class MenuLookTests(TestCase):
         self.assertContains(page, ">Records<")
         self.assertContains(page, ">Settings<")
         self.assertContains(page, reverse("employees:holidays"))
-        self.assertNotContains(page, "User Accounts and Roles")  # System Administrator only
+        self.assertContains(page, reverse("roles_hr_list"))  # roles only (owner 2026-12-23)
+        self.assertNotContains(page, f'href="{reverse("admin:index")}"')  # System Administrator only
         self.assertEqual(page.context["group"]["current"], True)
 
     def test_card_page_refused_for_a_group_the_person_does_not_have(self):
