@@ -7,7 +7,7 @@
         <button type="button" class="btn-link" @click="go(sec.key)">Edit<span class="sr-only" x-text="' ' + sec.title"></span></button>
       </div>
       <dl>
-        <template x-for="row in sec.rows" :key="row.label">
+        <template x-for="(row, i) in sec.rows" :key="i">
           <div :class="{ 'is-missing': row.missing }"><dt x-text="row.label"></dt>
             <dd><span x-text="row.value"></span>
               <template x-if="row.missing"><a :href="'#' + row.fid" class="fk-fix" @click.prevent="jump(sec.key, row.fid)">Edit<span class="sr-only" x-text="' ' + row.label"></span></a></template></dd></div>
@@ -19,7 +19,7 @@
     <h3><svg class="icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>
       <span x-text="missing() === 1 ? '1 required item is still blank:' : missing() + ' required items are still blank:'"></span></h3>
     <ul>
-      <template x-for="m in missingList()" :key="m.fid">
+      <template x-for="(m, i) in missingList()" :key="i">
         <li><a :href="'#' + m.fid" @click.prevent="jump(m.key, m.fid)" x-text="m.custom ? m.text : m.label + ': ' + m.text"></a>
           <span class="muted" x-text="'(' + m.sec + ')'"></span></li>
       </template>

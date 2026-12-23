@@ -153,3 +153,27 @@ class CompletionRingTests(TestCase):
             self.assertNotIn(word, js + shell)
         self.assertIn("if (total >= 15) this.long = true;", js)
         self.assertIn("prefers-reduced-motion", (root / "static/css/formkit.css").read_text())
+
+
+class ReviewStepAlwaysCurrentTests(TestCase):
+    """Fix 2026-12-23: the review step kept the first date picked (Jan 23) after it was changed (Jan 19), because
+    it redrew only when the completion % moved, and it dropped rows that share a label. The redraw itself runs in
+    the browser; these checks keep the two causes from coming back."""
+
+    def test_review_redraws_on_every_change_not_only_when_the_percent_moves(self):
+        from django.contrib.staticfiles import finders
+        with open(finders.find("js/formkit.js"), encoding="utf-8") as f:
+            js = f.read()
+        compute = js.split("    compute() {")[1].split("    clearError(")[0]
+        self.assertIn("this.rev += 1;", compute)
+        for name in ("missingList() {", "    review() {"):
+            body = js.split(name)[1][:200]
+            self.assertIn("void this.rev;", body)
+        self.assertNotIn("void this.pct", js)
+
+    def test_rows_sharing_a_label_are_all_listed(self):
+        from django.template.loader import get_template
+        with open(get_template("formkit/_review.html").origin.name, encoding="utf-8") as f:
+            html = f.read()
+        self.assertNotIn(':key="row.label"', html)
+        self.assertNotIn(':key="m.fid"', html)
