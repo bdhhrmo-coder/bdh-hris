@@ -15,8 +15,8 @@ answer on the posting-period item that differs from the dates on file. "Not qual
 complete the checklist first.
 
 Who: the same people who check documents (HR Processors, HR Administrators, the HRMPSB secretariat), never on
-their own application, never on a withdrawn one. A screening can be changed until the comparative assessment
-starts (a later phase); every save is logged.
+their own application, never on a withdrawn one. A screening can be changed until the first panel rating
+sheet for the application is encoded (Phase 4); every save is logged.
 """
 
 from django.core.exceptions import ValidationError
@@ -27,8 +27,13 @@ from . import applications as AP
 from .models import Application as A, ApplicationAction, Screening as S
 
 
+def locked(app):
+    """Screening is fixed once a panel rating sheet is encoded for the application (Phase 4)."""
+    return app.ratings.exists()
+
+
 def may_screen(acting, app):
-    return AP.may_check(acting, app) and app.status != A.WITHDRAWN
+    return AP.may_check(acting, app) and app.status != A.WITHDRAWN and not locked(app)
 
 
 def suggested(app, answers):
@@ -62,6 +67,8 @@ def _clean(text, n):
 def save(acting, user, app, data):
     """Save (or change) the screening of `app` from `data` (the posted form). Returns the Screening."""
     app = A.objects.select_for_update().select_related("posting", "applicant").get(pk=app.pk)
+    if locked(app):
+        raise ValidationError("Panel ratings are already encoded for this application, so its screening is fixed.")
     if not may_screen(acting, app):
         raise ValidationError("You cannot screen this application.")
     errors = []

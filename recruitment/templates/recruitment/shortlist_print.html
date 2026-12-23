@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ p.vacancy_id }} Applicant Shortlist{% endblock %}
+{% block content %}
+<div class="no-print split-row spread">
+  <p><a href="{% url 'recruitment:assessment' p.pk %}">&larr; Assessment</a></p>
+  <button type="button" onclick="window.print()">Print</button>
+</div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head">
+    <img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">APPLICANT SHORTLIST</h1>
+      <p class="mt-0 field-help">BDH-ADM-HR-01F04</p></div>
+  </header>
+  <table>
+    <tr><th style="width:28%">Position title</th><td>{{ p.position_title }}</td></tr>
+    <tr><th>Item No.</th><td>{{ p.item_no|default:"Not applicable" }}</td></tr>
+    <tr><th>Vacancy ID</th><td>{{ p.vacancy_id }}</td></tr>
+    <tr><th>Office / Section</th><td>{{ p.section|default:"—" }}</td></tr>
+  </table>
+  <p>Applicants listed below have been verified as compliant with the minimum Qualification Standards (QS) and required documents for the position, and are eligible to proceed to the panel interview. C = Compliant, NC = Not Compliant.</p>
+  <table><tr><th>No.</th><th>Name of applicant</th><th>Education</th><th>Training</th><th>Experience</th><th>Eligibility / license</th><th>Documentary requirements</th></tr>
+  {% for row in rows %}<tr><td>{{ forloop.counter }}</td><td>{{ row.app.applicant.full_name }}</td><td>{{ row.edu }}</td><td>{{ row.trn }}</td><td>{{ row.exp }}</td><td>{{ row.elig }}</td><td>{{ row.docs }}</td></tr>
+  {% empty %}<tr><td colspan="7">No qualified applicant.</td></tr>{% endfor %}</table>
+  <h2>Panel interview schedule</h2>
+  <table><tr><th>No.</th><th>Name of applicant</th><th>Interview date</th><th>Time</th><th>Venue / mode</th><th>HRMPSB panel</th></tr>
+  {% for row in rows %}<tr><td>{{ forloop.counter }}</td><td>{{ row.app.applicant.full_name }}</td>
+    <td>{{ row.interview.on|date:"F j, Y"|default:"—" }}</td>
+    <td>{% if row.interview %}{{ row.interview.start|time:"g:i A" }}{% if row.interview.end %} - {{ row.interview.end|time:"g:i A" }}{% endif %}{% else %}—{% endif %}</td>
+    <td>{{ row.interview.venue|default:"—" }}</td>
+    <td>{% for m in panel %}{{ m.name }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td></tr>{% endfor %}</table>
+  <table class="mt-1"><tr><th>Prepared by</th><th>Reviewed by</th><th>Noted by</th></tr><tr><td><br><br></td><td><br><br></td><td><br><br></td></tr></table>
+  <p class="field-help">Printed from Kaagapay {{ printed_at|date:"M j, Y g:i A" }}.</p>
+</div>
+{% endblock %}

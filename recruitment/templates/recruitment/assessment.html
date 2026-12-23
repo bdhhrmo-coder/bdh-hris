@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ p.vacancy_id }} Assessment{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:posting' p.pk %}">&larr; {{ p.vacancy_id }}</a></p>
+<h1>Assessment: {{ p.position_title }}</h1>
+<p class="field-help">Panel members rate on the paper F05; HR or the secretariat encodes each sheet here. Raw ratings are shown with two decimals but never rounded. Points, ranking and the cut-off come later, once the board rules from the recruitment manual are confirmed.</p>
+
+<div class="card"><h2 class="mt-0">1. Interview context (F05)</h2>
+{% if may and not type_locked %}
+<form method="post" action="{% url 'recruitment:assessment_act' p.pk %}" class="split-row">{% csrf_token %}
+  <label>Context <select name="assessment_type"><option value="">Choose</option>{% for k, l in types %}<option value="{{ k }}" {% if p.assessment_type == k %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></label>
+  <button type="submit" name="what" value="type">Save</button>
+</form>
+{% else %}<p>{{ p.get_assessment_type_display|default:"Not set" }}{% if type_locked %} <span class="muted">(fixed: rating sheets are encoded)</span>{% endif %}</p>{% endif %}
+{% if criteria %}<p class="muted">Each rater scores {{ criteria|length }} criteria.</p>{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">2. Panel and conflict of interest (F14)</h2>
+<div class="table-scroll"><table><tr><th>Name</th><th>Role</th><th>F14</th>{% if may %}<th></th>{% endif %}</tr>
+{% for m in panel %}<tr><td>{{ m.name }}{% if m.designation %}<br><span class="muted">{{ m.designation }}</span>{% endif %}{% if not m.employee %} <span class="muted">(outside BDH)</span>{% endif %}</td>
+  <td>{{ m.get_role_display }}</td>
+  <td>{% if m.declared %}Signed {{ m.declared_on|date:"M j, Y" }}:
+      {% if m.has_relationship %}<span class="badge badge-not-approved">Recused</span> from {% for r in m.recusals.all %}{{ r.application.control_no }} ({{ r.nature }}{% if r.degree %}, {{ r.degree }}{% endif %}){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}no relationship{% endif %}
+    {% else %}<span class="badge badge-pending">Not yet recorded</span>{% endif %}</td>
+  {% if may %}<td><details><summary>Record F14</summary>
+    <form method="post" action="{% url 'recruitment:assessment_act' p.pk %}" x-data="{ has: {% if m.has_relationship %}true{% else %}false{% endif %} }">{% csrf_token %}
+      <input type="hidden" name="member" value="{{ m.pk }}">
+      <label>Date signed <input type="date" name="declared_on" max="{{ today|date:'Y-m-d' }}" value="{{ m.declared_on|date:'Y-m-d' }}" required></label>
+      <label><input type="radio" name="has_relationship" value="0" @change="has=false" {% if not m.has_relationship %}checked{% endif %}> No relationship with any applicant</label>
+      <label><input type="radio" name="has_relationship" value="1" @change="has=true" {% if m.has_relationship %}checked{% endif %}> Has a relationship (recused)</label>
+      <div x-show="has">{% for i in "123" %}<div class="split-row">
+        <select name="rec_app" aria-label="Applicant"><option value="">Applicant</option>{% for a in apps %}<option value="{{ a.pk }}">{{ a.control_no }} {{ a.applicant.full_name }}</option>{% endfor %}</select>
+        <input type="text" name="rec_nature" placeholder="Nature of relationship" maxlength="150" aria-label="Nature of relationship">
+        <input type="text" name="rec_degree" placeholder="Degree" maxlength="40" size="8" aria-label="Degree"></div>{% endfor %}</div>
+      <button type="submit" name="what" value="declare">Save F14</button>
+    </form></details>
+    {% if not m.ratings.exists %}<form method="post" action="{% url 'recruitment:assessment_act' p.pk %}">{% csrf_token %}<input type="hidden" name="member" value="{{ m.pk }}"><button type="submit" name="what" value="remove" class="btn-secondary">Remove</button></form>{% endif %}</td>{% endif %}</tr>
+{% empty %}<tr><td colspan="4" class="empty-note">No panel members yet.</td></tr>{% endfor %}
+</table></div>
+{% if may %}<details class="mt-1"><summary>Add a panel member</summary>
+<form method="post" action="{% url 'recruitment:assessment_act' p.pk %}">{% csrf_token %}
+  <label>Employee <select name="employee" data-picker><option value="">From outside BDH (type the name below)</option>{% for e in employees %}<option value="{{ e.pk }}">{{ e.full_name }}</option>{% endfor %}</select></label>
+  <label>Name (outside BDH only) <input type="text" name="name" maxlength="150"></label>
+  <label>Position / designation <input type="text" name="designation" maxlength="150"></label>
+  <label>Role <select name="role" required>{% for k, l in roles %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+  <button type="submit" name="what" value="add">Add</button>
+</form></details>{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">3. Shortlist, schedule and ratings</h2>
+<p><a class="btn btn-secondary" href="{% url 'recruitment:shortlist_print' p.pk %}">Print shortlist (01F04)</a></p>
+<p class="muted">Shortlist = applications screened Qualified (F03). Each cell is one rater's paper F05.</p>
+<div class="table-scroll"><table>
+<tr><th>Control No.</th><th>Applicant</th><th>Interview</th>{% for m in raters %}<th>{{ m.name }}</th>{% endfor %}<th>Sheets</th><th>Average raw rating</th></tr>
+{% for row in rows %}<tr><td><a href="{% url 'recruitment:application' row.app.pk %}">{{ row.app.control_no }}</a></td><td>{{ row.app.applicant.full_name }}</td>
+  <td style="white-space:nowrap">{% if row.interview %}{{ row.interview.on|date:"M j" }}, {{ row.interview.start|time:"g:i A" }}<br><span class="muted">{{ row.interview.venue }}</span>{% else %}<span class="muted">Not scheduled</span>{% endif %}
+    {% if may %}<details><summary>{% if row.interview %}Change{% else %}Schedule{% endif %}</summary>
+    <form method="post" action="{% url 'recruitment:assessment_act' p.pk %}">{% csrf_token %}<input type="hidden" name="application" value="{{ row.app.pk }}">
+      <label>Date <input type="date" name="on" value="{{ row.interview.on|date:'Y-m-d' }}" required></label>
+      <label>Start <input type="time" name="start" value="{{ row.interview.start|time:'H:i' }}" required></label>
+      <label>End <input type="time" name="end" value="{{ row.interview.end|time:'H:i' }}"></label>
+      <label>Venue / mode <input type="text" name="venue" value="{{ row.interview.venue }}" maxlength="150" required></label>
+      <button type="submit" name="what" value="schedule">Save</button></form></details>{% endif %}</td>
+  {% for c in row.cells %}<td style="white-space:nowrap">
+    {% if c.state == "rated" %}{{ c.r.raw|floatformat:2 }}{% if may %} <a href="{% url 'recruitment:rate' row.app.pk c.m.pk %}">Correct</a>{% endif %}
+    {% elif c.state == "recused" %}<span class="muted">Recused</span>
+    {% elif c.state == "undeclared" %}<span class="muted">F14 first</span>
+    {% elif may and criteria %}<a href="{% url 'recruitment:rate' row.app.pk c.m.pk %}">Encode</a>{% else %}<span class="muted">Not encoded</span>{% endif %}</td>{% endfor %}
+  <td>{{ row.n }}</td><td><strong>{{ row.avg_text }}</strong></td></tr>
+{% empty %}<tr><td colspan="{{ raters|length|add:5 }}" class="empty-note">No application is screened Qualified yet.</td></tr>{% endfor %}
+</table></div></div>
+{% endblock %}

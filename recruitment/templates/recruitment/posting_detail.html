@@ -43,7 +43,8 @@
 </form>{% endif %}
 
 {% if sees_apps %}<div class="card"><h2 class="mt-0">Applications ({{ apps|length }})</h2>
-  {% if may_receive %}<p><a class="btn" href="{% url 'recruitment:receive' p.pk %}">Record an application</a></p>{% endif %}
+  <p style="display:flex;gap:.5rem;flex-wrap:wrap">{% if may_receive %}<a class="btn" href="{% url 'recruitment:receive' p.pk %}">Record an application</a>{% endif %}
+    {% if p.status == "APPROVED" %}<a class="btn btn-secondary" href="{% url 'recruitment:assessment' p.pk %}">Assessment: panel, shortlist and ratings</a>{% endif %}</p>
   {% if apps %}<p>Preliminary evaluation: <strong>{{ screen_counts.qualified }}</strong> qualified, {{ screen_counts.not_qualified }} not qualified, {{ screen_counts.incomplete }} incomplete, {{ screen_counts.not_screened }} not yet screened <span class="muted">(withdrawn applications not counted)</span>.</p>{% endif %}
   <div class="table-scroll"><table><tr><th>Control No.</th><th>Applicant</th><th>Received</th><th>Documents</th><th>Screening (F03)</th></tr>
   {% for a in apps %}<tr><td><a href="{% url 'recruitment:application' a.pk %}">{{ a.control_no }}</a></td>

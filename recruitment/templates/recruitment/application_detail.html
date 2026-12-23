@@ -32,6 +32,7 @@
 {% if screening %}<p><span class="badge {% if screening.result == 'QUALIFIED' %}badge-approved{% elif screening.result == 'NOT_QUALIFIED' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ screening.get_result_display }}</span>
   <span class="muted">Screened by {{ screening.screened_by|short_name }}, {{ screening.screened_at|date:"M j, Y g:i A" }}</span>
   <a class="btn btn-secondary" href="{% url 'recruitment:screening_print' app.pk %}">Print F03</a></p>
+  {% if screen_locked %}<p class="muted">Fixed: panel rating sheets are encoded for this application.</p>{% endif %}
   {% if screening.reason %}<p><strong>Reason:</strong> {{ screening.reason }}</p>{% endif %}
   {% if screening.override %}<p><strong>Differs from the checks:</strong> {{ screening.override }}</p>{% endif %}
 {% elif not may_screen %}<p class="muted">Not screened yet.</p>{% endif %}

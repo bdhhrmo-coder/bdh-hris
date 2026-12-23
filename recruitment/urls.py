@@ -1,6 +1,7 @@
 from django.urls import path
 
 from . import applicant_views as av
+from . import assessment_views as asv
 from . import plantilla_views as pv
 from . import posting_views as nv
 from . import request_views as rv
@@ -29,5 +30,9 @@ urlpatterns = [
     path("applicants/<int:pk>/", av.applicant_detail, name="applicant"),
     path("applications/<int:pk>/", av.application_detail, name="application"),
     path("applications/<int:pk>/act/", av.application_act, name="application_act"),
+    path("postings/<int:pk>/assessment/", asv.assessment, name="assessment"),
+    path("postings/<int:pk>/assessment/act/", asv.assessment_act, name="assessment_act"),
+    path("postings/<int:pk>/shortlist/print/", asv.shortlist_print, name="shortlist_print"),
+    path("applications/<int:pk>/rate/<int:member>/", asv.rate, name="rate"),
     path("applications/<int:pk>/screening/print/", av.screening_print, name="screening_print"),
 ]

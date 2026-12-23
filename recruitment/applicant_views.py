@@ -133,7 +133,7 @@ def application_detail(request, pk):
         "app": app, "rows": AP.checklist_rows(app), "doc_choices": A.DOC_CHOICES, "missing": AP.missing(app),
         "notices": AP.notices(app), "may_check": AP.may_check(acting, app),
         "actions": app.actions.select_related("acted_by__employee"),
-        "screening": screening, "may_screen": SC.may_screen(acting, app), "sv": sv,
+        "screening": screening, "may_screen": SC.may_screen(acting, app), "screen_locked": SC.locked(app), "sv": sv,
         "factors": [(k, label, qs, sv.get(k, ""), sv.get(f"{k}_note", "")) for k, label, qs in SC.rows(app)],
         "checks": [(k, label, sv.get(k, "")) for k, label in S.CHECKS], "results": S.RESULT_CHOICES,
         "on_time_dates": SC.on_time_from_dates(app)})

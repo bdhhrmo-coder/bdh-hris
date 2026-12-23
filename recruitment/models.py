@@ -254,6 +254,14 @@ class VacancyPosting(models.Model):
     how_to_apply = models.TextField("How to submit", blank=True)
     posted_on = models.DateField("Posting starts")
     closing_date = models.DateField("Deadline for submission")
+    # Phase 4: the interview context ticked on F05; it sets how many criteria each rater scores (7 or 11).
+    TYPE_ORIGINAL = "A"
+    TYPE_PROMOTION = "B"
+    TYPE_EXECUTIVE = "C"
+    TYPE_COSP = "COSP"
+    TYPE_CHOICES = [(TYPE_ORIGINAL, "A - Original Appointment / Non-Supervisory"), (TYPE_PROMOTION, "B - Promotion"),
+                    (TYPE_EXECUTIVE, "C - Division Chief / Executive-Managerial"), (TYPE_COSP, "COSP engagement")]
+    assessment_type = models.CharField("Interview context (F05)", max_length=4, choices=TYPE_CHOICES, blank=True)
     status = models.CharField(max_length=15, choices=STATUS_CHOICES, default=DRAFT)
     prepared_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
@@ -288,7 +296,10 @@ class VacancyPostingAction(models.Model):
 
     LABELS = {"create": "Draft prepared", "edit": "Draft edited", "submit": "Sent to the COH",
               "resubmit": "Sent again to the COH", "approve": "Approved (COH)", "return": "Returned to HR",
-              "cancel": "Cancelled", "start_moved": "Posting start moved to the approval date"}
+              "cancel": "Cancelled", "start_moved": "Posting start moved to the approval date",
+              "assess_type": "Interview context set", "panel_add": "Panel member added (F14)",
+              "panel_remove": "Panel member removed", "declare": "Conflict of interest declaration recorded (F14)",
+              "schedule": "Interview schedule recorded (F04)"}
 
     @property
     def label(self):
@@ -377,7 +388,8 @@ class ApplicationAction(models.Model):
 
     LABELS = {"receive": "Application received", "checklist": "Documents checked", "withdraw": "Withdrawn",
               "applicant_edit": "Applicant details changed", "reopen": "Withdrawal undone",
-              "screen": "Screened (F03)", "rescreen": "Screening changed"}
+              "screen": "Screened (F03)", "rescreen": "Screening changed",
+              "rate": "Panel rating encoded (F05)", "rate_correct": "Panel rating corrected (F05)"}
 
     @property
     def label(self):
@@ -427,3 +439,92 @@ class Screening(models.Model):
 
     def __str__(self):
         return f"{self.application.control_no}: {self.get_result_display()}"
+
+
+# --- Phase 4, part 1: panel, conflict of interest, shortlist schedule, paper ratings -----------------------
+
+class PanelMember(models.Model):
+    """One person on the HRMPSB panel for one Notice of Vacancy, with their F14 declaration as signed on paper
+    and encoded by HR or the secretariat. A member who is not a BDH employee is typed by name."""
+
+    CHAIR = "CHAIR"
+    MEMBER = "MEMBER"
+    ALTERNATE = "ALTERNATE"
+    SECRETARIAT = "SECRETARIAT"
+    ROLE_CHOICES = [(CHAIR, "Chairperson"), (MEMBER, "Member"), (ALTERNATE, "Alternate"),
+                    (SECRETARIAT, "Secretariat")]
+    RATERS = (CHAIR, MEMBER, ALTERNATE)
+
+    posting = models.ForeignKey(VacancyPosting, on_delete=models.CASCADE, related_name="panel")
+    employee = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+")
+    name = models.CharField("Name", max_length=150)
+    designation = models.CharField("Position / designation", max_length=150, blank=True)
+    role = models.CharField("Role in the HRMPSB", max_length=12, choices=ROLE_CHOICES)
+    declared_on = models.DateField("F14 signed on", null=True, blank=True)
+    has_relationship = models.BooleanField(default=False)
+    declared_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="+")
+    added_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    added_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["role", "name", "pk"]
+        constraints = [models.UniqueConstraint(fields=["posting", "employee"], name="one_panel_line_per_employee",
+                                               condition=models.Q(employee__isnull=False))]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def rates(self):
+        return self.role in self.RATERS
+
+    @property
+    def declared(self):
+        return self.declared_on is not None
+
+
+class Recusal(models.Model):
+    """An applicant a panel member declared a relationship with on F14; that member never rates them."""
+
+    member = models.ForeignKey(PanelMember, on_delete=models.CASCADE, related_name="recusals")
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="recusals")
+    nature = models.CharField("Nature of relationship", max_length=150)
+    degree = models.CharField("Degree (if by consanguinity or affinity)", max_length=40, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["member", "application"], name="one_recusal_per_pair")]
+
+
+class Interview(models.Model):
+    """The F04 panel interview schedule line of one shortlisted (qualified) application."""
+
+    application = models.OneToOneField(Application, on_delete=models.CASCADE, related_name="interview")
+    on = models.DateField("Interview date")
+    start = models.TimeField("Start")
+    end = models.TimeField("End", null=True, blank=True)
+    venue = models.CharField("Venue / mode", max_length=150, help_text='e.g. "Face-to-Face - Conference Room"')
+
+
+class PanelRating(models.Model):
+    """One rater's paper F05, encoded (owner decision 2026-12-23: panel members score on paper; the scores are
+    encoded in Kaagapay). Criterion scores 1-5; the raw rating is their mean, kept at full precision and shown
+    with two decimals (no rounding until the final total, F19 §5.4.5)."""
+
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="ratings")
+    member = models.ForeignKey(PanelMember, on_delete=models.PROTECT, related_name="ratings")
+    scores = models.JSONField(default=list)
+    remarks = models.CharField("Overall remarks", max_length=500, blank=True)
+    rated_on = models.DateField("Date on the sheet", null=True, blank=True)
+    encoded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    encoded_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["application", "member"], name="one_rating_per_rater")]
+
+    @property
+    def raw(self):
+        from decimal import Decimal
+        s = [int(x) for x in self.scores or []]
+        return Decimal(sum(s)) / Decimal(len(s)) if s else None
