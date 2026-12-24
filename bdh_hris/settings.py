@@ -88,6 +88,7 @@ INSTALLED_APPS = [
     "formkit",  # Kaagapay form framework (owner 2026-12-13; Phase 2 layout, Leave as the reference form)
     "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
     "recruitment",  # Recruitment Phase 1: plantilla list and recruitment requests (owner D1-D10, 2026-12-14)
+    "incidents",  # Incident Reports, AO-10 (owner decision 2026-12-24)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -325,6 +326,15 @@ _veh_start = os.environ.get("BDH_HRIS_VEHICLES_START", "2027-01-11").strip()
 VEHICLES_START_DATE = date.fromisoformat(_veh_start) if _veh_start else None
 VEHICLE_RULES = {
     "OFFICE_HOURS_END": 17,  # D8: with no duty shift on the schedule, a trip back after 5:00 PM is "After hours"
+}
+
+# Incident Reports, BDH-ADM-AO-10 (owner decision 2026-12-24; CLAUDE.md section 36). Opens with Kaagapay. Until this
+# date its menu items and counts are hidden and its pages say "not yet in use"; "Incident Settings" stays open.
+# YYYY-MM-DD; blank = in use now (env BDH_HRIS_INCIDENTS_START).
+_inc_start = os.environ.get("BDH_HRIS_INCIDENTS_START", "2027-01-11").strip()
+INCIDENTS_START_DATE = date.fromisoformat(_inc_start) if _inc_start else None
+INCIDENT_RULES = {  # AO-10 Section 5 and the F02 Guide
+    "REPORT_HOURS": 24, "HEAD_WORKING_DAYS": 1, "RCA_DAYS": 30, "UNIT_REVIEW_WORKING_DAYS": 7,
 }
 
 # License and Certificate Register (owner decision D7, 2026-12-13; CLAUDE.md section 25).

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}Performance Incidents{% endblock %}
+{% block title %}Performance Deductions{% endblock %}
 {% block content %}
-<h1>Performance Incidents</h1>
+<h1>Performance Deductions</h1>
 {% if register %}<p><a href="{% url 'performance:register' %}">Deduction register</a></p>{% endif %}
 {% if waiting %}<div class="card"><h2 class="mt-0">Waiting for you</h2><ul>{% for d, what in waiting %}<li><a href="{% url 'performance:incident' d.pk %}">{{ d.employee.full_name }} — {{ d.criterion }}</a> · {{ what }}</li>{% endfor %}</ul></div>{% endif %}
 <div class="card"><h2 class="mt-0">About me</h2><ul>{% for d in about_me %}<li><a href="{% url 'performance:incident' d.pk %}">{{ d.criterion }} ({{ d.incident_date|date:"M j, Y" }})</a> · {{ d.get_status_display }} · filed by {{ d.filed_by.full_name }}{% if d.auto_source %} (by the system){% endif %}</li>{% empty %}<li class="empty-note">None.</li>{% endfor %}</ul></div>

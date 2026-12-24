@@ -1,0 +1,1 @@
+<span class="badge {% if r.status == 'CLOSED' %}badge-approved{% elif r.status == 'NOT_LOGGED' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ r.get_status_display }}</span>

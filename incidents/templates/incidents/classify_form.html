@@ -1,0 +1,17 @@
+{% extends "formkit/single.html" %}
+{% block fk_scope_attrs %}x-data="incClassify()"{% endblock %}
+{% block fk_title %}Classify {{ r.reference }}{% endblock %}
+{% block fk_before %}
+<div class="card"><p class="mt-0"><strong>{{ r.area_text }}</strong>, {{ r.occurred_on|date:"M j, Y" }}. {{ r.types_text }}. Reporter's assessment: {{ r.initial_harm }}.</p>
+  <p class="inc-text">{{ r.what_happened }}</p></div>
+{% endblock %}
+{% block fk_submit_label %}Save{% endblock %}
+{% block fk_after %}
+{{ suggested|json_script:"inc-suggested" }}{{ form.harm.value|default_if_none:""|json_script:"inc-harm" }}{{ form.status.value|json_script:"inc-status" }}
+<script>
+function incClassify() {
+  const start = id => JSON.parse(document.getElementById(id).textContent);
+  return { suggested: start('inc-suggested'), harm: start('inc-harm'), status: start('inc-status') };
+}
+</script>
+{% endblock %}

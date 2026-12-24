@@ -1,0 +1,699 @@
+{
+ "today": "2026-12-21",
+ "year": 2026,
+ "source": "BDH-ADM-AO-10F02 Incident Log and Monitoring Rev 0.xlsx",
+ "cases": [
+  {
+   "input": {
+    "B": "2026-12-18",
+    "C": "2026-12-18",
+    "E": "Patient",
+    "F": "Patient fall",
+    "H": "Mild",
+    "I": 2,
+    "J": "No",
+    "P": "Open"
+   },
+   "excel": {
+    "reviewLevel": "Trend/ unit action",
+    "reviewDue": null,
+    "daysOpen": 3,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-11-11",
+    "C": "2026-11-10",
+    "E": "Patient",
+    "F": "Medication/ IV fluid",
+    "H": "Severe",
+    "I": 4,
+    "J": "No",
+    "P": "Under review"
+   },
+   "excel": {
+    "reviewLevel": "RCA (PSC)",
+    "reviewDue": "2026-12-11",
+    "daysOpen": 40,
+    "flags": [
+     "Review overdue",
+     "SIR needed"
+    ]
+   }
+  },
+  {
+   "input": {
+    "B": "2026-11-11",
+    "C": "2026-11-10",
+    "E": "Patient",
+    "F": "Medication/ IV fluid",
+    "H": "Severe",
+    "I": 4,
+    "J": "No",
+    "M": "S-1",
+    "P": "Actions ongoing"
+   },
+   "excel": {
+    "reviewLevel": "RCA (PSC)",
+    "reviewDue": "2026-12-11",
+    "daysOpen": 40,
+    "flags": [
+     "Review overdue"
+    ]
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-01",
+    "C": "2026-12-01",
+    "E": "Patient",
+    "F": "Treatment/ procedure",
+    "H": "Moderate",
+    "I": 3,
+    "J": "No",
+    "P": "Open"
+   },
+   "excel": {
+    "reviewLevel": "Unit review",
+    "reviewDue": "2026-12-10",
+    "daysOpen": 20,
+    "flags": [
+     "Review overdue"
+    ]
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-01",
+    "C": "2026-12-01",
+    "E": "Patient",
+    "F": "Treatment/ procedure",
+    "H": "Moderate",
+    "I": 3,
+    "J": "No",
+    "P": "Closed",
+    "Q": "2026-12-16"
+   },
+   "excel": {
+    "reviewLevel": "Unit review",
+    "reviewDue": "2026-12-10",
+    "daysOpen": 15,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-19",
+    "C": "2026-12-19",
+    "E": "Personnel",
+    "F": "Needlestick/ sharps injury",
+    "H": "Not applicable (non-patient)",
+    "I": 1,
+    "J": "No",
+    "P": "Open"
+   },
+   "excel": {
+    "reviewLevel": "Trend/ unit action",
+    "reviewDue": null,
+    "daysOpen": 2,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-11",
+    "C": "2026-12-11",
+    "E": "Patient",
+    "F": "Patient identification",
+    "H": "Near miss",
+    "J": "Yes",
+    "P": "Open"
+   },
+   "excel": {
+    "reviewLevel": "RCA (PSC)",
+    "reviewDue": "2027-01-10",
+    "daysOpen": 10,
+    "flags": [
+     "SIR needed"
+    ]
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-11",
+    "C": "2026-12-11",
+    "E": "None",
+    "F": "Utility (power/ water/ oxygen)",
+    "H": "Not applicable (non-patient)",
+    "P": "Open"
+   },
+   "excel": {
+    "reviewLevel": null,
+    "reviewDue": null,
+    "daysOpen": 10,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-12-20",
+    "C": "2026-12-20",
+    "E": "Patient",
+    "F": "Patient fall",
+    "H": "Death",
+    "I": 5,
+    "J": "Yes",
+    "M": "S-2",
+    "P": "Closed"
+   },
+   "excel": {
+    "reviewLevel": "RCA (PSC)",
+    "reviewDue": "2027-01-19",
+    "daysOpen": 1,
+    "flags": [
+     "Enter date closed"
+    ]
+   }
+  },
+  {
+   "input": {
+    "B": "2026-01-05",
+    "C": "2026-01-04",
+    "E": "Patient",
+    "F": "Patient fall",
+    "H": "Mild",
+    "I": 2,
+    "J": "No",
+    "P": "Closed",
+    "Q": "2026-01-20"
+   },
+   "excel": {
+    "reviewLevel": "Trend/ unit action",
+    "reviewDue": null,
+    "daysOpen": 15,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-03-02",
+    "C": "2026-02-27",
+    "E": "Visitor/ watcher",
+    "F": "Violence/ aggression",
+    "H": "Moderate",
+    "I": 3,
+    "J": "No",
+    "P": "Closed",
+    "Q": "2026-03-09"
+   },
+   "excel": {
+    "reviewLevel": "Unit review",
+    "reviewDue": "2026-03-11",
+    "daysOpen": 7,
+    "flags": []
+   }
+  },
+  {
+   "input": {
+    "B": "2026-07-01",
+    "C": "2026-06-30",
+    "E": "Patient",
+    "F": "Medication/ IV fluid",
+    "H": "No harm",
+    "I": 1,
+    "J": "No",
+    "P": "Closed",
+    "Q": "2026-07-02"
+   },
+   "excel": {
+    "reviewLevel": "Trend/ unit action",
+    "reviewDue": null,
+    "daysOpen": 1,
+    "flags": []
+   }
+  }
+ ],
+ "summary": {
+  "byCategory": {
+   "Medication/ IV fluid": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "Patient fall": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "Patient identification": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Treatment/ procedure": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "Diagnosis/ laboratory/ imaging": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Blood/ blood product": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Maternal/ newborn care": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Referral/ transfer/ transport": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Needlestick/ sharps injury": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Blood/ body fluid exposure": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Healthcare-associated infection": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Pressure injury": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Medical device/ equipment": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Utility (power/ water/ oxygen)": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Fire/ smoke": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Violence/ aggression": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Theft/ loss/ damage of property": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Missing patient/ left against advice": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Records/ data privacy/ EMR": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Other": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ]
+  },
+  "byHarm": {
+   "Near miss": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "No harm": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Mild": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Moderate": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ],
+   "Severe": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0
+   ],
+   "Death": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Not applicable (non-patient)": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2
+   ]
+  },
+  "byPerson": {
+   "Patient": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    5
+   ],
+   "Personnel": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "Visitor/ watcher": [
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "Student/ trainee": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "None": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ]
+  },
+  "status": {
+   "open": 7,
+   "reviewOverdue": 3,
+   "sentinel": 2,
+   "rca": 4
+  }
+ }
+}

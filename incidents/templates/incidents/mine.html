@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}My Incident Reports{% endblock %}
+{% block content %}
+<div class="split-row spread"><h1>My Incident Reports</h1><a class="btn" href="{% url 'incidents:new' %}">+ Report an incident</a></div>
+<p class="muted">The Patient Safety Officer gives each report its number and writes the feedback here when it is closed.</p>
+<div class="card">{% if reports %}<div class="table-scroll"><table>
+  <thead><tr><th>Report</th><th>Date of incident</th><th>Unit/ area</th><th>Type</th><th>Status</th></tr></thead>
+  <tbody>{% for r in reports %}<tr><td><a href="{% url 'incidents:detail' r.pk %}">{{ r.reference }}</a></td>
+    <td class="nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.types_text }}</td>
+    <td>{% include "incidents/_status.html" %}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="empty-note">You have not sent any report.</p>{% endif %}</div>
+{% endblock %}

@@ -1920,3 +1920,15 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
   .lic-edit-top { grid-template-columns: 1fr; }
   .pos-list { grid-template-columns: 1fr; }
 }
+
+/* Incident Reports (CLAUDE.md §36) */
+.inc-confidential { border-left: 4px solid var(--red-700); padding: 0.4rem 0.75rem; margin-bottom: var(--space-2); font-size: 0.88rem; }
+.inc-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.inc-facts th { width: 30%; text-align: left; vertical-align: top; text-transform: none; }
+.inc-told { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0.4rem 1.2rem; }
+.inc-told > div { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.inc-told input[type="time"] { width: 8.5rem; }
+.inc-filter { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: flex-end; }
+.inc-filter select { max-width: 15rem; }
+.inc-months td:not(:first-child), .inc-months th:not(:first-child) { text-align: center; }
+.inc-total { font-weight: 700; }

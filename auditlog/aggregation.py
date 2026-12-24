@@ -194,6 +194,21 @@ def _rows_from_licenses():
     return rows
 
 
+def _rows_from_incidents():
+    """Incident Reports (CLAUDE.md §36): number, step, time and person only, never what a report says. Who sent a
+    report is confidential, so a "submit" row names no one: the Audit Log's readers (HR, the AO) may not know."""
+    from incidents.models import IncidentAction
+
+    rows = []
+    for a in IncidentAction.objects.select_related("report", "acted_by"):
+        sent = a.action == "submit"
+        detail = a.report.reference if a.report_id else a.notes
+        rows.append({"timestamp": a.acted_at, "module": "Incident Reports", "action": a.label,
+                     "detail": detail + (" (reporter confidential)" if sent else ""),
+                     "actor": None if sent else a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_recruitment():
     """Recruitment, Phase 1 (CLAUDE.md §29): changes to the plantilla list and each request step."""
     from recruitment.models import PlantillaChange, RecruitmentRequestAction
@@ -558,6 +573,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_vehicles()
     rows += _rows_from_licenses()
     rows += _rows_from_recruitment()
+    rows += _rows_from_incidents()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -584,6 +600,7 @@ MODULE_CHOICES = [
     "Documents",
     "Announcements",
     "Activities",
+    "Incident Reports",
     "HR Documents",
     "Duty Schedule",
     "CTO Carry-over",

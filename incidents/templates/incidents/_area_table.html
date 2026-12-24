@@ -1,0 +1,6 @@
+{% if rows %}<div class="table-scroll"><table>
+  <thead><tr><th>Report</th><th>Date of incident</th><th>Unit/ area</th><th>Type</th><th>Harm</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for x in rows %}{% with r=x.r flags=x.flags %}<tr><td><a href="{% url 'incidents:detail' r.pk %}">{{ r.reference }}</a></td>
+    <td class="nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.types_text }}</td><td>{{ r.harm|default:r.initial_harm }}</td>
+    <td>{% include "incidents/_status.html" %}</td><td>{% if ask and not r.head_comments %}<span class="badge badge-pending">Your comments needed</span>{% endif %}</td></tr>{% endwith %}{% endfor %}</tbody></table></div>
+{% else %}<p class="empty-note">None.</p>{% endif %}

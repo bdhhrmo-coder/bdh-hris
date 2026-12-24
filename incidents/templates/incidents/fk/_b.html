@@ -1,0 +1,3 @@
+{% load formkit %}
+<div class="fk-wide" @change="if ($event.target.value === 'Other') other = $event.target.checked">{% fk_field form.types required=True wide=True %}</div>
+<div class="fk-full" x-show="other">{% fk_field form.other_type required=True %}</div>

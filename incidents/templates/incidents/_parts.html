@@ -1,0 +1,13 @@
+<div class="card"><h2 class="mt-0">What was reported</h2>
+<table class="inc-facts"><tbody>
+  <tr><th>Date and time of incident</th><td>{{ r.occurred_on|date:"M j, Y" }}{% if r.occurred_time %}, {{ r.occurred_time|time:"g:i A" }}{% endif %}</td></tr>
+  <tr><th>Unit/ area</th><td>{{ r.area_text }}</td></tr>
+  <tr><th>Person affected</th><td>{{ r.person }}{% if r.patient_case_no %}, case no. {{ r.patient_case_no }}{% endif %}{% if r.patient_age %}, age {{ r.patient_age }}{% endif %}{% if r.patient_sex %}, {{ r.patient_sex }}{% endif %}{% if r.person_role %}, {{ r.person_role }}{% endif %}{% if r.person_unit %} ({{ r.person_unit }}){% endif %}</td></tr>
+  <tr><th>Type of incident</th><td>{{ r.types_text }}</td></tr>
+  <tr><th>What happened</th><td class="inc-text">{{ r.what_happened }}</td></tr>
+  <tr><th>Immediate action taken</th><td class="inc-text">{{ r.immediate_action }}</td></tr>
+  <tr><th>Who was told</th><td>{% for label, at in r.notified_list %}{{ label }}{% if at %} at {{ at }}{% endif %}{% if not forloop.last %}; {% endif %}{% empty %}No one yet{% endfor %}</td></tr>
+  <tr><th>Harm (reporter's assessment)</th><td>{{ r.initial_harm }}</td></tr>
+  <tr><th>Item kept</th><td>{% if r.item_kept == "YES" %}{{ r.item_kept_text }}{% elif r.item_kept == "NO" %}No{% else %}Not applicable{% endif %}</td></tr>
+  <tr><th>Reported</th><td>{% if r.source == "PAPER" %}Paper form received {{ r.received_on|date:"M j, Y" }}{% else %}{{ r.submitted_at|date:"M j, Y g:i A" }}{% endif %}{% if show_reporter %} by {% if r.reporter %}{{ r.reporter.full_name }}{% else %}an anonymous reporter{% endif %}{% endif %}{% if r.pso_only %}. <strong>Patient Safety Officer only</strong>{% endif %}</td></tr>
+</tbody></table></div>

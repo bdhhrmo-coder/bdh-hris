@@ -1,0 +1,25 @@
+{% extends "formkit/single.html" %}
+{% block fk_scope_attrs %}x-data="incForm()"{% endblock %}
+{% block fk_before %}
+{% if correcting %}<p><strong>{{ correcting.reference }}</strong></p>
+{% elif not paper %}
+<div class="inc-confidential">CONFIDENTIAL. For patient safety and quality improvement only. Never put a report in the patient's medical record or in an employee's 201 file.</div>
+{% if not psos %}<div class="jo-warn">No Patient Safety Officer is set in {{ system.short }} yet. Your report goes to the Chief of Hospital.</div>{% endif %}
+{% endif %}
+{% endblock %}
+{% block fk_submit_label %}{% if correcting %}Save the correction{% elif paper %}Save and give an IR number{% else %}Send report{% endif %}{% endblock %}
+{% block fk_after %}
+{{ form.person.value|default_if_none:""|json_script:"inc-person" }}
+{{ form.initial_harm.value|default_if_none:""|json_script:"inc-harm" }}
+{{ form.item_kept.value|default_if_none:""|json_script:"inc-kept" }}
+<script>
+function incForm() {
+  const start = id => JSON.parse(document.getElementById(id).textContent);
+  return {
+    person: start('inc-person'), harm: start('inc-harm'), kept: start('inc-kept'),
+    other: !!document.querySelector('input[name=types][value=Other]:checked'),
+    needsRole() { return this.person !== '' && this.person !== 'Patient' && this.person !== 'None'; },
+  };
+}
+</script>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Incident Settings{% endblock %}
+{% block content %}
+<h1>Incident Settings</h1>
+{% if not_yet %}<div class="jo-warn">Incident reports open to all staff on {{ start|date:"F j, Y" }}. You can set these up now.</div>{% endif %}
+<div class="card"><h2 class="mt-0">Who reads only their own concern</h2>
+<form method="post">{% csrf_token %}
+  <p><label for="id_DPO">Data Protection Officer</label>{{ form.DPO }}<span class="field-help">Reads and is told about "Records/ data privacy/ EMR" reports.</span></p>
+  <p><label for="id_IPC">IPC Nurse</label>{{ form.IPC }}<span class="field-help">Reads and is told about needlestick and blood or body fluid exposure reports.</span></p>
+  <p><label for="id_SAFETY">Safety Officer</label>{{ form.SAFETY }}<span class="field-help">Reads reports where personnel were affected.</span></p>
+  {{ form.errors }}<button type="submit">Save</button></form></div>
+<div class="card"><h2 class="mt-0">Who reads everything</h2>
+  <p><strong>Patient Safety Officer:</strong> {% for e in psos %}{{ e.full_name }}{% if not forloop.last %}; {% endif %}{% empty %}none{% endfor %}</p>
+  <p><strong>Patient Safety Committee:</strong> {% for e in psc %}{{ e.full_name }}{% if not forloop.last %}; {% endif %}{% empty %}none{% endfor %}</p>
+  <p class="field-help">The Chief of Hospital reads everything too. An HR Administrator adds or ends these roles in User Accounts and Roles.</p></div>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ r.reference }}{% endblock %}
+{% block content %}
+<p><a href="{% if reads_log %}{% url 'incidents:log' %}{% else %}{% url 'incidents:area' %}{% endif %}">&larr; {% if reads_log %}Incident Log{% else %}Incidents in My Area{% endif %}</a></p>
+<div class="split-row spread"><h1>{{ r.reference }}</h1><span>{% include "incidents/_status.html" %} {% include "incidents/_flags.html" %}</span></div>
+<div class="inc-confidential">CONFIDENTIAL. Do not copy this into the medical record or a 201 file.</div>
+{% if r.is_serious and r.is_open %}<div class="jo-warn"><strong>Serious incident.</strong> The Unit Head tells the Chief of Hospital within 2 hours, by phone or in person.</div>{% endif %}
+
+{% if is_pso %}<div class="card no-print">
+  {% if r.status == "SUBMITTED" or r.status == "NOT_LOGGED" %}
+  <div class="row-actions">
+    <form method="post" action="{% url 'incidents:act' r.pk %}">{% csrf_token %}<input type="hidden" name="action" value="log"><button type="submit">Receive and give an IR number</button></form>
+    <a class="btn btn-secondary" href="{% url 'incidents:correct' r.pk %}">Correct details</a>
+    <a class="btn btn-secondary" href="{% url 'incidents:f01' r.pk %}" target="_blank">Print F01</a>
+  </div>
+  {% if r.status == "SUBMITTED" %}<details><summary>Not an incident, or already reported</summary>
+    <form method="post" action="{% url 'incidents:act' r.pk %}">{% csrf_token %}<input type="hidden" name="action" value="not_logged">
+      <label for="reason">Reason (the reporter will see this)</label><input type="text" id="reason" name="reason" maxlength="300" required>
+      <button type="submit" class="btn btn-secondary">Do not log</button></form></details>
+  {% else %}<p>Not logged: {{ r.not_logged_reason }}</p>{% endif %}
+  {% else %}
+  <div class="row-actions"><a class="btn" href="{% url 'incidents:classify' r.pk %}">{% if r.severity %}Update or close{% else %}Classify{% endif %}</a>
+    <a class="btn btn-secondary" href="{% url 'incidents:correct' r.pk %}">Correct details</a>
+    <a class="btn btn-secondary" href="{% url 'incidents:f01' r.pk %}" target="_blank">Print F01</a></div>
+  {% endif %}
+</div>{% elif reads_log %}<p class="no-print"><a class="btn btn-secondary" href="{% url 'incidents:f01' r.pk %}" target="_blank">Print F01</a></p>{% endif %}
+
+{% include "incidents/_parts.html" %}
+
+<div class="card"><h2 class="mt-0">Unit Head review</h2>
+  {% if r.head_comments %}<p class="inc-text">{{ r.head_comments }}</p>
+    <p class="field-help">{% if r.head_by %}{{ r.head_by|short_name }}, {{ r.head_at|date:"M j, Y g:i A" }}{% else %}Copied from the paper form{% endif %}</p>
+  {% elif r.pso_only %}<p class="empty-note">This report was not sent to the head of the area.</p>
+  {% else %}<p class="empty-note">No comments yet. Due {{ head_due|date:"M j, Y" }}.</p>{% endif %}
+  {% if may_comment %}<form method="post" action="{% url 'incidents:act' r.pk %}" class="no-print">{% csrf_token %}<input type="hidden" name="action" value="head">
+    <label for="head_comments">Comments and immediate corrective action taken (facts only, no names)</label>
+    <textarea id="head_comments" name="head_comments" rows="4" maxlength="4000" required>{{ r.head_comments }}</textarea>
+    <button type="submit">Save comments</button></form>{% endif %}
+</div>
+
+{% if r.is_logged %}<div class="card"><h2 class="mt-0">Patient Safety Officer</h2>
+<table class="inc-facts"><tbody>
+  <tr><th>Received</th><td>{{ r.received_on|date:"M j, Y" }} ({{ days }} day{{ days|pluralize }} {% if r.closed_on %}to close{% else %}open{% endif %})</td></tr>
+  <tr><th>Final category</th><td>{{ r.category|default:"Not yet classified" }}</td></tr>
+  {% if r.description %}<tr><th>Brief description</th><td>{{ r.description }}</td></tr>{% endif %}
+  <tr><th>Harm and severity</th><td>{{ r.harm|default:"Not yet rated" }}{% if r.severity %}, severity {{ r.severity }}{% endif %}{% if r.sentinel %}, <strong>sentinel event</strong>{% endif %}</td></tr>
+  <tr><th>Review level</th><td>{{ level|default:"Not yet known" }}{% if due %}, due {{ due|date:"M j, Y" }}{% endif %}</td></tr>
+  {% if r.system_cause %}<tr><th>System cause found</th><td>{{ r.system_cause|title }}</td></tr>{% endif %}
+  {% if r.sir_no %}<tr><th>SIR No.</th><td>{{ r.sir_no }}</td></tr>{% endif %}
+  {% if r.review_result %}<tr><th>Result of the review</th><td class="inc-text">{{ r.review_result }}</td></tr>{% endif %}
+  <tr><th>External report</th><td>{{ r.external }}</td></tr>
+  {% if r.disclosed %}<tr><th>Disclosed to patient/ family</th><td>{{ r.disclosed }}</td></tr>{% endif %}
+  {% if r.roa_ref %}<tr><th>Linked ROA ref.</th><td>{{ r.roa_ref }}</td></tr>{% endif %}
+  {% if r.remarks and reads_log %}<tr><th>Remarks</th><td class="inc-text">{{ r.remarks }}</td></tr>{% endif %}
+  {% if r.feedback %}<tr><th>Feedback to the reporter</th><td class="inc-text">{{ r.feedback }}</td></tr>{% endif %}
+  {% if r.closed_on %}<tr><th>Date closed</th><td>{{ r.closed_on|date:"M j, Y" }}</td></tr>{% endif %}
+</tbody></table></div>{% endif %}
+
+{% if actions %}<div class="card no-print"><h2 class="mt-0">History</h2><div class="table-scroll"><table>
+  <thead><tr><th>Date and time</th><th>Step</th><th>By</th></tr></thead>
+  <tbody>{% for a in actions %}<tr><td class="nowrap">{{ a.acted_at|date:"M j, Y g:i A" }}</td><td>{{ a.label }}{% if a.notes %}<br><small class="muted">{{ a.notes }}</small>{% endif %}</td><td>{{ a.acted_by|short_name }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+{% endblock %}

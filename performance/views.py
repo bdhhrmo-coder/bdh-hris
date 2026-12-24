@@ -106,7 +106,7 @@ def periods(request):
                 filed = _run(request, lambda: rules.close_window(acting, request.user, w), "Window closed.")
                 if filed:
                     messages.info(request, f"{len(filed)} X7 incident(s) filed for unfinished tasks; they wait for "
-                                           "HR validation under Performance Incidents.")
+                                           "HR validation under Performance Deductions.")
         elif what == "plan":
             from outonpass.models import CospContractPeriod
 

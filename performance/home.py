@@ -40,7 +40,7 @@ def menu_counts(acting, today=None):
 
     My Rating Tasks = open rating forms + employees whose peers I pick + COSP forms I fill.
     Development Plans = plans sent to me to answer + check-ins I must record (date passed, not recorded).
-    Performance Incidents = incidents about me waiting for my explanation."""
+    Performance Deductions = incidents about me waiting for my explanation."""
     from django.utils import timezone
 
     from . import raters, results

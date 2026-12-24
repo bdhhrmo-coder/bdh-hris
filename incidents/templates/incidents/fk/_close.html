@@ -1,0 +1,4 @@
+{% load formkit %}
+{% fk_field form.status required=True %}
+<div class="fk-full" x-show="status === 'CLOSED'">{% fk_field form.closed_on required=True %}</div>
+{% fk_field form.feedback help="What was learned or done. The reporter reads this. Needed before closing." %}

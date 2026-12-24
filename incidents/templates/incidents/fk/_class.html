@@ -1,0 +1,14 @@
+{% load formkit %}
+{% fk_field form.category required=True %}
+{% fk_field form.harm required=True %}
+{% fk_field form.description wide=True help="One line for the Incident Log. No names." %}
+<div class="fk-full">{% fk_field form.severity required=True %}
+  <p class="field-help" x-show="suggested[harm]">Suggested for "<span x-text="harm"></span>": <strong x-text="suggested[harm]"></strong><span x-show="harm === 'Severe'"> (5 if the harm is permanent)</span>.</p>
+  <p class="field-help" x-show="harm.startsWith('Not applicable')">Rate it with Table B of the A01 risk matrix.</p></div>
+{% fk_field form.disclosed %}
+{% fk_field form.sentinel wide=True %}
+<details class="fk-wide"><summary>What counts as a sentinel event</summary>
+  <ul class="field-help"><li>Unexpected death, or maternal death</li><li>Wrong patient, wrong site or wrong procedure</li>
+  <li>Severe harm or death from a medication error or a fall</li><li>Severe hemolytic transfusion reaction</li>
+  <li>Patient suicide or attempt in the hospital</li><li>Foreign object left inside a patient</li>
+  <li>Infant abduction or discharge to the wrong family</li><li>Assault, rape or homicide within the premises</li></ul></details>
