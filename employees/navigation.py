@@ -18,6 +18,7 @@ Notifications are reached from the bell in the header (no duplicate menu
 item). "File for a Group" stays under My Requests (owner decision, Batch 2).
 """
 
+from django.conf import settings
 from django.urls import reverse
 
 from accounts.models import RoleAssignment
@@ -121,6 +122,7 @@ MENU = [
         ("Incidents in My Area", "incidents:area", "clipboard-check", "inc_area", "Open reports that need your comments.", ""),
         ("Incident Log", "incidents:log", "list", "inc_log", "Every report: receive, classify, close, print.", ""),
         ("Incident Summary", "incidents:summary", "chart-column", "inc_log", "Counts by month, category and harm.", ""),
+        ("Patient Safety Dashboard", "dashboard:safety", "chart-column", "inc_dash", "Trends, patterns and review status.", ""),
         ("Incident Settings", "incidents:settings", "settings", "inc_pso", "DPO, IPC Nurse and Safety Officer.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
@@ -326,6 +328,9 @@ def _flags(request, acting):
     f["inc_mine"] = inc and f["has_employee"]
     f["inc_area"] = inc and (inc_access.is_area_head(acting) or bool(inc_access.focal_kinds(acting)))
     f["inc_log"] = inc and inc_access.reads_log(acting)
+    # COH: the tab is on their Dashboard, so no second link. PSO and Committee have no other way in.
+    from dashboard.permissions import can_view_safety, can_view_v2
+    f["inc_dash"] = bool(settings.DASHBOARD_V2 and can_view_safety(acting) and not can_view_v2(acting))
     f["inc_pso"] = inc_access.is_pso(acting)
     # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
     from perdiem.models import PerDiemRecord

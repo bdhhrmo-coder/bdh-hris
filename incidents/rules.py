@@ -2,7 +2,7 @@
 logic as the F02 Excel, checked against its own results (testdata/f02_excel_cases.json); the system also skips
 the holidays on the Holidays page. Everything is worked out when shown, never stored."""
 
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.conf import settings
 from django.utils import timezone
@@ -104,6 +104,36 @@ def missing_to_close(r):
     return out
 
 
+# -- counting: the ONE place incidents are counted, for the Incident Summary and the Dashboard's Patient Safety tab
+
+def logged_reports():
+    """Reports with an IR number, any year. Reports waiting for the PSO or not logged are never counted."""
+    return IR.objects.filter(status__in=IR.LOG_STATUSES)
+
+
+def between(reports, start, end):
+    """The reports whose DATE OF INCIDENT is from start to end, both included."""
+    return [r for r in reports if start <= r.occurred_on <= end]
+
+
+def is_open(r):
+    return r.status != IR.CLOSED
+
+
+def is_overdue(r, today=None):
+    return OVERDUE in flags(r, today)
+
+
+def is_unclassified(r):
+    return not r.category or not r.harm
+
+
+def last_12_months(reports, today):
+    """(first day, the reports) of the 12 months the ROA Register uses."""
+    first = today - timedelta(days=364)
+    return first, between(reports, first, today)
+
+
 def _by_month(reports, attr, names):
     rows = []
     for name in names:
@@ -119,23 +149,22 @@ def _by_month(reports, attr, names):
 def summary(year, today=None):
     """F02 Summary sheet: logged reports only, counted by date of incident. Counts only."""
     today = today or timezone.localdate()
-    logged = list(IR.objects.filter(status__in=IR.LOG_STATUSES))
-    in_year = [r for r in logged if r.occurred_on.year == year]
-    since = today - timedelta(days=365)
-    recent = [r for r in logged if since < r.occurred_on <= today]
+    logged = list(logged_reports())
+    in_year = between(logged, date(year, 1, 1), date(year, 12, 31))
+    first, recent = last_12_months(logged, today)
     return {
         "year": year,
         "tables": [("By category", _by_month(in_year, "category", CATEGORIES)),
                    ("By harm level", _by_month(in_year, "harm", HARMS)),
                    ("By person affected", _by_month(in_year, "person", PERSONS))],
         "in_year": len(in_year),
-        "unclassified": sum(1 for r in in_year if not r.category or not r.harm),
-        "open": sum(1 for r in logged if r.status != IR.CLOSED),
-        "overdue": sum(1 for r in logged if OVERDUE in flags(r, today)),
+        "unclassified": sum(1 for r in in_year if is_unclassified(r)),
+        "open": sum(1 for r in logged if is_open(r)),
+        "overdue": sum(1 for r in logged if is_overdue(r, today)),
         "sentinel": sum(1 for r in in_year if r.sentinel),
         "rca": sum(1 for r in in_year if review_level(r) == RCA),
         "last12": [(c, n) for c in CATEGORIES if (n := sum(1 for r in recent if r.category == c))],
-        "last12_from": since + timedelta(days=1), "today": today,
+        "last12_from": first, "today": today,
     }
 
 

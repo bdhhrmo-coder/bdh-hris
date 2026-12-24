@@ -195,15 +195,16 @@ def urgent_rows(today=None, limit=8):
 
 # -- chart --------------------------------------------------------------------------------------------------
 
-def bar_chart(rows, title, empty_message="Nothing to show"):
-    """Horizontal count bars, one per row ({label, count}), at most 10 rows (the rest summed as "Others").
+def bar_chart(rows, title, empty_message="Nothing to show", width=340, left=135, chars=20, limit=10):
+    """Horizontal count bars, one per row ({label, count}), at most `limit` rows (the rest summed as "Others").
+    `left` = room for the labels, cut after `chars` letters (the full name stays in the tooltip).
     Inline SVG drawn with the dashboard's helpers (same palette, same CSS animation, nothing from outside)."""
     from dashboard.charts import NAVY, _empty, _nice_max, _svg
 
     rows = [r for r in rows if r["count"]]
-    if len(rows) > 10:
-        rows = rows[:9] + [{"label": "Others", "count": sum(r["count"] for r in rows[9:])}]
-    width, left, top, row_h = 340, 135, 30, 26
+    if len(rows) > limit:
+        rows = rows[:limit - 1] + [{"label": "Others", "count": sum(r["count"] for r in rows[limit - 1:])}]
+    top, row_h = 30, 26
     height = top + max(len(rows), 1) * row_h + 30
     if not rows:
         return _empty(width, 90, title, empty_message, "chart-bars-h")
@@ -219,7 +220,7 @@ def bar_chart(rows, title, empty_message="Nothing to show"):
                    f'<text class="chart-axis" x="{x:.1f}" y="{height - 10}" text-anchor="middle">{v}</text>')
     for i, r in enumerate(rows):
         y = top + i * row_h
-        label = r["label"] if len(r["label"]) <= 20 else r["label"][:19] + "…"
+        label = r["label"] if len(r["label"]) <= chars else r["label"][:chars - 1] + "…"
         w = max(r["count"] * scale, 2)
         out.append(
             f'<text class="chart-label" x="{left - 8}" y="{y + 17}" text-anchor="end">{escape(label)}</text>'
