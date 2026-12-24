@@ -9,7 +9,7 @@
 {% if new %}<h2>New reports <span class="pill">{{ new|length }}</span></h2>
 <div class="card"><div class="table-scroll"><table><thead><tr><th>Report</th><th>Sent</th><th>Date of incident</th><th>Unit/ area</th><th>Type</th><th>Harm</th></tr></thead>
 <tbody>{% for r in new %}<tr><td><a href="{% url 'incidents:detail' r.pk %}">{{ r.reference }}</a>{% if r.is_serious %} <span class="badge badge-not-approved">Serious</span>{% endif %}</td>
-  <td class="nowrap">{{ r.submitted_at|date:"M j, g:i A" }}</td><td class="nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.types_text }}</td><td>{{ r.initial_harm }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
+  <td class="inc-nowrap">{{ r.submitted_at|date:"M j, g:i A" }}</td><td class="inc-nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.types_text }}</td><td>{{ r.initial_harm }}</td></tr>{% endfor %}</tbody></table></div></div>{% endif %}
 
 <h2>Logged reports, {{ year }}</h2>
 <form method="get" class="card inc-filter">
@@ -22,10 +22,10 @@
 </form>
 <div class="card">{% if rows %}<div class="table-scroll"><table>
   <thead><tr><th>IR No.</th><th>Incident</th><th>Unit/ area</th><th>Category</th><th>Harm / severity</th><th>Review level</th><th>Due</th><th>Status</th><th>Flags</th></tr></thead>
-  <tbody>{% for x in rows %}{% with r=x.r flags=x.flags %}<tr><td class="nowrap"><a href="{% url 'incidents:detail' r.pk %}">{{ r.ir_no }}</a></td>
-    <td class="nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.category|default:"—" }}</td>
+  <tbody>{% for x in rows %}{% with r=x.r flags=x.flags %}<tr><td class="inc-nowrap"><a href="{% url 'incidents:detail' r.pk %}">{{ r.ir_no }}</a></td>
+    <td class="inc-nowrap">{{ r.occurred_on|date:"M j, Y" }}</td><td>{{ r.area_text }}</td><td>{{ r.category|default:"—" }}</td>
     <td>{{ r.harm|default:"—" }}{% if r.severity %} / {{ r.severity }}{% endif %}{% if r.sentinel %}<br><strong>Sentinel</strong>{% endif %}</td>
-    <td>{{ x.level|default:"—" }}</td><td class="nowrap">{{ x.due|date:"M j, Y"|default:"—" }}</td>
+    <td>{{ x.level|default:"—" }}</td><td class="inc-nowrap">{{ x.due|date:"M j, Y"|default:"—" }}</td>
     <td>{% include "incidents/_status.html" %}<br><small class="muted">{{ x.days }} day{{ x.days|pluralize }}</small></td><td>{% include "incidents/_flags.html" %}</td></tr>{% endwith %}{% endfor %}</tbody></table></div>
   {% else %}<p class="empty-note">No report matches.</p>{% endif %}</div>
 {% if left_out %}<details class="card"><summary>Not logged ({{ left_out|length }})</summary><ul>{% for r in left_out %}<li><a href="{% url 'incidents:detail' r.pk %}">{{ r.reference }}</a>, {{ r.received_on|date:"M j, Y" }}: {{ r.not_logged_reason }}</li>{% endfor %}</ul></details>{% endif %}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block title %}Incident Log {{ year }}{% endblock %}
-{% block extra_head %}<style>@page { size: legal landscape; margin: 8mm; } .inc-print table { font-size: 7.5pt; } .inc-print th, .inc-print td { padding: 2px 3px; vertical-align: top; }</style>{% endblock %}
+{% block extra_head %}{% include "incidents/_print_css.html" with size="legal" %}{% endblock %}
 {% block content %}
 <div class="no-print split-row spread"><p><a href="{% url 'incidents:log' %}?year={{ year }}">&larr; Incident Log</a></p><button type="button" onclick="window.print()">Print</button></div>
 <div class="card week-sheet inc-print">
@@ -9,7 +9,7 @@
     <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p><h1 class="mt-0">Incident Log, {{ year }}</h1>
     <p class="mt-0">BDH-ADM-AO-10F02 Revision 0. CONFIDENTIAL: for patient safety and quality improvement only.</p></div></header>
   <div class="table-scroll"><table><thead><tr><th>IR No.</th><th>Received</th><th>Incident</th><th>Unit/ Area</th><th>Person</th><th>Category</th><th>Brief description</th><th>Harm</th><th>Sev.</th><th>Sentinel</th><th>Review level</th><th>Review due</th><th>SIR No.</th><th>External</th><th>Disclosed</th><th>Status</th><th>Closed</th><th>Days open</th><th>Flag</th><th>ROA ref.</th><th>Remarks</th></tr></thead>
-  <tbody>{% for x in rows %}{% with r=x.r %}<tr><td class="nowrap">{{ r.ir_no }}</td><td>{{ r.received_on|date:"m/d/y" }}</td><td>{{ r.occurred_on|date:"m/d/y" }}</td><td>{{ r.area_text }}</td><td>{{ r.person }}</td><td>{{ r.category }}</td><td>{{ r.description }}</td><td>{{ r.harm }}</td><td>{{ r.severity|default:"" }}</td><td>{{ r.sentinel|yesno:"Yes,No" }}</td><td>{{ x.level }}</td><td>{{ x.due|date:"m/d/y" }}</td><td>{{ r.sir_no }}</td><td>{{ r.external }}</td><td>{{ r.disclosed }}</td><td>{{ r.get_status_display }}</td><td>{{ r.closed_on|date:"m/d/y" }}</td><td>{{ x.days }}</td><td>{{ x.flags|join:", " }}</td><td>{{ r.roa_ref }}</td><td>{{ r.remarks }}</td></tr>{% endwith %}{% empty %}<tr><td colspan="21">No logged report.</td></tr>{% endfor %}</tbody></table></div>
+  <tbody>{% for x in rows %}{% with r=x.r %}<tr><td class="inc-nowrap">{{ r.ir_no }}</td><td>{{ r.received_on|date:"m/d/y" }}</td><td>{{ r.occurred_on|date:"m/d/y" }}</td><td>{{ r.area_text }}</td><td>{{ r.person }}</td><td>{{ r.category }}</td><td>{{ r.description }}</td><td>{{ r.harm }}</td><td>{{ r.severity|default:"" }}</td><td>{{ r.sentinel|yesno:"Yes,No" }}</td><td>{{ x.level }}</td><td>{{ x.due|date:"m/d/y" }}</td><td>{{ r.sir_no }}</td><td>{{ r.external }}</td><td>{{ r.disclosed }}</td><td>{{ r.get_status_display }}</td><td>{{ r.closed_on|date:"m/d/y" }}</td><td>{{ x.days }}</td><td>{{ x.flags|join:", " }}</td><td>{{ r.roa_ref }}</td><td>{{ r.remarks }}</td></tr>{% endwith %}{% empty %}<tr><td colspan="21">No logged report.</td></tr>{% endfor %}</tbody></table></div>
   <p class="field-help">Printed {{ printed_at|date:"M j, Y g:i A" }} from {{ system.full }}.</p>
 </div>
 {% endblock %}

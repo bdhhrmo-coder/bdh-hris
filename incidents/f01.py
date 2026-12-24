@@ -1,15 +1,13 @@
 """Incident Report Form BDH-ADM-AO-10F01 Rev 0, filled in from the record.
 
 BDH's own blank form (printouts/assets/ao10f01_base.docx) is used as it is: values go in its cells and the
-boxes that apply are ticked. PDF through LibreOffice. A long account runs on to a second page; it is never cut."""
+boxes that apply are ticked. PDF through LibreOffice. Two pages, as the form is laid out; a very long account
+runs on and is never cut."""
 
 from django.conf import settings
 from django.utils import timezone
 from docx import Document
-from docx.enum.table import WD_ROW_HEIGHT_RULE
-from docx.oxml import OxmlElement
-from docx.oxml.ns import qn
-from docx.shared import Pt, RGBColor
+from docx.shared import Cm, Pt, RGBColor
 
 from accounts import branding
 from leave.pdf_convert import docx_to_pdf
@@ -20,7 +18,7 @@ from .models import NOTIFIED, IncidentReport as IR
 
 BASE = settings.BASE_DIR / "printouts" / "assets" / "ao10f01_base.docx"
 EMPTY, TICK = "☐", "☒"
-VALUE, SMALL = Pt(9), Pt(8)
+VALUE = Pt(8.5)
 
 
 def _day(value):
@@ -46,54 +44,26 @@ def _put(cell, text, size=VALUE, new_line=False):
         if i:
             run.add_break()
         run.add_text(line)
-        run.font.size = size
+        run.font.size, run.font.name = size, "Arial"
 
 
 def _rewrite(cell, change):
-    """Change the text of a cell's paragraphs, keeping the look of the first run (boxes may span runs)."""
+    """Change the text of a cell's paragraphs, keeping the look of its main run (boxes may span runs)."""
     for p in cell.paragraphs:
         new = change(p.text)
         if new != p.text and p.runs:
-            p.runs[0].text = new
-            for run in p.runs[1:]:
-                run.text = ""
+            main = max(p.runs, key=lambda run: len(run.text))
+            for run in p.runs:
+                run.text = new if run._r is main._r else ""
 
 
 def _tick(cell, label):
     _rewrite(cell, lambda t: t.replace(f"{EMPTY} {label}", f"{TICK} {label}", 1))
 
 
-def _page_field(run, name):
-    for kind, text in (("begin", None), (None, name), ("end", None)):
-        el = OxmlElement("w:fldChar" if kind else "w:instrText")
-        if kind:
-            el.set(qn("w:fldCharType"), kind)
-        else:
-            el.text = text
-        run._r.append(el)
-
-
-def _real_page_numbers(doc):
-    """The form's header says "Page 1 of 1" as plain text; a long report has more pages."""
-    for table in doc.sections[0].header.tables:
-        for cell in {id(c._tc): c for row in table.rows for c in row.cells}.values():
-            for p in cell.paragraphs:
-                if p.text.strip() == "Page 1 of 1" and p.runs:
-                    size = p.runs[0].font.size
-                    for run in p.runs[1:]:
-                        run.text = ""
-                    p.runs[0].text = "Page "
-                    for text, field in (("", "PAGE"), (" of ", ""), ("", "NUMPAGES")):
-                        run = p.add_run(text)
-                        run.font.size = size
-                        if field:
-                            _page_field(run, field)
-
-
 def build_document(r):
     doc = Document(str(BASE))
     t = doc.tables
-    _real_page_numbers(doc)
     if r.ir_no:
         _rewrite(t[0].rows[0].cells[1], lambda _: r.ir_no)
     _put(t[0].rows[0].cells[3], _day(r.received_on) if r.source == IR.PAPER else _moment(r.submitted_at))
@@ -162,13 +132,13 @@ def build_document(r):
         if r.disclosed:
             _tick(f[3].cells[3], r.disclosed)
         _put(f[4].cells[1], _day(r.closed_on))
-    # The writing space shrinks with a long report, so an ordinary one still fits on one page.
-    if len(r.what_happened) + len(r.immediate_action) + len(r.head_comments) > 700:
-        for row in (*t[6].rows, *t[12].rows):
-            row.height, row.height_rule = Pt(24), WD_ROW_HEIGHT_RULE.AT_LEAST
+    # The form puts Parts E and F on page 2. A long account uses up the blank writing space before it runs over.
+    if len(r.what_happened) + len(r.immediate_action) > 600:
+        for row in t[6].rows:
+            row.height = Cm(1)
     p = doc.sections[0].footer.paragraphs[0]
     run = p.add_run(f"{branding.short()}  |  {r.reference}  |  printed {_moment(timezone.now())}")
-    run.font.size, run.font.color.rgb = Pt(7), RGBColor(0x55, 0x55, 0x55)
+    run.font.size, run.font.name, run.font.color.rgb = Pt(7), "Arial", RGBColor(0x55, 0x55, 0x55)
     if getattr(settings, "TEST_SYSTEM", False):
         run = p.add_run("     TEST SYSTEM PRINTOUT - NOT A VALID F01")
         run.font.size, run.font.color.rgb, run.bold = Pt(8), RGBColor(0xC9, 0x36, 0x3E), True

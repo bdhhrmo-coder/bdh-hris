@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Incident Summary {{ s.year }}{% endblock %}
-{% block extra_head %}<style>@page { size: A4 landscape; margin: 10mm; }</style>{% endblock %}
+{% block extra_head %}{% include "incidents/_print_css.html" with size="A4" %}{% endblock %}
 {% block content %}
 <div class="split-row spread"><h1>Incident Summary, {{ s.year }}</h1>
 <form method="get" class="no-print split-row"><label class="sr-only" for="y">Year</label><select id="y" name="year" onchange="this.form.submit()">{% for y in years %}<option{% if y == s.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
