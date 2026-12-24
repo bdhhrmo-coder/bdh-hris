@@ -104,6 +104,8 @@
         Summary and route <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
       </button>
       <div class="fk-side-body" id="fk-side-body" :class="{ open: sideOpen }">
+        {# Form-first layout only: what the person needs most while filling in (e.g. the leave balance) goes first. #}
+        {% if fk_wide %}{% block fk_side_top %}{% endblock %}{% endif %}
         <dl class="fk-facts">
           <div><dt>Reference</dt><dd>{{ fk_reference|default:"Given when submitted" }}</dd></div>
           {% if fk_requestor %}<div><dt>Requestor</dt><dd>{{ fk_requestor }}</dd></div>{% endif %}

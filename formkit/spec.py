@@ -105,9 +105,11 @@ def enabled(key):
 
 def form_first(key):
     """True when the form `key` uses the wide form-first layout (settings.FORMKIT_WIDE_FORMS, env
-    BDH_HRIS_FORMKIT_WIDE_FORMS): step row on top, summary that can be hidden, buttons always in view."""
+    BDH_HRIS_FORMKIT_WIDE_FORMS): step row on top, summary that can be hidden, buttons always in view.
+    "all" = every form; "-key" leaves that one out."""
     from django.conf import settings
-    return key in getattr(settings, "FORMKIT_WIDE_FORMS", ())
+    wide = getattr(settings, "FORMKIT_WIDE_FORMS", ())
+    return ("all" in wide or key in wide) and f"-{key}" not in wide
 
 
 def formkit_context(spec, form, *, status_html="", reference="", requestor="", filed_html="", route=(),

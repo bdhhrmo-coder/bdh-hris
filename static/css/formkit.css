@@ -202,7 +202,7 @@
   html[data-theme="dark"] .fk-pie-svg.is-full .fk-pie-fill { stroke: #4ade80; }
   html[data-theme="dark"] .fk-pie-text strong { color: var(--text-173d72, #e6edf7); } }
 
-/* Form-first layout (owner 2026-12-24, CLAUDE.md §37). On only for the forms in settings.FORMKIT_WIDE_FORMS: the page
+/* Form-first layout (owner 2026-12-24, CLAUDE.md §37). On for the forms in settings.FORMKIT_WIDE_FORMS (all): the page
    root then has .fk-formfirst. Same HTML, fields and scripts as above; this block only rearranges and resizes.
    >= 1280: step row, then form (about 80%) + summary; form alone when the summary is hidden.
    < 1280: form at full width; the step row folds into one line that opens the list, and the summary opens above the form. */
@@ -295,3 +295,16 @@ html:has(.fk-formfirst) { scroll-padding: calc(var(--topbar-h) + 24px) 0 96px; }
   .fk-formfirst .fk-actions { margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); }
 }
 .fk-single.fk-formfirst { max-width: 1200px; }
+
+/* All forms (owner 2026-12-24): small fixes for modules that draw their own field rows */
+.fk-formfirst .fk-fields > .jo-grid { grid-column: 1 / -1; }          /* ambulance: use the full width, not half */
+.fk-formfirst > .bal { max-width: none; }                               /* Out-on-Pass balance cards line up with the form */
+.fk-formfirst .emp-picker { display: block; min-width: 0; }           /* employee search box as wide as its field */
+.fk-formfirst .fk-side-body > .fk-side-bal-block { margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--gray-200); }
+.fk-formfirst .fk-side-bal-block > h3 { margin-top: 0; }
+@media screen and (max-width: 767px) {                                /* phone: a note between the buttons goes on its own line above them */
+  html:has(.fk-formfirst) { scroll-padding-bottom: 130px; }
+  .fk-formfirst .fk-actions { flex-wrap: wrap; }
+  .fk-formfirst .fk-actions-gap:not(:empty) { order: -1; flex: 1 0 100%; font-size: 0.82rem; line-height: 1.35; }
+  .fk-formfirst .fk-actions-gap:not(:empty) ~ button { margin-left: auto; }
+}

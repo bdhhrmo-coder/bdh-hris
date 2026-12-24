@@ -1,0 +1,16 @@
+{# My balance: the balance of the chosen leave type, in the summary panel. #}
+<h3>My balance</h3>
+<p class="muted m-0" x-show="!sel">Choose a type of leave to see its balance.</p>
+{% for t in panels %}{% if t.type_id %}
+<div class="fk-side-bal" x-show="sel === '{{ t.type_id }}'" x-cloak>
+  <p class="fk-side-bal-name">{{ t.name }}</p>
+  <p class="fk-side-bal-value bal-type-{{ t.state }}">{{ t.value }}{% if t.state != "neutral" %} <small>available</small>{% endif %}</p>
+  <p class="fk-side-bal-sub">{{ t.sub }}</p>
+  <dl class="fk-facts">{% for label, value in t.rows %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+</div>
+{% elif is_cosp %}
+<div class="fk-side-bal">
+  <p class="fk-side-bal-name">CTO (if you charge days to it)</p>
+  <p class="fk-side-bal-value bal-type-{{ t.state }}">{{ t.value }} <small>available</small></p>
+</div>
+{% endif %}{% endfor %}

@@ -336,3 +336,15 @@ document.addEventListener("alpine:init", () => {
   }
   document.addEventListener("alpine:initialized", fkDraft);
 })();
+
+/* Form-first layout (owner 2026-12-24): when someone moves with the Tab key, keep the whole field above the buttons
+   that stay in view. The browser alone stops once the first line of a tall box shows. Keyboard only: a click never
+   moves the page. */
+document.addEventListener("keyup", (e) => {
+  if (e.key !== "Tab") return;
+  const el = document.activeElement;
+  const bar = el && el.closest(".fk-formfirst .fk-main") && document.querySelector(".fk-formfirst .fk-actions");
+  if (!bar || bar.contains(el)) return;
+  const hidden = el.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
+  if (hidden > 12) window.scrollBy({ top: hidden, behavior: "instant" });
+});

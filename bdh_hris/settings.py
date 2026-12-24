@@ -536,8 +536,8 @@ FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS"
 FORMKIT_DRAFT_FORMS = tuple(x.strip() for x in os.environ.get(
     "BDH_HRIS_FORMKIT_DRAFT_FORMS", "leave,cto,exchange,official_request,joborder,vehicle").split(",") if x.strip())
 FORMKIT_DRAFT_DAYS = int(os.environ.get("BDH_HRIS_FORMKIT_DRAFT_DAYS", "15"))
-# Form-first layout (owner 2026-12-24, CLAUDE.md §37): forms whose page gives the form most of the width, with the
-# steps in one row above it and a summary that can be hidden. Moved over one form at a time, by the form's key.
-# Env BDH_HRIS_FORMKIT_WIDE_FORMS, comma-separated; blank = every form keeps the earlier layout.
-FORMKIT_WIDE_FORMS = tuple(x.strip() for x in os.environ.get(
-    "BDH_HRIS_FORMKIT_WIDE_FORMS", "incident,incident_paper,incident_correct,incident_classify").split(",") if x.strip())
+# Form-first layout (owner 2026-12-24, CLAUDE.md §37): the page gives the form most of the width, with the steps in
+# one row above it and a summary that can be hidden. "all" = every formkit form (owner: before go-live, not in
+# phases). Env BDH_HRIS_FORMKIT_WIDE_FORMS: "all,-leave" keeps the earlier layout for one form; a list of keys turns
+# on only those; blank = the earlier layout everywhere.
+FORMKIT_WIDE_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_WIDE_FORMS", "all").split(",") if x.strip())

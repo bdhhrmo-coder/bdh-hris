@@ -181,7 +181,7 @@ class ReviewStepAlwaysCurrentTests(TestCase):
 
 @override_settings(INCIDENTS_START_DATE=None)
 class FormFirstLayoutTests(TestCase):
-    """The wide form-first layout (owner 2026-12-24, CLAUDE.md §37): switched on per form, look only."""
+    """The wide form-first layout (owner 2026-12-24, CLAUDE.md §37): on for every form, look only."""
 
     def setUp(self):
         self.emp = make_employee("widereg", "WD-1", date_hired=date(2018, 1, 1))
@@ -192,15 +192,27 @@ class FormFirstLayoutTests(TestCase):
         with override_settings(FORMKIT_WIDE_FORMS=keys):
             return self.client.get(url).content.decode()
 
-    def test_incident_forms_are_on_and_the_others_keep_their_layout(self):
+    def test_every_form_is_on_by_default(self):
+        """Owner 2026-12-24: all forms before go-live, not in phases."""
         from django.conf import settings
-        self.assertEqual(settings.FORMKIT_WIDE_FORMS,
-                         ("incident", "incident_paper", "incident_correct", "incident_classify"))
+        self.assertEqual(settings.FORMKIT_WIDE_FORMS, ("all",))
         on = self.client.get(self.incident).content.decode()
         self.assertIn('class="fk fk-formfirst"', on)
         self.assertIn('aria-controls="fk-side-body"', on)
-        for url in ("leave:leave_apply", "exchange:exchange_apply"):
-            self.assertNotIn("fk-formfirst", self.client.get(reverse(url)).content.decode())
+        for url in ("leave:leave_apply", "exchange:exchange_apply", "cto:cto_apply"):
+            self.assertIn("fk-formfirst", self.client.get(reverse(url)).content.decode(), url)
+
+    def test_one_form_can_go_back_on_its_own(self):
+        leave = reverse("leave:leave_apply")
+        self.assertNotIn("fk-formfirst", self.html(leave, "all", "-leave"))
+        self.assertIn("fk-formfirst", self.html(self.incident, "all", "-leave"))
+
+    def test_leave_balance_shows_once_and_first_in_the_summary(self):
+        leave = reverse("leave:leave_apply")
+        for keys in ((), ("all",)):
+            self.assertEqual(self.html(leave, *keys).count("<h3>My balance</h3>"), 1, keys)
+        wide = self.html(leave, "all")
+        self.assertLess(wide.index("<h3>My balance</h3>"), wide.index('<dl class="fk-facts">\n          <div><dt>Reference</dt>'))
 
     def test_same_fields_labels_and_required_marks_on_or_off(self):
         import re
