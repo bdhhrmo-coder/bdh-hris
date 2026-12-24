@@ -177,3 +177,44 @@ class ReviewStepAlwaysCurrentTests(TestCase):
             html = f.read()
         self.assertNotIn(':key="row.label"', html)
         self.assertNotIn(':key="m.fid"', html)
+
+
+@override_settings(INCIDENTS_START_DATE=None)
+class FormFirstLayoutTests(TestCase):
+    """The wide form-first layout (owner 2026-12-24, CLAUDE.md §37): switched on per form, look only."""
+
+    def setUp(self):
+        self.emp = make_employee("widereg", "WD-1", date_hired=date(2018, 1, 1))
+        self.client.force_login(self.emp.user)
+        self.incident = reverse("incidents:new")
+
+    def html(self, url, *keys):
+        with override_settings(FORMKIT_WIDE_FORMS=keys):
+            return self.client.get(url).content.decode()
+
+    def test_incident_forms_are_on_and_the_others_keep_their_layout(self):
+        from django.conf import settings
+        self.assertEqual(settings.FORMKIT_WIDE_FORMS,
+                         ("incident", "incident_paper", "incident_correct", "incident_classify"))
+        on = self.client.get(self.incident).content.decode()
+        self.assertIn('class="fk fk-formfirst"', on)
+        self.assertIn('aria-controls="fk-side-body"', on)
+        for url in ("leave:leave_apply", "exchange:exchange_apply"):
+            self.assertNotIn("fk-formfirst", self.client.get(reverse(url)).content.decode())
+
+    def test_same_fields_labels_and_required_marks_on_or_off(self):
+        import re
+        from formkit.testing import field_names
+
+        def read(html):
+            return (field_names(html), re.findall(r'data-fk-field="([^"]*)" data-fk-label="([^"]*)"', html),
+                    html.count("data-fk-required"), re.findall(r'data-fk-section="([^"]*)"', html))
+        for url, key in ((self.incident, "incident"), (reverse("leave:leave_apply"), "leave"),
+                         (reverse("exchange:exchange_apply"), "exchange")):
+            self.assertEqual(read(self.html(url)), read(self.html(url, key)), key)
+            self.assertIn("fk-formfirst", self.html(url, key))
+
+    def test_blank_setting_brings_the_earlier_layout_back(self):
+        off = self.html(self.incident)
+        self.assertNotIn("fk-formfirst", off)
+        self.assertNotIn("fk-side-switch", off)

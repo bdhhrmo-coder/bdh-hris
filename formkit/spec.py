@@ -103,6 +103,13 @@ def enabled(key):
     return key in getattr(settings, "FORMKIT_FORMS", ())
 
 
+def form_first(key):
+    """True when the form `key` uses the wide form-first layout (settings.FORMKIT_WIDE_FORMS, env
+    BDH_HRIS_FORMKIT_WIDE_FORMS): step row on top, summary that can be hidden, buttons always in view."""
+    from django.conf import settings
+    return key in getattr(settings, "FORMKIT_WIDE_FORMS", ())
+
+
 def formkit_context(spec, form, *, status_html="", reference="", requestor="", filed_html="", route=(),
                     cancel_url="", extra_errors=(), more_forms=()):
     """The template context for formkit/shell.html. `route` is a list of step names shown in the summary
@@ -132,6 +139,7 @@ def formkit_context(spec, form, *, status_html="", reference="", requestor="", f
         # counted) here, or 15+ required items (counted in the browser, formkit.js).
         "fk_long": sum(1 for s in spec.sections if not s.review) >= LONG_SECTIONS,
         "fk_has_files": has_files,
+        "fk_wide": form_first(spec.key),
     }
 
 

@@ -201,3 +201,97 @@
   html[data-theme="dark"] .fk-pie-fill { stroke: #93b4e6; }
   html[data-theme="dark"] .fk-pie-svg.is-full .fk-pie-fill { stroke: #4ade80; }
   html[data-theme="dark"] .fk-pie-text strong { color: var(--text-173d72, #e6edf7); } }
+
+/* Form-first layout (owner 2026-12-24, CLAUDE.md §37). On only for the forms in settings.FORMKIT_WIDE_FORMS: the page
+   root then has .fk-formfirst. Same HTML, fields and scripts as above; this block only rearranges and resizes.
+   >= 1280: step row, then form (about 80%) + summary; form alone when the summary is hidden.
+   < 1280: form at full width; the step row folds into one line that opens the list, and the summary opens above the form. */
+.fk-formfirst .fk-title-row { justify-content: flex-start; }
+.fk-formfirst .fk-side-switch { margin-left: auto; min-height: 40px; }
+.fk-formfirst .fk-status:not(:has(.badge)):not(:empty) { background: var(--gray-100); color: var(--gray-900); border-radius: 999px; padding: 2px 12px; font-size: 0.85rem; font-weight: 600; }
+.fk-formfirst .fk-side-toggle { display: none; }
+@media print { .fk-formfirst .fk-side-switch { display: none; } }
+.fk-formfirst .fk-nav-toggle > span:first-child { flex: 1; }
+.fk-formfirst .fk-nav-pct { color: var(--gray-600); font-variant-numeric: tabular-nums; }
+
+@media screen {
+  .fk-formfirst .fk-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .fk-formfirst .fk-nav, .fk-formfirst .fk-side { position: static; min-width: 0; }
+  .fk-formfirst .fk-side { display: none; }
+  .fk-formfirst .side-open .fk-side { display: block; }
+  .fk-formfirst .fk-side-body { display: block; }
+  .fk-formfirst .fk-nav { order: 1; }
+  .fk-formfirst .fk-side { order: 2; }
+  .fk-formfirst .fk-main { order: 3; }
+}
+/* Summary above the form: its short facts sit side by side. */
+@media screen and (max-width: 1279px) {
+  .fk-formfirst .fk-side .fk-facts { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-1) var(--space-2); }
+}
+.fk-formfirst .fk-facts > div { display: block; }
+.fk-formfirst .fk-facts dt { font-size: 0.8rem; }
+.fk-formfirst .fk-facts dd { overflow-wrap: anywhere; }
+
+@media screen and (min-width: 1280px) {
+  .fk-formfirst .fk-grid { grid-template-columns: minmax(0, 1fr) clamp(190px, 18%, 300px); }
+  .fk-formfirst .fk-grid.side-closed { grid-template-columns: minmax(0, 1fr); }
+  .fk-formfirst .fk-nav { grid-column: 1 / -1; }
+  .fk-formfirst .fk-main { order: 2; }
+  .fk-formfirst .fk-side { order: 3; display: block; position: sticky; top: calc(var(--topbar-h) + 12px); }
+  .fk-formfirst .side-closed .fk-side { display: none; }
+  .fk-formfirst .fk-side-body { padding: 12px; max-height: calc(100vh - var(--topbar-h) - 24px); overflow-y: auto; }
+}
+
+/* Step row; one line that opens the list below 1280 (six or seven steps do not fit beside the menu) */
+@media screen and (min-width: 1024px) and (max-width: 1279px) {
+  .fk-formfirst .fk-nav-toggle { display: flex; }
+  .fk-formfirst .fk-nav-list:not(.open) { display: none; }
+}
+@media screen and (min-width: 1280px) {
+  .fk-formfirst .fk-nav-list { display: grid; gap: var(--space-1); padding: 10px 12px; }
+  .fk-formfirst .fk-nav ol { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+  .fk-formfirst .fk-nav li { display: grid; }
+  .fk-formfirst .fk-step { padding: 6px 8px; align-items: start; border: 0; border-top: 3px solid var(--gray-200); border-radius: 0 0 var(--radius) var(--radius); }
+  .fk-formfirst .fk-step.is-done { border-top-color: var(--green-700); }
+  .fk-formfirst .fk-step.is-error { border-top-color: var(--red-700); }
+  .fk-formfirst .fk-step.is-active { border-top-color: var(--navy-700); }
+  .fk-formfirst .fk-step-no { min-width: 0; line-height: 1.35; }
+  .fk-formfirst .fk-step-title { font-size: 0.88rem; line-height: 1.3; }
+  .fk-formfirst .fk-step { grid-template-columns: max-content minmax(0, 1fr) auto; }
+  .fk-formfirst .fk-nav ol:has(> li:nth-child(6)) .fk-step-icon { display: none; }   /* 6+ steps: the words and the top line say it */
+  .fk-formfirst .fk-progress { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 0.8rem; }
+  .fk-formfirst .fk-bar { flex: 1; margin: 0 0 0 6px; height: 4px; }
+  .fk-formfirst .fk-pie { gap: 8px; margin: 0; }
+  .fk-formfirst .fk-pie-svg { width: 30px; height: 30px; }
+  .fk-formfirst .fk-pie-text { flex-direction: row; align-items: baseline; gap: 6px; }
+  .fk-formfirst .fk-pie-text strong { font-size: 1rem; }
+}
+
+/* Fields: one font and one height for every box, roomier narratives */
+.fk-formfirst .fk-main { overflow: visible; }     /* the card's own scroll box would stop the buttons from sticking */
+.fk-formfirst .fk-fields { gap: 20px var(--space-3); }
+.fk-formfirst .fk-main input, .fk-formfirst .fk-main select, .fk-formfirst .fk-main textarea { font-family: inherit; font-size: 0.95rem; }
+.fk-formfirst .fk-field textarea { min-height: 8.5rem; line-height: 1.5; padding: 10px 12px; resize: vertical; }
+.fk-formfirst button, .fk-formfirst .btn { font-family: inherit; }
+.fk-formfirst .fk-sec-desc { max-width: 100ch; }
+.fk-formfirst .fk-label, .fk-formfirst .fk-field legend { color: var(--gray-900); font-size: 0.9rem; }
+.fk-formfirst .fk-main legend { padding: 0; }
+html:has(.fk-formfirst) { scroll-padding: calc(var(--topbar-h) + 24px) 0 96px; }     /* keep the field in use clear of the top bar and the buttons */
+
+/* Review: short answers in two columns, long ones across */
+@media (min-width: 768px) {
+  .fk-formfirst .fk-review dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-3); }
+  .fk-formfirst .fk-review dl > div:nth-child(-n+3) { border-top: 0; }
+  .fk-formfirst .fk-review dl > .is-wide { grid-column: 1 / -1; }
+}
+
+.fk-formfirst .fk-draft-discard[hidden] { display: none; }
+
+/* Buttons always in view */
+.fk-formfirst .fk-actions { position: sticky; bottom: 0; z-index: 5; margin: var(--space-3) calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+  padding: 12px var(--space-3); border-radius: 0 0 var(--radius) var(--radius); box-shadow: 0 -4px 10px rgba(11, 44, 77, 0.06); }
+.fk-formfirst .fk-actions .btn { display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box; }
+@media (max-width: 767px) {
+  .fk-formfirst .fk-actions { margin: var(--space-2) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); padding: var(--space-1) var(--space-2); }
+}
+.fk-single.fk-formfirst { max-width: 1200px; }

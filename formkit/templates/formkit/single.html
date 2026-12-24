@@ -9,7 +9,7 @@
 {% block content %}
 <div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
 {% block fk_top %}{% endblock %}
-<div class="fk fk-single" x-data="formkitSingle()">
+<div class="fk fk-single{% if fk_wide %} fk-formfirst{% endif %}" x-data="formkitSingle()">
 
   <header class="fk-header">
     {% if fk.breadcrumb %}<nav class="fk-crumbs" aria-label="Breadcrumb"><ol>{% for label, url in fk.breadcrumb %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}

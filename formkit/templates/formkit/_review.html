@@ -8,7 +8,7 @@
       </div>
       <dl>
         <template x-for="(row, i) in sec.rows" :key="i">
-          <div :class="{ 'is-missing': row.missing }"><dt x-text="row.label"></dt>
+          <div :class="{ 'is-missing': row.missing, 'is-wide': row.wide }"><dt x-text="row.label"></dt>
             <dd><span x-text="row.value"></span>
               <template x-if="row.missing"><a :href="'#' + row.fid" class="fk-fix" @click.prevent="jump(sec.key, row.fid)">Edit<span class="sr-only" x-text="' ' + row.label"></span></a></template></dd></div>
         </template>

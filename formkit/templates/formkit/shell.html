@@ -2,17 +2,21 @@
 {% load static formkit %}
 {# Kaagapay form framework, Phase 2: three panes (sections | form | summary). Modules extend this
    page, pass formkit_context(...) and give each Section a `template` with its fields. A module's own
-   Alpine state (e.g. the chosen leave type) goes in block fk_scope_attrs, which wraps the whole page. #}
+   Alpine state (e.g. the chosen leave type) goes in block fk_scope_attrs, which wraps the whole page.
+   Form-first layout (owner 2026-12-24, settings.FORMKIT_WIDE_FORMS): the same page with the class
+   fk-formfirst. The section list becomes one row above the form and the summary pane can be hidden. #}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'css/formkit.css' %}">{% endblock %}
 {% block content %}
 <div class="fk-scope" {% block fk_scope_attrs %}{% endblock %}>
-<div class="fk" x-data="formkit({ start: '{{ fk_start }}', long: {{ fk_long|yesno:'true,false' }}, errored: [{% for s in fk_sections %}{% if s.errors %}'{{ s.key }}',{% endif %}{% endfor %}] })">
+<div class="fk{% if fk_wide %} fk-formfirst{% endif %}" x-data="formkit({ start: '{{ fk_start }}', formFirst: {{ fk_wide|yesno:'true,false' }}, long: {{ fk_long|yesno:'true,false' }}, errored: [{% for s in fk_sections %}{% if s.errors %}'{{ s.key }}',{% endif %}{% endfor %}] })">
 
   <header class="fk-header">
     {% if fk.breadcrumb %}<nav class="fk-crumbs" aria-label="Breadcrumb"><ol>{% for label, url in fk.breadcrumb %}<li>{% if url %}<a href="{{ url }}">{{ label }}</a>{% else %}<span aria-current="page">{{ label }}</span>{% endif %}</li>{% endfor %}</ol></nav>{% endif %}
     <div class="fk-title-row">
       <h1>{% block fk_title %}{{ fk.title }}{% endblock %}</h1>
       <span class="fk-status">{{ fk_status_html }}</span>
+      {% if fk_wide %}<button type="button" class="btn-secondary fk-side-switch" @click="toggleSide()" :aria-expanded="sideOpen.toString()" aria-controls="fk-side-body"
+              x-text="sideOpen ? 'Hide summary' : 'Show summary'">Summary</button>{% endif %}
     </div>
     {% if fk.description %}<p class="fk-desc">{{ fk.description }}</p>{% endif %}
     {% block fk_header_extra %}{% endblock %}
@@ -22,11 +26,12 @@
 
   {% include "formkit/_errors.html" %}
 
-  <div class="fk-grid">
+  <div class="fk-grid"{% if fk_wide %} :class="sideOpen ? 'side-open' : 'side-closed'"{% endif %}>
     {# Left pane: section navigator (a drop-down list below 1024 px) #}
     <nav class="fk-nav" aria-label="Form sections">
       <button type="button" class="fk-nav-toggle" @click="navOpen = !navOpen" :aria-expanded="navOpen">
         <span x-text="'Section ' + (index(cur) + 1) + ' of {{ fk_sections|length }}: ' + title(cur)">Sections</span>
+        {% if fk_wide %}<span class="fk-nav-pct" x-text="pct + '%'"></span>{% endif %}
         <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
       </button>
       <div class="fk-nav-list" :class="{ open: navOpen }">
@@ -98,7 +103,7 @@
       <button type="button" class="fk-side-toggle" @click="sideOpen = !sideOpen" :aria-expanded="sideOpen">
         Summary and route <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
       </button>
-      <div class="fk-side-body" :class="{ open: sideOpen }">
+      <div class="fk-side-body" id="fk-side-body" :class="{ open: sideOpen }">
         <dl class="fk-facts">
           <div><dt>Reference</dt><dd>{{ fk_reference|default:"Given when submitted" }}</dd></div>
           {% if fk_requestor %}<div><dt>Requestor</dt><dd>{{ fk_requestor }}</dd></div>{% endif %}
