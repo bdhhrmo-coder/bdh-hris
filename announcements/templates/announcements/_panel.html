@@ -11,7 +11,7 @@
       <noscript><button type="submit" class="btn-sm">Filter</button></noscript>
     </form>
   </div>
-  <div id="announcement-panel" class="results-fade">
+  <div id="announcement-panel">
     {% for a in announcements %}
     <article class="announcement-item">
       <p class="announcement-meta"><span class="badge badge-pending">{{ a.get_announcement_type_display }}</span>

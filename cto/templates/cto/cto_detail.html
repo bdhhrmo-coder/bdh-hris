@@ -24,7 +24,8 @@
   </p>
   {% if can_cancel %}
   <form method="post" action="{% url 'cto:cto_cancel' a.pk %}" class="row-actions"
-        onsubmit="return confirm('Cancel this CTO application? The CTO days go back to your balance.');">
+        data-confirm="The CTO days go back to your balance."
+        data-confirm-title="Cancel this CTO application?" data-confirm-ok="Cancel application" data-confirm-cancel="Keep it">
     {% csrf_token %}
     <button type="submit" class="btn-secondary">Cancel this application</button>
     <span class="help">While it is pending you may cancel it and file a new one.</span>

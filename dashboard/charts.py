@@ -2,12 +2,9 @@
 Dashboard charts as inline SVG (Batch 3 Item 4, owner decision 2026-10-07).
 
 Each function returns ready-to-place SVG markup (marked safe; every label
-is escaped). Drawing them as SVG instead of pictures lets the browser
-animate each part with plain CSS (static/css/animations.css, "Dashboard
-charts"): bars grow from the baseline, the trend line draws left to right,
-pie slices sweep round. The numbers come straight from the same data as
-before and are never changed by the animation. No chart library and
-nothing from the internet. With "Reduce motion" on, charts appear at once.
+is escaped). The numbers come straight from the same data as before. No
+chart library and nothing from the internet. Charts show at once, without
+animation (motion standard, owner 2026-12-24, CLAUDE.md §36).
 
 Same function names and inputs as the earlier matplotlib version, so
 dashboard/views.py did not change.

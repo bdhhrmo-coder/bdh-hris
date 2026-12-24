@@ -4,7 +4,8 @@
   Plain CSS, no build step, no JS animation library — stays inside the
   project's "Django Templates + HTMX + Alpine.js, no separate SPA/JS
   framework" decision (CLAUDE.md §2). Motion is deliberately limited to
-  short, functional transitions (hover, focus, panel open) — confirmed
+  short, functional transitions (press, focus, panel open; the motion
+  standard is in animations.css and CLAUDE.md §36) — confirmed
   with the project owner that decorative/attention-grabbing animation is
   not wanted for daily-use hospital admin software. On 2026-10-07 the owner
   approved four small functional animations (button "Saving...", message
@@ -65,6 +66,7 @@
   --shadow-sm: 0 1px 2px rgba(11, 44, 77, 0.06), 0 1px 1px rgba(11, 44, 77, 0.04);
   --shadow-md: 0 4px 10px rgba(11, 44, 77, 0.08);
   --transition-fast: 150ms ease;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);  /* quick start, soft stop */
   /* Part 1c (owner plan 2026-11-29): roles that must not flip in dark mode,
      and the old hard-coded colours turned into variables (name = role +
      original colour). Dark values are in the html[data-theme="dark"] block below. */
@@ -376,14 +378,8 @@ h3 { font-size: 1.05rem; }
   min-width: 0; /* let wide tables scroll inside their box instead of widening the page */
   max-width: var(--content-max);
   box-sizing: border-box;
-  animation: fade-in 180ms ease-out;
 }
 @media (max-width: 1365px) { .app-main { padding-left: var(--space-3); padding-right: var(--space-3); } }
-
-@keyframes fade-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 
 @media (max-width: 1023px) {
   .app-main { margin-left: 0; }   /* the menu becomes a slide-in panel (see "Menu button" below) */
@@ -439,9 +435,10 @@ h3 { font-size: 1.05rem; }
   box-shadow: var(--shadow-sm);
   padding: var(--space-2) var(--space-3);
   margin-bottom: var(--space-3);
-  transition: box-shadow var(--transition-fast);
 }
-.card:hover { box-shadow: var(--shadow-md); }
+/* Only what can be clicked reacts to the mouse (motion standard, CLAUDE.md §36) */
+a.card { transition: box-shadow var(--transition-fast); }
+a.card:hover { box-shadow: var(--shadow-md); }
 
 .card h2 { margin-top: 0; }
 
@@ -461,11 +458,6 @@ h3 { font-size: 1.05rem; }
   border-radius: var(--radius);
   padding: 0.9rem 1rem;
   box-shadow: var(--shadow-sm);
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-.kpi-tile:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
 }
 .kpi-tile .kpi-value {
   font-size: 1.6rem;
@@ -613,13 +605,14 @@ button, .btn, input[type="submit"] {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background var(--transition-fast), transform var(--transition-fast);
+  transition: background var(--transition-fast), transform 150ms var(--ease-out);
 }
 button:hover, .btn:hover, input[type="submit"]:hover {
   background: var(--btn-bg-hover);
   text-decoration: none;
 }
-button:active, .btn:active { transform: scale(0.98); }
+button:active:not(:disabled), .btn:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) { button:active:not(:disabled), .btn:active { transform: none; } }
 
 .btn-secondary {
   background: var(--surface);

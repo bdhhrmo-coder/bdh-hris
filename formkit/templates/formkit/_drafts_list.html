@@ -12,7 +12,8 @@
       <td>{{ until|date:"M d, Y" }}</td>
       <td class="fk-drafts-actions">
         <a class="btn" href="{{ d.url }}?draft={{ d.pk }}">Continue</a>
-        <form method="post" action="{% url 'formkit:draft_discard' d.pk %}" onsubmit="return confirm('Discard this draft? What you typed will be deleted.')">{% csrf_token %}
+        <form method="post" action="{% url 'formkit:draft_discard' d.pk %}"
+              data-confirm="What you typed will be deleted." data-confirm-title="Discard this draft?" data-confirm-ok="Discard" data-confirm-cancel="Keep it">{% csrf_token %}
           <input type="hidden" name="next" value="{{ request.path }}">
           <button type="submit" class="btn-secondary">Discard</button>
         </form>

@@ -283,12 +283,15 @@
   // confirmed Submit). Optional attributes:
   //   data-confirm-title="Archive this record?"
   //   data-confirm-ok="Archive"            (the red button's label)
+  //   data-confirm-cancel="Keep it"        (the other button; "Cancel" if left out.
+  //                                          Use it when the action itself is a cancellation)
   //   data-confirm-reason="Reason"         (adds a required reason box; its
   //                                          text is sent as field "reason")
   // Cancel has the focus, so Enter/Esc never does the destructive action by
-  // accident. The server still checks everything.
+  // accident. For the first half second the red button does nothing, so a
+  // double-click cannot confirm. The server still checks everything.
   // ---------------------------------------------------------------------
-  var dialog = null, pending = null;
+  var dialog = null, pending = null, openedAt = 0;
 
   function buildDialog() {
     dialog = document.createElement("dialog");
@@ -309,7 +312,7 @@
     dialog.querySelector(".confirm-cancel").addEventListener("click", function () { dialog.close(); });
     dialog.addEventListener("close", function () { pending = null; });
     ok.addEventListener("click", function () {
-      if (!pending) return;
+      if (!pending || Date.now() - openedAt < 500) return;
       var form = pending.form, submitter = pending.submitter;
       var src = submitter && submitter.hasAttribute && submitter.hasAttribute("data-confirm") ? submitter : form;
       if (src.hasAttribute("data-confirm-reason")) {
@@ -336,13 +339,13 @@
     var ok = dialog.querySelector(".confirm-ok"), box = dialog.querySelector(".confirm-reason");
     var reason = box.querySelector("textarea");
     ok.textContent = src.getAttribute("data-confirm-ok") || "Confirm";
+    dialog.querySelector(".confirm-cancel").textContent = src.getAttribute("data-confirm-cancel") || "Cancel";
     var needsReason = src.hasAttribute("data-confirm-reason");
     box.hidden = !needsReason;
     box.querySelector("span").textContent = src.getAttribute("data-confirm-reason") || "Reason";
     reason.value = ""; reason.required = needsReason;
     ok.disabled = needsReason;
-    var icon = dialog.querySelector(".confirm-icon");
-    icon.classList.remove("is-shaking"); void icon.offsetWidth; icon.classList.add("is-shaking");  // once
+    openedAt = Date.now();
     dialog.showModal();
     dialog.querySelector(needsReason ? "textarea" : ".confirm-cancel").focus();
   };
@@ -382,8 +385,8 @@
 
   // ---------------------------------------------------------------------
   // Live results (Item 7) are done by HTMX attributes on the search form
-  // (employees/employee_list.html). The swapped-in box carries the
-  // .results-fade class, so it fades in; nothing else is needed here.
+  // (employees/employee_list.html). Results appear at once (motion
+  // standard, CLAUDE.md §36); nothing else is needed here.
   // ---------------------------------------------------------------------
 
   // ---------------------------------------------------------------------

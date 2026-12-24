@@ -1,5 +1,6 @@
 """Batch 3 screen polish: the shared files are loaded and wired in."""
 
+from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages  # noqa: F401
 from django.test import TestCase
@@ -27,6 +28,21 @@ class SharedUiTests(TestCase):
         html = r.content.decode()
         self.assertIn('data-toast="success"', html)
         self.assertIn("Your password has been changed.", html)
+
+
+class MotionStandardTests(TestCase):
+    """Owner 2026-12-24 (CLAUDE.md §36): one confirmation box; pages, tables and charts do not animate."""
+
+    def test_no_template_uses_the_browser_pop_up(self):
+        used = [str(p) for p in settings.BASE_DIR.glob("*/templates/**/*.html") if "return confirm(" in p.read_text(encoding="utf-8")]
+        self.assertEqual(used, [])
+
+    def test_charts_pages_and_confirm_icon_do_not_animate(self):
+        css = settings.BASE_DIR / "static" / "css"
+        animations = (css / "animations.css").read_text(encoding="utf-8")
+        for gone in ("bar-grow", "line-draw", "pie-sweep", "icon-shake"):
+            self.assertNotIn(gone, animations)
+        self.assertNotIn("animation: fade-in", (css / "app.css").read_text(encoding="utf-8"))
 
 
 class LoginEntranceTests(TestCase):

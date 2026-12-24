@@ -190,7 +190,7 @@
 .fk-pie-svg { width: 64px; height: 64px; flex: none; transform: rotate(-90deg); }
 .fk-pie-track, .fk-pie-fill { fill: none; stroke-width: 5; }
 .fk-pie-track { stroke: rgba(23, 61, 114, .18); }
-.fk-pie-fill { stroke: #173D72; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .45s ease; }
+.fk-pie-fill { stroke: #173D72; stroke-linecap: round; stroke-dasharray: 0 100; transition: stroke-dasharray .2s ease; }
 .fk-pie-svg.is-full .fk-pie-fill { stroke: var(--green-700); }
 .fk-pie-text { display: flex; flex-direction: column; line-height: 1.25; }
 .fk-pie-text strong { font-size: 1.25rem; color: var(--text-173d72, #173D72); }

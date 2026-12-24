@@ -98,10 +98,10 @@ class LoginButtonTests(TestCase):
         self.assertIn('class="btn-spinner" x-show="submitting"', html)
         self.assertIn("Signing in&hellip;", html)
 
-    def test_card_float_pauses_on_focus_and_stops_with_reduced_motion(self):
+    def test_card_never_floats_and_reduced_motion_is_respected(self):   # motion standard, CLAUDE.md §36
         css = (settings.BASE_DIR / "static" / "css" / "login.css").read_text()
-        self.assertIn(".login-card:focus-within { animation-play-state: paused; }", css)
-        self.assertIn(".login-card, .login-card.entrance, .login-card.is-shaking { animation: none; }", css)
+        self.assertNotIn("infinite", css.replace("btn-spin 0.8s linear infinite", ""))
+        self.assertIn(".login-card.entrance, .login-card.is-shaking { animation: none; }", css)
         overlay = (settings.BASE_DIR / "static" / "css" / "kg-overlay.css").read_text()
         self.assertIn("@media (prefers-reduced-motion: reduce)", overlay)
 

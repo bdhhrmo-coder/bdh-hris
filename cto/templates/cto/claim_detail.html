@@ -89,7 +89,7 @@
   </form>
   <form method="post" action="{% url 'cto:claim_action' claim.pk %}" style="display:inline;"
         data-confirm="This claim will be cancelled and cannot be submitted again. It stays in the history."
-        data-confirm-title="Cancel this claim?" data-confirm-ok="Cancel claim">
+        data-confirm-title="Cancel this claim?" data-confirm-ok="Cancel claim" data-confirm-cancel="Keep it">
     {% csrf_token %}
     <button type="submit" name="action" value="cancel" class="btn-danger">Cancel claim</button>
   </form>

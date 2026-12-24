@@ -35,7 +35,7 @@
 <p><a href="{% url 'employees:employee_create' %}" class="btn">+ New employee record</a></p>
 {% endif %}
 
-<div class="card results-fade" id="employee-results" aria-live="polite">
+<div class="card" id="employee-results" aria-live="polite">
 <table>
   <tr><th>Employee ID</th><th>Name</th><th>Position</th><th>Status</th><th>Active</th></tr>
   {% for e in employees %}
