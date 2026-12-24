@@ -1,6 +1,7 @@
 """Incident Reports (CLAUDE.md §36). Made-up people and incidents only."""
 
 import json
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -365,6 +366,23 @@ class RuleTests(Base):
         self.assertEqual(rules.summary(self.today.year)["last12"], [("Patient fall", 1)])
         self.assertEqual(self.status(self.pso, "summary"), 200)
         self.assertEqual(self.status(self.pso, "detail", r.pk), 200)
+
+    def test_summary_look_is_screen_only_and_changes_no_figure(self):
+        self.make(occurred_on=self.today - timedelta(days=1), received_on=self.today)
+        self.client.force_login(self.pso.user)
+        year = (self.today - timedelta(days=1)).year
+        r = self.client.get(reverse("incidents:summary"), {"year": year})
+        s = r.context["s"]
+        for n in (s["in_year"], s["open"], s["overdue"], s["sentinel"], s["rca"]):
+            self.assertContains(r, f'<p class="kpi-value">{n}</p>')
+        self.assertContains(r, 'class="has-n"><span>1</span>')
+        self.assertContains(r, 'class="shell-v2 inc-summary')
+        self.assertNotContains(self.client.get(reverse("incidents:log")), "shell-v2")  # this page only, for now
+        for name in ("shell-v2.css", "incident-summary.css"):  # nothing but hiding the icons may reach the printout
+            css = (Path(__file__).parents[1] / "static/css" / name).read_text()
+            css = re.sub(r"/\*.*?\*/", "", css, flags=re.S).replace("@media print { .is-icon { display: none; } }", "")
+            top = re.sub(r"@media screen[^{]*\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|@font-face \{[^{}]*\}", "", css)
+            self.assertEqual(top.strip(), "", name)
 
 
 class PrintTests(Base):

@@ -1,24 +1,35 @@
 {% extends "base.html" %}
+{% load static ui %}
+{# Look: static/css/shell-v2.css (top bar, sidebar) and static/css/incident-summary.css, both for the screen only, so the printed page stays as _print_css.html sets it. #}
 {% block title %}Incident Summary {{ s.year }}{% endblock %}
-{% block extra_head %}{% include "incidents/_print_css.html" with size="A4" %}{% endblock %}
+{% block body_class %}shell-v2 inc-summary{% endblock %}
+{% block extra_head %}{% include "incidents/_print_css.html" with size="A4" %}
+<link rel="stylesheet" href="{% static 'css/shell-v2.css' %}">
+<link rel="stylesheet" href="{% static 'css/incident-summary.css' %}">{% endblock %}
 {% block content %}
+<div class="is-page">
+<div class="is-head">
 <div class="split-row spread"><h1>Incident Summary, {{ s.year }}</h1>
 <form method="get" class="no-print split-row"><label class="sr-only" for="y">Year</label><select id="y" name="year" onchange="this.form.submit()">{% for y in years %}<option{% if y == s.year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
-  <button type="button" onclick="window.print()">Print</button></form></div>
+  <button type="button" onclick="window.print()">{% icon "printer" %}Print</button></form></div>
 <p class="muted">Logged reports only, by date of incident. Counts only, no names.</p>
+</div>
 <div class="kpi-grid">
-  <div class="kpi-card"><p class="kpi-label">Incidents in {{ s.year }}</p><p class="kpi-value">{{ s.in_year }}</p></div>
-  <div class="kpi-card"><p class="kpi-label">Open now</p><p class="kpi-value">{{ s.open }}</p><p class="kpi-sub">All years</p></div>
-  <div class="kpi-card"><p class="kpi-label">Review overdue</p><p class="kpi-value">{{ s.overdue }}</p><p class="kpi-sub">All years</p></div>
-  <div class="kpi-card"><p class="kpi-label">Sentinel events</p><p class="kpi-value">{{ s.sentinel }}</p><p class="kpi-sub">In {{ s.year }}</p></div>
-  <div class="kpi-card"><p class="kpi-label">RCA cases</p><p class="kpi-value">{{ s.rca }}</p><p class="kpi-sub">In {{ s.year }}</p></div>
+  <div class="kpi-card tone-navy"><span class="is-icon">{% icon "clipboard-list" %}</span><p class="kpi-label">Incidents in {{ s.year }}</p><p class="kpi-value">{{ s.in_year }}</p></div>
+  <div class="kpi-card tone-blue"><span class="is-icon">{% icon "folder-open" %}</span><p class="kpi-label">Open now</p><p class="kpi-value">{{ s.open }}</p><p class="kpi-sub">All years</p></div>
+  <div class="kpi-card {% if s.overdue %}tone-gold{% else %}tone-green{% endif %}"><span class="is-icon">{% icon "clock-3" %}</span><p class="kpi-label">Review overdue</p><p class="kpi-value">{{ s.overdue }}</p><p class="kpi-sub">All years</p></div>
+  <div class="kpi-card {% if s.sentinel %}tone-orange{% else %}tone-green{% endif %}"><span class="is-icon">{% icon "triangle-alert" %}</span><p class="kpi-label">Sentinel events</p><p class="kpi-value">{{ s.sentinel }}</p><p class="kpi-sub">In {{ s.year }}</p></div>
+  <div class="kpi-card {% if s.rca %}tone-orange{% else %}tone-green{% endif %}"><span class="is-icon">{% icon "search" %}</span><p class="kpi-label">RCA cases</p><p class="kpi-value">{{ s.rca }}</p><p class="kpi-sub">In {{ s.year }}</p></div>
 </div>
 {% if s.unclassified %}<div class="jo-warn">{{ s.unclassified }} report{{ s.unclassified|pluralize }} not yet classified, so not counted in the category or harm table.</div>{% endif %}
-{% for title, t in s.tables %}<div class="card"><h2 class="mt-0">{{ title }}</h2><div class="table-scroll"><table class="inc-months">
-  <thead><tr><th></th>{% for m in months %}<th>{{ m }}</th>{% endfor %}<th>Total</th></tr></thead>
-  <tbody>{% for row in t.rows %}<tr><td>{{ row.name }}</td>{% for n in row.months %}<td>{{ n|default:"" }}</td>{% endfor %}<td><strong>{{ row.total }}</strong></td></tr>{% endfor %}
-  <tr class="inc-total"><td>Total</td>{% for n in t.months %}<td>{{ n }}</td>{% endfor %}<td>{{ t.total }}</td></tr></tbody></table></div></div>{% endfor %}
-<div class="card"><h2 class="mt-0">Last 12 months, for the ROA Register</h2><p class="muted">{{ s.last12_from|date:"M j, Y" }} to {{ s.today|date:"M j, Y" }}. Use the count when rating likelihood.</p>
-  {% if s.last12 %}<table class="inc-facts"><tbody>{% for name, n in s.last12 %}<tr><th>{{ name }}</th><td>{{ n }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty-note">None.</p>{% endif %}</div>
-<p class="field-help">{{ system.full }}, {{ printed_at|date:"M j, Y g:i A" }}.</p>
+<div class="is-tables">
+{% for title, t in s.tables %}<div class="card is-table"><h2 class="mt-0" id="t{{ forloop.counter }}">{{ title }}</h2><div class="table-scroll" role="region" tabindex="0" aria-labelledby="t{{ forloop.counter }}"><table class="inc-months">
+  <thead><tr><th></th>{% for m in months %}<th scope="col">{{ m }}</th>{% endfor %}<th scope="col">Total</th></tr></thead>
+  <tbody>{% for row in t.rows %}<tr><td>{{ row.name }}</td>{% for n in row.months %}<td{% if n %} class="has-n"{% endif %}>{% if n %}<span>{{ n }}</span>{% endif %}</td>{% endfor %}<td{% if not row.total %} class="is-zero"{% endif %}><strong>{{ row.total }}</strong></td></tr>{% endfor %}
+  <tr class="inc-total"><td>Total</td>{% for n in t.months %}<td{% if not n %} class="is-zero"{% endif %}>{{ n }}</td>{% endfor %}<td>{{ t.total }}</td></tr></tbody></table></div></div>{% endfor %}
+</div>
+<div class="card is-roa"><h2 class="mt-0">Last 12 months, for the ROA Register</h2><p class="muted">{{ s.last12_from|date:"M j, Y" }} to {{ s.today|date:"M j, Y" }}. Use the count when rating likelihood.</p>
+  {% if s.last12 %}<table class="inc-facts"><tbody>{% for name, n in s.last12 %}<tr><th scope="row">{{ name }}</th><td>{{ n }}</td></tr>{% endfor %}</tbody></table>{% else %}<p class="empty-note">None.</p>{% endif %}</div>
+<p class="field-help is-close">{{ system.full }}, {{ printed_at|date:"M j, Y g:i A" }}.</p>
+</div>
 {% endblock %}
