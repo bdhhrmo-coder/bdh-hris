@@ -3,11 +3,10 @@
 {% fk_field form.immediate_action required=True help="Care given, equipment secured, persons told." %}
 <fieldset class="bare fk-wide"><legend class="fk-label">Who was told already? <span class="fk-opt">(tick, then the time)</span></legend>
   <div class="inc-told">{% for tick, time in form.told_rows %}
-    <div><label class="fk-check" for="{{ tick.id_for_label }}">{{ tick }} {{ tick.label }}</label>
+    <div data-fk-field="{{ tick.html_name }}" data-fk-label="{{ tick.label }} told" data-fk-id="{{ tick.id_for_label }}"
+         x-init="tell($el)" @input="tell($el)" @change="tell($el)"><label class="fk-check" for="{{ tick.id_for_label }}">{{ tick }} {{ tick.label }}</label>
       <label class="sr-only" for="{{ time.id_for_label }}">{{ time.label }}</label>{{ time }}</div>{% endfor %}
   </div></fieldset>
 {% fk_field form.initial_harm required=True %}
-<div class="jo-warn fk-wide" role="alert" x-show="harm === 'Severe' || harm === 'Death'" x-cloak>
-  <strong>Call the Patient Safety Officer and the Unit Head now.</strong> Sending this report does not replace the call.</div>
 {% fk_field form.item_kept required=True %}
 <div class="fk-full" x-show="kept === 'YES'">{% fk_field form.item_kept_text required=True help="For example: infusion pump no. 3, kept in the ER store room" %}</div>

@@ -1,4 +1,4 @@
 {% load formkit %}
 {% fk_field form.received_on required=True help="The day the paper form reached you. The due dates count from it." %}
-{% fk_field form.reporter %}
+{% fk_field form.reporter wide=True %}
 {% fk_field form.pso_only wide=True help="Tick this if the report concerns the head of the area." %}

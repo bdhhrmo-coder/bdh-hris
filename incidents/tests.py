@@ -395,3 +395,32 @@ class PrintTests(Base):
         self.assertEqual(self.client.get(reverse("incidents:f01", args=[r.pk]))["Content-Type"], "application/pdf")
         self.assertEqual(list(IncidentAction.objects.filter(action__startswith="print").values_list("action", flat=True)),
                          ["print_f02", "print_f01"])
+
+
+class SectionLayoutTests(Base):
+    """The four forms use the section-by-section layout, end with a review step and keep no draft."""
+
+    def test_forms_have_sections_and_a_review_step(self):
+        r = self.send()
+        self.act(self.pso, r, "log")
+        for name, args, keys in (("new", [], "a b c send check"), ("paper", [], "paper a b c e check"),
+                                 ("correct", [r.pk], "a b c check"), ("classify", [r.pk], "class review close check")):
+            page = self.client.get(reverse(f"incidents:{name}", args=args))
+            for key in keys.split():
+                self.assertContains(page, f'data-fk-section="{key}"')
+            self.assertContains(page, "fk-side-body")
+            self.assertNotContains(page, "data-fk-draft")
+
+    def test_a_refused_report_opens_the_section_to_fix(self):
+        self.client.force_login(self.c.nurse.user)
+        res = self.client.post(reverse("incidents:new"), self.data(what_happened=""))
+        self.assertEqual(res.context["fk_start"], "c")
+        self.assertEqual(IR.objects.count(), 0)
+
+    def test_every_field_belongs_to_a_section(self):
+        from .forms import ClassifyForm, CorrectForm, PaperForm, ReportForm
+        from .formspec import CLASSIFY_SPEC, CORRECT_SPEC, PAPER_SPEC, REPORT_SPEC
+        for form, spec in ((ReportForm(), REPORT_SPEC), (PaperForm(), PAPER_SPEC), (CorrectForm(), CORRECT_SPEC),
+                           (ClassifyForm(), CLASSIFY_SPEC)):
+            left = [n for n in form.fields if spec.section_of(n) is None]
+            self.assertEqual(left, [], spec.key)

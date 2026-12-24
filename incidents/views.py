@@ -50,6 +50,19 @@ def _rows(qs, today=None):
              "flags": rules.flags(r, today)} for r in qs.select_related(*SELECT)]
 
 
+def _filed(r):
+    """The summary pane of a form that works on an existing report."""
+    return {"reference": r.reference, "status_html": r.get_status_display(),
+            "filed_html": f"{timezone.localtime(r.submitted_at):%b %d, %Y %I:%M %p}",
+            "cancel_url": reverse("incidents:detail", args=[r.pk])}
+
+
+REPORT_ROUTE = ("You send the report", "Patient Safety Officer receives it and gives the IR number",
+                "Head of the area comments within 1 working day",
+                "Patient Safety Officer reviews and closes it", "You read the feedback")
+PAPER_ROUTE = ("Saved with an IR number", "Head of the area comments, if not yet written on the form", "You classify, review and close it")
+
+
 # -- reporting ------------------------------------------------------------------------------------------------
 
 @_page
@@ -65,7 +78,9 @@ def report_new(request):
         return redirect("incidents:detail", r.pk)
     return render(request, "incidents/report_form.html", {
         "form": form, "psos": access.psos(),
-        **formkit_context(REPORT_SPEC, form, cancel_url=reverse("incidents:mine"))})
+        **formkit_context(REPORT_SPEC, form, cancel_url=reverse("incidents:mine"), status_html="Not yet sent",
+                          reference="Given by the Patient Safety Officer", requestor=actor.full_name,
+                          route=REPORT_ROUTE)})
 
 
 @_page
@@ -151,10 +166,11 @@ def classify(request, pk):
         changed = services.pso_update(form.save(commit=False), actor, request.user, ClassifyForm.Meta.fields)
         messages.success(request, "Saved." if changed else "Nothing was changed.")
         return redirect("incidents:detail", pk)
+    saved = get_object_or_404(IR.objects.select_related(*SELECT), pk=pk)
     return render(request, "incidents/classify_form.html", {
-        "form": form, "r": get_object_or_404(IR.objects.select_related(*SELECT), pk=pk),
+        "form": form, "r": saved,
         "suggested": rules.SUGGESTED_SEVERITY,
-        **formkit_context(CLASSIFY_SPEC, form, cancel_url=reverse("incidents:detail", args=[pk]))})
+        **formkit_context(CLASSIFY_SPEC, form, **_filed(saved))})
 
 
 @_page
@@ -166,9 +182,9 @@ def correct(request, pk):
         changed = services.correct(form.save(commit=False), request.user, CorrectForm.SAVED)
         messages.success(request, "Corrected: " + ", ".join(changed) + "." if changed else "Nothing was changed.")
         return redirect("incidents:detail", pk)
+    saved = IR.objects.get(pk=pk)
     return render(request, "incidents/report_form.html", {
-        "form": form, "correcting": IR.objects.get(pk=pk),
-        **formkit_context(CORRECT_SPEC, form, cancel_url=reverse("incidents:detail", args=[pk]))})
+        "form": form, "correcting": saved, **formkit_context(CORRECT_SPEC, form, **_filed(saved))})
 
 
 @_page
@@ -182,7 +198,9 @@ def paper_new(request):
         messages.success(request, f"Saved as {r.ir_no}. Classify it next.")
         return redirect("incidents:classify", r.pk)
     return render(request, "incidents/report_form.html", {
-        "form": form, "paper": True, **formkit_context(PAPER_SPEC, form, cancel_url=reverse("incidents:log"))})
+        "form": form, "paper": True,
+        **formkit_context(PAPER_SPEC, form, cancel_url=reverse("incidents:log"), status_html="Not yet saved",
+                          reference="Given when you save", route=PAPER_ROUTE)})
 
 
 # -- log, summary, settings, prints -----------------------------------------------------------------------------

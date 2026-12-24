@@ -1,12 +1,18 @@
-{% extends "formkit/single.html" %}
+{% extends "formkit/shell.html" %}
+{# Incident report, paper report and correction, three panes (incidents/formspec.py). #}
+{% block title %}{{ fk.title }}{% endblock %}
 {% block fk_scope_attrs %}x-data="incForm()"{% endblock %}
 {% block fk_before %}
-{% if correcting %}<p><strong>{{ correcting.reference }}</strong></p>
-{% elif not paper %}
+{% if not paper and not correcting %}
 <div class="inc-confidential">CONFIDENTIAL. For patient safety and quality improvement only. Never put a report in the patient's medical record or in an employee's 201 file.</div>
 {% if not psos %}<div class="jo-warn">No Patient Safety Officer is set in {{ system.short }} yet. Your report goes to the Chief of Hospital.</div>{% endif %}
 {% endif %}
 {% endblock %}
+{% block fk_form_attrs %}@keydown.enter="if ($event.target.tagName === 'INPUT' && !$event.defaultPrevented && !isLast()) $event.preventDefault()"{% endblock %}
+{% block fk_form_top %}{% if not paper and not correcting %}
+<div class="jo-warn" role="alert" x-show="harm === 'Severe' || harm === 'Death'" x-cloak>
+  <strong>Call the Patient Safety Officer and the Unit Head now.</strong> Sending this report does not replace the call.</div>
+{% endif %}{% endblock %}
 {% block fk_submit_label %}{% if correcting %}Save the correction{% elif paper %}Save and give an IR number{% else %}Send report{% endif %}{% endblock %}
 {% block fk_after %}
 {{ form.person.value|default_if_none:""|json_script:"inc-person" }}
@@ -18,6 +24,11 @@ function incForm() {
   return {
     person: start('inc-person'), harm: start('inc-harm'), kept: start('inc-kept'),
     other: !!document.querySelector('input[name=types][value=Other]:checked'),
+    /* The review step reads "who was told" from here: the tick and its time are two boxes. */
+    tell(el) {
+      const [tick, time] = el.querySelectorAll('input');
+      el.dataset.fkValue = tick.checked ? 'Yes' + (time.value ? ', at ' + time.value : '') : 'No';
+    },
     needsRole() { return this.person !== '' && this.person !== 'Patient' && this.person !== 'None'; },
   };
 }

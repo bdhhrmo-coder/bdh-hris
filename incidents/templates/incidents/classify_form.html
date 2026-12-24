@@ -1,10 +1,19 @@
-{% extends "formkit/single.html" %}
+{% extends "formkit/shell.html" %}
+{# The PSO's part, three panes (incidents/formspec.py). The report itself stays in view beside the form. #}
+{% block title %}Classify {{ r.reference }}{% endblock %}
 {% block fk_scope_attrs %}x-data="incClassify()"{% endblock %}
 {% block fk_title %}Classify {{ r.reference }}{% endblock %}
-{% block fk_before %}
-<div class="card"><p class="mt-0"><strong>{{ r.area_text }}</strong>, {{ r.occurred_on|date:"M j, Y" }}. {{ r.types_text }}. Reporter's assessment: {{ r.initial_harm }}.</p>
-  <p class="inc-text">{{ r.what_happened }}</p></div>
+{% block fk_side_extra %}
+<h3>What was reported</h3>
+<dl class="fk-facts">
+  <div><dt>Date</dt><dd>{{ r.occurred_on|date:"M j, Y" }}</dd></div>
+  <div><dt>Unit/ area</dt><dd>{{ r.area_text }}</dd></div>
+  <div><dt>Type</dt><dd>{{ r.types_text }}</dd></div>
+  <div><dt>Harm (reporter)</dt><dd>{{ r.initial_harm }}</dd></div>
+</dl>
+<p class="inc-text inc-side-story" tabindex="0">{{ r.what_happened }}</p>
 {% endblock %}
+{% block fk_form_attrs %}@keydown.enter="if ($event.target.tagName === 'INPUT' && !$event.defaultPrevented && !isLast()) $event.preventDefault()"{% endblock %}
 {% block fk_submit_label %}Save{% endblock %}
 {% block fk_after %}
 {{ suggested|json_script:"inc-suggested" }}{{ form.harm.value|default_if_none:""|json_script:"inc-harm" }}{{ form.status.value|json_script:"inc-status" }}

@@ -1,4 +1,4 @@
 {% load formkit %}
 {% fk_field form.status required=True %}
 <div class="fk-full" x-show="status === 'CLOSED'">{% fk_field form.closed_on required=True %}</div>
-{% fk_field form.feedback help="What was learned or done. The reporter reads this. Needed before closing." %}
+<div class="fk-full" x-effect="$el.querySelector('.fk-field').toggleAttribute('data-fk-required', status === 'CLOSED')">{% fk_field form.feedback optional_label=False help="What was learned or done. The reporter reads this. Needed before closing." %}</div>
