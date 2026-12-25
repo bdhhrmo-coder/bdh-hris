@@ -1082,3 +1082,9 @@ Shared by BDH Ordo, Kaagapay and ER E-Clearance. Look and feel only; no rule, ro
 - **Kept:** welcome / thank-you messages and their times (§31), the login card's entrance and wrong-password shake, "Saving...", messages, page loading bar, bell pulse.
 - **One confirmation box:** cancelling a leave application, cancelling a CTO application and discarding a draft now use the shared box (`data-confirm`, `static/js/ui.js`), not the browser's pop-up. New optional `data-confirm-cancel="Keep it"` names the safe button when the action is itself a cancellation. The red button ignores the first half second, so a double-click cannot confirm.
 - Tests: `accounts/test_ui.py MotionStandardTests`, `accounts/test_login_extras.py`.
+
+## 37. Readability pass (owner request 2026-12-25; branch `ui-design-skills`, from `ui-motion-standard`, not merged)
+Reviewed with the Taste, Impeccable and Frontend Design skills. Look and labels only; no rule, route, permission or saved data changed. No migration, no new package.
+- **Fixed:** pending badge text darker (`--amber-600` #8a5806); green approval buttons, red counts and the selected vehicle tab readable in dark mode; outlined link-buttons have padding; links inside sentences underlined; days outside the month readable; HR Documents no longer scrolls sideways on a phone; account menu and file boxes named for screen readers; a wide table can be scrolled with the arrow keys.
+- **Kept on purpose (the skills flag these, the owner's decisions win):** Royal Blue/Gold palette, Montserrat, the login card, the coloured status edges on cards.
+- Tests: `accounts/test_ui.py ReadabilityTests`.

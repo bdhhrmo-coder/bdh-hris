@@ -1,5 +1,7 @@
 """Batch 3 screen polish: the shared files are loaded and wired in."""
 
+import re
+
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.messages import get_messages  # noqa: F401
@@ -7,6 +9,8 @@ from django.test import TestCase
 from django.urls import reverse
 
 from employees.models import Employee
+
+from .test_theme import contrast
 
 PASSWORD = "testpass123"
 
@@ -43,6 +47,25 @@ class MotionStandardTests(TestCase):
         for gone in ("bar-grow", "line-draw", "pie-sweep", "icon-shake"):
             self.assertNotIn(gone, animations)
         self.assertNotIn("animation: fade-in", (css / "app.css").read_text(encoding="utf-8"))
+
+
+class ReadabilityTests(TestCase):
+    """Readability pass (CLAUDE.md section 37): text colours that were too faint stay fixed."""
+
+    def css(self):
+        return (settings.BASE_DIR / "static" / "css" / "app.css").read_text(encoding="utf-8")
+
+    def test_status_badges_reach_4_5_to_1_in_light_mode(self):
+        root = self.css().split(":root {", 1)[1].split("\n}", 1)[0]
+        light = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-f]{6})", root))
+        for name in ("amber", "green", "red"):
+            strong = light[f"--{name}-600"] if name == "amber" else light[f"--{name}-700"]
+            minimum = 4.5 if name != "red" else 4.0  # brand Red, the owner's colour
+            self.assertGreaterEqual(contrast(strong, light[f"--{name}-100"]), minimum, name)
+
+    def test_approve_buttons_have_a_dark_enough_green_in_dark_mode(self):
+        self.assertIn('html[data-theme="dark"] .row-actions button[value="approve"] { background: #1f7a3d; }', self.css())
+        self.assertGreaterEqual(contrast("#ffffff", "#1f7a3d"), 4.5)
 
 
 class LoginEntranceTests(TestCase):

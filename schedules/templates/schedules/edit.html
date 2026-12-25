@@ -115,7 +115,7 @@
   <p><a class="btn btn-secondary" href="{% url 'schedules:excel_template' schedule.pk %}">Download Excel template</a></p>
   <form method="post" action="{% url 'schedules:excel_import' schedule.pk %}" enctype="multipart/form-data" data-working data-upload-text="Reading the schedule…">
     {% csrf_token %}
-    <input type="file" name="file" accept=".xlsx,.xlsm" required>
+    <input type="file" name="file" accept=".xlsx,.xlsm" aria-label="Filled schedule template (.xlsx)" required>
     <button type="submit" class="btn-secondary">Upload filled template</button>
   </form>
 </div>

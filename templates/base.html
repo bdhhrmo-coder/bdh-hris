@@ -75,7 +75,7 @@
         </div>
         {# Account menu: full name, roles, My Profile, Settings, Log out. #}
         <div class="topbar-pop" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
-          <button type="button" class="account-button" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true">
+          <button type="button" class="account-button" aria-label="Account menu" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="true">
             {% if user.employee %}{% avatar user.employee "sm" %}{% endif %}
             <span class="account-first">{% if user.employee %}{{ user.employee.first_name }}{% else %}{{ user.username }}{% endif %}</span>
             {% icon "chevron-down" %}

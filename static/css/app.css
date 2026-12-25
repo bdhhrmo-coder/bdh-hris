@@ -46,7 +46,7 @@
   --teal-600: #157a6e;
   --teal-100: #e3f3f0;
 
-  --amber-600: #a3690a;
+  --amber-600: #8a5806;   /* 5.5:1 on amber-100 (was #a3690a, 4.1:1) */
   --amber-100: #fdf1dc;
 
   --red-700: #c9363e;   /* brand Red (contrast 4.9:1 on white) */
@@ -703,7 +703,7 @@ button:active:not(:disabled), .btn:active { transform: scale(0.97); }
 /* Dashboard (2026-10-06) */
 .section-title { font-size: 1.05rem; color: var(--navy-900); margin: 1.4rem 0 0.4rem; }
 .split-row { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
-.table-scroll { overflow-x: auto; }
+.table-scroll { overflow-x: auto; position: relative; }  /* relative: hidden screen-reader text stays inside, so the page does not scroll sideways */
 
 /* --- My Balances cards (Apply for Leave, Batch 2 Item 5) ------------- */
 .balance-panel { margin-bottom: 1rem; }
@@ -1316,7 +1316,8 @@ html[data-theme="dark"] .theme-icon-moon { display: none; }
 .cal-grid { table-layout: fixed; width: 100%; min-width: 760px; border-collapse: collapse; }
 .cal-grid th { text-align: left; font-size: 0.8rem; color: var(--gray-600); }
 .cal-day { vertical-align: top; height: 6.5rem; border: 1px solid var(--gray-200); padding: 0.25rem; }
-.cal-day.is-other { opacity: 0.55; }
+.cal-day.is-other { background: var(--gray-50); }
+.cal-day.is-other .cal-date, .cal-day.is-other .cal-date a { color: var(--gray-600); font-weight: 400; }
 .cal-day.is-today { box-shadow: inset 0 0 0 2px var(--gold-500); }
 .cal-date { font-size: 0.8rem; font-weight: 600; margin-bottom: 0.15rem; }
 .cal-item { display: block; font-size: 0.78rem; line-height: 1.25; padding: 0.1rem 0.3rem; margin-bottom: 0.15rem;
@@ -1654,7 +1655,7 @@ a.mini-day { font-weight: 700; color: var(--navy-700); }
 a.mini-day:hover { background: var(--bg-e8eef8); text-decoration: none; }
 .mini-day.is-today { box-shadow: inset 0 0 0 2px #1e56a0; }
 html[data-theme="dark"] .mini-day.is-today { box-shadow: inset 0 0 0 2px #9cc0f2; }
-.mini-cal td.is-out .mini-day { color: var(--gray-400); font-weight: 400; }
+.mini-cal td.is-out .mini-day { color: var(--gray-600); font-weight: 400; }
 .mini-marks { position: absolute; bottom: 3px; display: flex; gap: 2px; }
 .dot-act, .dot-mine { display: inline-block; width: 6px; height: 6px; border-radius: 50%; }
 .dot-act { background: #1e56a0; }
@@ -1912,4 +1913,25 @@ fieldset.bare { border: 0; margin: 0; padding: 0; min-width: 0; }
 @media (max-width: 640px) {
   .lic-edit-top { grid-template-columns: 1fr; }
   .pos-list { grid-template-columns: 1fr; }
+}
+
+/* --- Readability pass (branch ui-design-skills, 2026-12-25; CLAUDE.md section 37) --------------------------- */
+/* An outlined link used as a button had a border but no padding, so it ran into the text below it. */
+a.btn-secondary { display: inline-block; padding: 0.5rem 1.1rem; border-radius: var(--radius); font-size: 0.88rem; font-weight: 600; }
+a.btn-secondary.btn-sm { padding: 0.3rem 0.65rem; font-size: 0.78rem; }
+a.btn-secondary:hover { text-decoration: none; }
+/* Links inside a sentence are underlined, so they do not depend on colour alone. */
+.app-main p > a:not(.btn):not(.btn-secondary), .app-main .role-sub > a, .app-main .muted > a:not(.btn):not(.btn-secondary) { text-decoration: underline; text-underline-offset: 2px; }
+.row-actions a, .row-actions + a { display: inline-block; min-height: 24px; line-height: 24px; }
+.table-scroll:focus-visible, .card[data-wide]:focus-visible { outline: 3px solid var(--navy-700); outline-offset: 2px; }
+@media (max-width: 640px) { .split-row { gap: 0.75rem; } }
+/* Dark mode: the status colours are light there, so white text on them could not be read. */
+@media screen {
+  html[data-theme="dark"] .row-actions button[value="consented"], html[data-theme="dark"] .row-actions button[value="record"],
+  html[data-theme="dark"] .row-actions button[value="endorse"], html[data-theme="dark"] .row-actions button[value="process"],
+  html[data-theme="dark"] .row-actions button[value="recommend"], html[data-theme="dark"] .row-actions button[value="approve"] { background: #1f7a3d; }
+  html[data-theme="dark"] .btn-danger { background: #b52f37; border-color: #b52f37; }
+  html[data-theme="dark"] .veh-sub a.on, html[data-theme="dark"] .veh .veh-filter button.on { color: #0f1722; }
+  html[data-theme="dark"] .topbar-bell .bell-count, html[data-theme="dark"] .app-sidebar nav a .count,
+  html[data-theme="dark"] .nav-group .count, html[data-theme="dark"] .menu-card-title .count { background: #b52f37; }
 }

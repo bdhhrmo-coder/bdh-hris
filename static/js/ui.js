@@ -206,6 +206,13 @@
   function markScrollable() {
     document.querySelectorAll(".app-main .card, .app-main .table-scroll").forEach(function (box) {
       var wide = box.querySelector("table") && box.scrollWidth > box.clientWidth + 4;
+      // The arrow keys can scroll it too: it takes keyboard focus only while it is wider than the screen.
+      if (wide && !box.hasAttribute("tabindex")) {
+        box.setAttribute("tabindex", "0"); box.setAttribute("role", "region");
+        box.setAttribute("aria-label", "Table, scroll sideways to see all columns"); box.dataset.wide = "1";
+      } else if (!wide && box.dataset.wide) {
+        ["tabindex", "role", "aria-label", "data-wide"].forEach(function (a) { box.removeAttribute(a); });
+      }
       var hint = box.querySelector(":scope > .scroll-hint");
       if (wide && !hint) {
         hint = document.createElement("p");
@@ -218,6 +225,7 @@
     });
   }
   document.addEventListener("DOMContentLoaded", markScrollable);
+  document.addEventListener("htmx:afterSettle", markScrollable);
   window.addEventListener("resize", function () { clearTimeout(markScrollable.t); markScrollable.t = setTimeout(markScrollable, 200); });
 
   // Menu (Part 1b, 2026-11-29): one link per group; the server marks the

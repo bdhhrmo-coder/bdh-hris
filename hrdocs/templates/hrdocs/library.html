@@ -8,7 +8,7 @@ template the person may see. Drafts, scheduled, superseded and retired documents
   <h1 class="menu-title">{% icon "file-text" %}HR Documents</h1>
   {% if is_hr %}<a class="btn-secondary" href="{% url 'hrdocs:manage' %}">Manage HR Documents</a>{% endif %}
 </div>
-<p class="muted" style="margin-top:-.4rem">The current approved version of every HR policy, manual and form. Need help? <a href="{% url 'help_support' %}">Help &amp; Support</a></p>
+<p class="muted" style="margin-top:.4rem">The current approved version of every HR policy, manual and form. Need help? <a href="{% url 'help_support' %}">Help &amp; Support</a></p>
 <nav class="tab-row" aria-label="HR Documents">
   {% for key, label, n in tabs %}<a class="tab{% if tab == key %} is-active{% endif %}" href="?tab={{ key }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }} ({{ n }})</a>{% endfor %}
 </nav>
