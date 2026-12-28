@@ -15,7 +15,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from .measures import REGISTRY, Ctx
+from .measures import REGISTRY, SAFETY, Ctx
 from .models import Snapshot, SnapshotMonth
 
 # Live-only measures (always "now") are not meaningful for a past month.
@@ -64,7 +64,7 @@ def take(year, month):
         sids = ctx.section_ids()
         ctx.cache["tracks"] = [t for t in all_tracks if processing.in_scope(t, None, sids)]
         for m in REGISTRY.values():
-            if m.id in SKIP:
+            if m.id in SKIP or m.domain == SAFETY:  # incidents: confidential, and reclassified later
                 continue
             res, status, _ = m.run(ctx)
             rows.append(Snapshot(snapshot_month=sm, measure=m.id, section=section, value=_num(res.value),

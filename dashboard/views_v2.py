@@ -24,12 +24,12 @@ from orgstructure.models import Section, Unit
 
 from . import access_log, attention, charts, processing, snapshots, store
 from .exports import _xlsx_response
-from .measures import DOMAIN_LABELS, DOMAINS, REGISTRY, STATUS_LABELS, Ctx, by_domain
+from .measures import DOMAIN_LABELS, DOMAINS, REGISTRY, SAFETY, STATUS_LABELS, Ctx, by_domain
 from .measures.base import ACT, NO_DATA, ON, WATCH, months_ago
 from .measures.operations import aging_table, step_medians
 from .models import AccessLog, ActionItem, ActionNote, MinimumStaffing, SectionGroup, SnapshotMonth
 from .period import resolve_period
-from .permissions import (can_edit_settings, can_manage_actions, can_view_v2, get_acting_employee,
+from .permissions import (can_edit_settings, can_manage_actions, can_view_safety, can_view_v2, get_acting_employee,
                           is_administrative_officer, is_chief_of_hospital)
 
 STATUS_CLASS = {ON: "st-on", WATCH: "st-watch", ACT: "st-act", NO_DATA: "st-nodata", "NO_TARGET": "st-none"}
@@ -52,6 +52,24 @@ def _guard(request):
     return acting
 
 
+def _guard_safety(request):
+    """Patient Safety pages: anyone else gets "not found", like every incident page."""
+    acting = get_acting_employee(request.user)
+    if not getattr(settings, "DASHBOARD_V2", False) or not can_view_safety(acting):
+        raise Http404
+    return acting
+
+
+def _guard_measure(request, m):
+    return _guard_safety(request) if m.domain == SAFETY else _guard(request)
+
+
+def _measures_for(acting):
+    """The figures this person may see: staff figures (HR, AO, COH), incident figures (PSO, Committee, COH)."""
+    full, inc = can_view_v2(acting), can_view_safety(acting)
+    return [m for m in REGISTRY.values() if (inc if m.domain == SAFETY else full)]
+
+
 def _ctx(request):
     """Filters from a fixed list; anything else is ignored."""
     start, end, label = resolve_period(request.GET)
@@ -69,7 +87,8 @@ def _ctx(request):
 
 def _filters(request, ctx):
     today = timezone.localdate()
-    return {"sections": Section.objects.filter(is_active=True).order_by("name"), "selected_section": ctx.section,
+    acting = get_acting_employee(request.user)
+    return {"dash_full": can_view_v2(acting), "dash_safety": can_view_safety(acting), "sections": Section.objects.filter(is_active=True).order_by("name"), "selected_section": ctx.section,
             "groups": SectionGroup.GROUPS, "selected_group": ctx.group, "get_params": request.GET,
             "query": request.GET.urlencode(), "period_label": ctx.label, "period": ctx.period,
             "f_year": ctx.start.year, "f_month": ctx.start.month, "f_quarter": (ctx.start.month - 1) // 3 + 1,
@@ -276,6 +295,10 @@ def _pipeline(ctx):
 
 @login_required
 def domain_page(request, domain):
+    if domain == SAFETY:
+        from .safety_page import page
+
+        return page(request)
     _guard(request)
     if domain not in DOMAIN_LABELS:
         raise Http404
@@ -329,10 +352,10 @@ def _type_rows(ctx):
 
 @login_required
 def measure_list(request, measure_id):
-    acting = _guard(request)
     m = REGISTRY.get(measure_id)
     if m is None:
         raise Http404
+    _guard_measure(request, m)
     ctx = _ctx(request)
     if m.needs or m.records is None:
         cols, rows = [], []
@@ -340,12 +363,15 @@ def measure_list(request, measure_id):
         cols, rows = m.records(ctx)
     res, status, target = m.run(ctx)
     if request.GET.get("format") == "xlsx":
+        if m.domain == SAFETY:  # single reports stay in Kaagapay; the tab gives an Excel file of counts
+            raise Http404
         _log(request, AccessLog.EXPORT, f"{m.id} record list", access_log.filters_text(request.GET))
         return _xlsx_response(f"Dashboard {m.id} {ctx.label}",
                               [(m.id, cols, [[str(c) if c is not None else "" for c in r["cells"]] for r in rows])])
     _log(request, AccessLog.LIST, f"{m.id} record list", access_log.filters_text(request.GET))
     return render(request, "dashboard/v2/list.html", {
         **_filters(request, ctx), "m": m, "c": card(m, ctx), "cols": cols, "rows": rows,
+        "no_export": m.domain == SAFETY,
         "page": m.domain, "domain_label": DOMAIN_LABELS[m.domain]})
 
 
@@ -356,13 +382,13 @@ def month_series(m, ctx, n=12):
     out = []
     end_y, end_m = ctx.end.year, ctx.end.month
     first = date(*months_ago(date(end_y, end_m, 1), n - 1), 1)
-    shared = processing.all_tracks(processing.window_start(first))
+    shared = [] if m.domain == SAFETY else processing.all_tracks(processing.window_start(first))
     starts = [processing._local_date(t.submitted_at) for t in shared if t.submitted_at]
     tracked_from = min(starts).replace(day=1) if starts else None
     for k in range(n - 1, -1, -1):
         y, mo = months_ago(date(end_y, end_m, 1), k)
         month = date(y, mo, 1)
-        snap = snapshots.figure(m.id, y, mo, ctx.section) if not ctx.group else None
+        snap = snapshots.figure(m.id, y, mo, ctx.section) if not ctx.group and m.domain != SAFETY else None
         label = month.strftime("%b %Y")
         if snap is not None:
             out.append({"label": label, "count": snap.value, "status": snap.status,
@@ -370,14 +396,19 @@ def month_series(m, ctx, n=12):
             continue
         if month > ctx.today:
             continue
-        if not m.point_in_time and (tracked_from is None or month < tracked_from):
+        if m.domain != SAFETY and not m.point_in_time and (tracked_from is None or month < tracked_from):
             out.append({"label": label, "count": None, "status": "", "source": "Not tracked"})
             continue
         mc = snapshots.month_ctx(y, mo, ctx.section)
         mc.group = ctx.group
         mc.today, mc.as_of = ctx.today, min(mc.end, ctx.today)
+        if "incidents" in ctx.cache:
+            mc.cache["incidents"] = ctx.cache["incidents"]
         mc.cache["tracks"] = [t for t in shared if processing.in_scope(t, None, mc.section_ids())]
         res, status, _ = m.run(mc)
+        if m.domain == SAFETY and res.value is None:  # these figures know themselves when they were not tracked
+            out.append({"label": label, "count": None, "status": "", "source": "Not tracked"})
+            continue
         out.append({"label": label, "count": res.value, "status": status, "source": "Live"})
     return out
 
@@ -390,10 +421,14 @@ def _trend_chart(measure_id, ctx):
 
 @login_required
 def trends(request):
-    _guard(request)
+    acting = get_acting_employee(request.user)
+    if not (getattr(settings, "DASHBOARD_V2", False) and can_view_safety(acting)):
+        _guard(request)
     ctx = _ctx(request)
-    mid = request.GET.get("measure", "OP-03")
-    m = REGISTRY.get(mid) or REGISTRY["OP-03"]
+    # An incident figure "as of now" has no past months, so only the counted-over-a-period ones are offered.
+    choices = [x for x in _measures_for(acting) if not x.needs and not (x.domain == SAFETY and x.point_in_time)]
+    default = next((x for x in choices if x.id == "OP-03"), choices[0])
+    m = next((x for x in choices if x.id == request.GET.get("measure")), default)
     series = [] if m.needs else month_series(m, ctx)
     same_last_year = None
     if series and not m.needs:
@@ -403,7 +438,7 @@ def trends(request):
         same_last_year = _fmt(m.run(ly)[0].value, m.unit)
     _log(request, AccessLog.VIEW, f"Trends {m.id}", access_log.filters_text(request.GET))
     return render(request, "dashboard/v2/trends.html", {
-        **_filters(request, ctx), "m": m, "measures": [x for x in REGISTRY.values() if not x.needs],
+        **_filters(request, ctx), "m": m, "measures": choices,
         "series": [{**p, "value": _fmt(p["count"], m.unit), "status_label": STATUS_LABELS.get(p["status"], "")}
                    for p in series],
         "chart": charts.line_chart(series, f"{m.name}, last 12 months", m.unit or "Count"),
@@ -425,16 +460,18 @@ def _readiness(m, today):
 
 @login_required
 def dictionary(request):
-    _guard(request)
+    acting = _guard(request)
     today = timezone.localdate()
-    rows = sorted(REGISTRY.values(), key=lambda m: ([d for d, _ in DOMAINS].index(m.domain), m.id))
+    order = list(DOMAIN_LABELS)
+    rows = sorted(_measures_for(acting), key=lambda m: (order.index(m.domain), m.id))
     out = []
     for m in rows:
         state, why = _readiness(m, today)
         out.append({"m": m, "domain": DOMAIN_LABELS[m.domain], "state": state, "why": why})
     counts = {k: sum(1 for r in out if r["state"] == k) for k in ("live", "setup", "waiting")}
     return render(request, "dashboard/v2/dictionary.html", {
-        **_filters(request, Ctx(today, today, "")), "rows": out, "counts": counts, "domains": DOMAINS,
+        **_filters(request, Ctx(today, today, "")), "rows": out, "counts": counts,
+        "domains": [(c, DOMAIN_LABELS[c]) for c in order if any(m.domain == c for m in rows)],
         "hide_filters": True, "page": "dictionary"})
 
 

@@ -86,6 +86,7 @@ urlpatterns = [
     path("activities/", include("activities.urls")),
     path("job-orders/", include("joborders.urls")),
     path("vehicles/", include("vehicles.urls")),
+    path("incidents/", include("incidents.urls")),
     path("licenses/", include("licenses.urls")),
     path("recruitment/", include("recruitment.urls")),
     path("per-diem/", include("perdiem.urls")),

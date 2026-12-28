@@ -39,6 +39,10 @@ class RoleAssignment(models.Model):
     # HRMPSB secretariat (Recruitment, owner decision D7, 2026-12-14): prepares the board's papers. In Phase 1
     # it only reads the plantilla list and the recruitment requests; board work comes in a later phase. No scope.
     HRMPSB_SECRETARIAT = "HRMPSB_SECRETARIAT"
+    # Incident Reports (AO-10; owner decision 2026-12-24): the PSO and one alternate receive, classify and close
+    # incident reports; PSC members read them. Neither gives any other access. No scope.
+    PATIENT_SAFETY_OFFICER = "PATIENT_SAFETY_OFFICER"
+    PATIENT_SAFETY_COMMITTEE = "PATIENT_SAFETY_COMMITTEE"
 
     ROLE_CHOICES = [
         (EMPLOYEE, "Employee"),
@@ -51,6 +55,8 @@ class RoleAssignment(models.Model):
         (ICTU_STAFF, "ICTU Staff"),
         (DISPATCHER, "Dispatcher (Vehicles)"),
         (HRMPSB_SECRETARIAT, "HRMPSB Secretariat (Recruitment)"),
+        (PATIENT_SAFETY_OFFICER, "Patient Safety Officer (Incident Reports)"),
+        (PATIENT_SAFETY_COMMITTEE, "Patient Safety Committee (Incident Reports)"),
     ]
 
     # Roles that can hold ad-hoc OIC delegation, per CLAUDE.md / confirmed

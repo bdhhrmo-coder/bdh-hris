@@ -31,7 +31,10 @@ DOMAINS = [
     ("attendance", "Attendance and Availability"),
     ("compliance", "Compliance and Governance"),
 ]
-DOMAIN_LABELS = dict(DOMAINS)
+# Not in DOMAINS on purpose: incident figures are confidential, so they never reach the Overview, the Action
+# Center, Settings or the saved months, which HR and the AO read (permissions.can_view_safety).
+SAFETY = "safety"
+DOMAIN_LABELS = {**dict(DOMAINS), SAFETY: "Patient Safety"}
 
 
 def pct(part, whole):

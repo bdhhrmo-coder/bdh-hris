@@ -330,6 +330,12 @@ def waiting_for_me(acting_employee, user):
         items.append(("Ambulance trips to note", ambulance_note_count(acting_employee), "vehicles:ambulance"))
     from recruitment.requests import waiting_count as rec_waiting  # Recruitment Phase 1 (CLAUDE.md §29)
     items.append(("Recruitment requests", rec_waiting(acting_employee, user), "recruitment:requests"))
+    from incidents.availability import in_use as inc_in_use
+    if inc_in_use():  # Incident Reports (CLAUDE.md §36): the PSO's new or flagged reports; Unit Head comments
+        from incidents.services import head_count, pso_count
+
+        items.append(("Incident reports to act on", pso_count(acting_employee), "incidents:log"))
+        items.append(("Incidents needing your comments", head_count(acting_employee), "incidents:area"))
     return [i for i in items if i[1]]
 
 

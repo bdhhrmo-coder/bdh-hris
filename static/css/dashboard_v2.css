@@ -262,4 +262,20 @@ td.hot { color: var(--red-700); font-weight: 700; }
   html[data-theme="dark"] .svg-chart .chart-title { fill: #123a63; }
   html[data-theme="dark"] .svg-chart .chart-axis, html[data-theme="dark"] .svg-chart .chart-value { fill: #4b5563; }
   html[data-theme="dark"] .svg-chart .chart-muted { fill: #9aa5b1; }
+  html[data-theme="dark"] .svg-chart .chart-label { fill: #1f2937; }
+}
+
+/* Patient Safety tab */
+.dv2-dist { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dv2-dist > .svg-chart-wrap { margin: 0; }
+.dv2-total td { font-weight: 700; border-top: 2px solid var(--gray-400); }
+.dv2-readnote { margin: 0 0 1rem; padding: 0.55rem 0.8rem; background: var(--surface); border: 1px solid var(--gray-200);
+  border-radius: var(--radius); font-size: 0.86rem; color: var(--gray-600); }
+@media (max-width: 1000px) { .dv2-dist { grid-template-columns: minmax(0, 1fr); } }
+@media print {
+  .dv2-safety .card, .dv2-safety .svg-chart-wrap { break-inside: avoid; }
+  .dv2-safety .dv2-dist { grid-template-columns: minmax(0, 1fr); }
+  .dv2-safety .dv2-dist > .svg-chart-wrap { max-width: 115mm; }
+  body:has(.dv2-safety) .app-topbar { position: absolute; }  /* first sheet only; fixed would cover the text on every sheet */
+  body:has(.dv2-safety) { background: #fff; }
 }

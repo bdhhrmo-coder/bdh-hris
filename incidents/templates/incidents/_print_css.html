@@ -1,0 +1,11 @@
+<style>@page { size: {{ size }} landscape; margin: 8mm; }
+@media print {
+  .app-topbar { display: none !important; }
+  .app-shell, .app-body, .app-main { display: block !important; padding: 0 !important; margin: 0 !important; max-width: none !important; }
+  .card { box-shadow: none; padding: 0; border: 0; background: none; }
+  .table-scroll { overflow: visible; }
+  .scroll-hint { display: none !important; }
+  tr { break-inside: avoid; }
+}
+.inc-print table { font-size: 7pt; } .inc-print th, .inc-print td { padding: 2px 3px; vertical-align: top; overflow-wrap: normal; }
+@media print { .inc-months td, .inc-months th { padding: 1px 6px; font-size: 8pt; } .inc-facts td, .inc-facts th { padding: 2px 6px; } .kpi-card { padding: 4px 8px; border: 1px solid #999; } .kpi-value { font-size: 1.3rem; } h1, h2, p { margin: 4px 0; } .kpi-grid { grid-template-columns: repeat(5, 1fr); } h2 { break-after: avoid; } }</style>

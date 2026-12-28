@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Incident Reports{% endblock %}
+{% block content %}
+<h1>Incident Reports</h1>
+<div class="card">
+  <p><strong>Incident reports are not yet in use in {{ system.short }}.</strong></p>
+  <p>They start on {{ start|date:"F j, Y" }}. Until then, use the paper Incident Report Form (BDH-ADM-AO-10F01).</p>
+</div>
+{% endblock %}

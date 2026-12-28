@@ -18,6 +18,7 @@ Notifications are reached from the bell in the header (no duplicate menu
 item). "File for a Group" stays under My Requests (owner decision, Batch 2).
 """
 
+from django.conf import settings
 from django.urls import reverse
 
 from accounts.models import RoleAssignment
@@ -117,6 +118,15 @@ MENU = [
         ("Vehicle Report", "vehicles:report", "chart-column", "veh_trips", "Month, quarter or year: trips, km, use, response, incidents.", ""),
         ("Vehicles and Drivers", "vehicles:settings", "settings", "veh_keep", "Vehicles, out-of-service dates, Driver list.", ""),
     ]),
+    ("incidents", "Incident Reports", "circle-alert", "Report incidents and near misses; follow what was done.", [
+        ("Report an Incident", "incidents:new", "file-plus", "inc_mine", "Within 24 hours. Near misses too.", ""),
+        ("My Incident Reports", "incidents:mine", "file-text", "inc_mine", "Status and feedback on reports you sent.", ""),
+        ("Incidents in My Area", "incidents:area", "clipboard-check", "inc_area", "Open reports that need your comments.", ""),
+        ("Incident Log", "incidents:log", "list", "inc_log", "Every report: receive, classify, close, print.", ""),
+        ("Incident Summary", "incidents:summary", "chart-column", "inc_log", "Counts by month, category and harm.", ""),
+        ("Patient Safety Dashboard", "dashboard:safety", "chart-column", "inc_dash", "Trends, patterns and review status.", ""),
+        ("Incident Settings", "incidents:settings", "settings", "inc_pso", "DPO, IPC Nurse and Safety Officer.", ""),
+    ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
          "Meetings, trainings, programs and approved trips.", ""),
@@ -128,7 +138,7 @@ MENU = [
         ("My Performance Results", "performance:my_results", "chart-column", "pm_mine",
          "Your score sheet and feedback report.", ""),
         ("Development Plans", "performance:plans", "file-text", "pm_mine", "Your two development commitments.", ""),
-        ("Performance Incidents", "performance:incidents", "shield-check", "pm_mine",
+        ("Performance Deductions", "performance:incidents", "shield-check", "pm_mine",
          "Deduction incidents filed or about you.", ""),
         ("Performance Monitoring", "performance:monitoring", "chart-column", "pm_hr",
          "What is waiting, completion and rating time.", ""),
@@ -203,7 +213,7 @@ MENU = [
 # and otherwise names what is there ("Performance and reports", "Performance" or "Reports"). A group not listed here
 # (a later module) goes under the third.
 SECTIONS = {"home": "My work", "mine": "My work", "approvals": "My work", "schedule": "My work",
-            "services": "Services", "vehicles": "Services", "activities": "Services"}
+            "services": "Services", "vehicles": "Services", "incidents": "Services", "activities": "Services"}
 
 
 def _add_sections(groups):
@@ -232,7 +242,7 @@ QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_que
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
                     "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions",
-                    "recruitment:requests"}
+                    "recruitment:requests", "incidents:area", "incidents:log"}
 
 
 def _flags(request, acting):
@@ -317,6 +327,17 @@ def _flags(request, acting):
     f["veh_amb_note"] = veh and veh_access.may_note_ambulance(acting)
     f["veh_amb"] = veh and (veh_access.may_record_ambulance(acting) or f["veh_trips"])
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
+    # Incident Reports wait for their start date (incidents/availability.py); "Incident Settings" does not.
+    from incidents import access as inc_access
+    from incidents.availability import in_use as inc_in_use
+    inc = inc_in_use()
+    f["inc_mine"] = inc and f["has_employee"]
+    f["inc_area"] = inc and (inc_access.is_area_head(acting) or bool(inc_access.focal_kinds(acting)))
+    f["inc_log"] = inc and inc_access.reads_log(acting)
+    # COH: the tab is on their Dashboard, so no second link. PSO and Committee have no other way in.
+    from dashboard.permissions import can_view_safety, can_view_v2
+    f["inc_dash"] = bool(settings.DASHBOARD_V2 and can_view_safety(acting) and not can_view_v2(acting))
+    f["inc_pso"] = inc_access.is_pso(acting)
     # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
     from perdiem.models import PerDiemRecord
     from perdiem.rules import per_diem_trips, sees_tracker
@@ -361,7 +382,8 @@ def sidebar_menu(request):
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]
                                                       or flags["jo_receiver"] or flags["veh_board"]
-                                                      or flags["veh_amb_note"]) else {}
+                                                      or flags["veh_amb_note"]
+                                                      or flags["inc_area"] or flags["inc_pso"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 

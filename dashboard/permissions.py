@@ -61,3 +61,13 @@ def sees_names(acting_employee):
 
 def shows_leave_type(acting_employee):
     return acting_employee is not None and is_hr(acting_employee, True)
+
+
+def can_view_safety(acting_employee):
+    """The Patient Safety tab: only the people who read the whole Incident Log (Patient Safety Officer, Patient
+    Safety Committee, COH; CLAUDE.md 36), never HR or the AO as such, and only once Incident Reports is in use.
+    The PSO and the Committee get this tab alone, no staff figures."""
+    from incidents.access import reads_log
+    from incidents.availability import in_use
+
+    return in_use() and reads_log(acting_employee)

@@ -11,6 +11,7 @@ urlpatterns = [
     path("reports/leave-balances/", views.leave_balance_report, name="leave_balance_report"),
     path("reports/application-summary/", views.application_summary_report, name="application_summary_report"),
     # Executive Dashboard v2 (owner decision 2026-12-11).
+    path("d/safety/", views_v2.domain_page, {"domain": "safety"}, name="safety"),  # menu link of the PSO
     path("d/<str:domain>/", views_v2.domain_page, name="v2_domain"),
     path("list/<str:measure_id>/", views_v2.measure_list, name="v2_list"),
     path("trends/", views_v2.trends, name="v2_trends"),

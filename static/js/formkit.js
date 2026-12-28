@@ -36,7 +36,8 @@ document.addEventListener("alpine:init", () => {
       });
       (cfg.errored || []).forEach((k) => (this.errored[k] = true));
       if (!this.cur && this.order.length) this.cur = this.order[0];
-      const recount = () => this.$nextTick(() => this.compute());
+      // x-show reveals a field one frame after the change; count after that, or a field just revealed is missed.
+      const recount = () => this.$nextTick(() => setTimeout(() => this.compute(), 40));
       root.addEventListener("input", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("change", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("click", recount);   // buttons that change a module's own state (select all, add line)

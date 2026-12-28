@@ -101,7 +101,7 @@ class StatusRuleTests(TestCase):
             register(Measure("WF-01", "dup", "workforce", "", "", ""))
 
     def test_forty_measures_eight_waiting(self):
-        self.assertEqual(len(REGISTRY), 40)
+        self.assertEqual(len([m for m in REGISTRY.values() if m.domain != "safety"]), 40)  # safety: test_safety.py
         self.assertEqual(sorted(m.id for m in REGISTRY.values() if m.needs),
                          ["CG-02", "CG-03", "LD-01", "LD-02", "RC-02", "RC-03", "RC-04", "WF-11"])
 

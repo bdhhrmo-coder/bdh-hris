@@ -1,0 +1,72 @@
+/* Top bar, sidebar, page background and font: refreshed look (owner brief 2026-12-24).
+   Applies only to pages whose <body> has the class "shell-v2" (today: Incident Summary) and only on screen.
+   Same links, counts and buttons as base.html; this file changes colours, spacing and type only. */
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("../fonts/inter-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+@media screen {
+  body.shell-v2 {
+    --v2-navy: #0b1f3f;            /* Deep Navy: the frame, headings, primary buttons */
+    --v2-yankees: #1c2841;         /* Yankees Blue: raised parts of the frame, table totals */
+    --v2-raised: #223455;          /* hover and current page on the frame */
+    --v2-line: rgba(255, 255, 255, 0.1);
+    --v2-picton: #45b1e8;          /* Picton Blue: markers and focus on navy */
+    --v2-focus: #1674a8;           /* the same blue, dark enough for a focus ring on white */
+    --v2-frame-text: #dce5f2;
+    --v2-frame-muted: #a3b3cc;
+    --v2-page: #f5f7fa;
+    font-family: "Inter", "Segoe UI", -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    background: var(--v2-page);
+  }
+  html[data-theme="dark"] body.shell-v2 { --v2-page: #0f1722; --v2-focus: #45b1e8; --v2-navy: #0a1730; --v2-raised: #1e2f4e; }
+  body.shell-v2 button, body.shell-v2 select, body.shell-v2 input { font-family: inherit; }
+
+  /* Top bar */
+  .shell-v2 .app-topbar { background: var(--v2-navy); border-bottom: 1px solid var(--v2-line); box-shadow: none; padding: 0 1.25rem 0 0.9rem; }
+  .shell-v2 .app-topbar .brand-logo { height: 40px; }
+  .shell-v2 .app-topbar .brand-text { font-size: 1rem; font-weight: 600; letter-spacing: 0; line-height: 1.3; }
+  .shell-v2 .app-topbar .brand-text small { font-size: 0.75rem; letter-spacing: 0; color: var(--v2-frame-muted); opacity: 1; }
+  .shell-v2 .menu-button { border-color: transparent; padding: 0; width: 40px; height: 40px; justify-content: center; color: var(--v2-frame-text); box-shadow: none; }
+  .shell-v2 .menu-button:hover, .shell-v2 .topbar-bell:hover, .shell-v2 .account-button:hover { background: var(--v2-raised); color: #fff; }
+  .shell-v2 .account-button { padding: 0.25rem 0.6rem 0.25rem 0.3rem; font-weight: 500; }
+  .shell-v2 .nav-jump input { background: var(--v2-yankees); border-color: rgba(255, 255, 255, 0.14); border-radius: 8px; min-height: 38px; margin: 0; }
+  .shell-v2 .nav-jump input:hover { border-color: rgba(255, 255, 255, 0.28); }
+  .shell-v2 .nav-jump input::placeholder { color: var(--v2-frame-muted); }
+  .shell-v2 .topbar-bell .bell-count { box-shadow: 0 0 0 2px var(--v2-navy); }
+
+  /* Sidebar: one frame with the top bar */
+  .shell-v2 .app-sidebar { background: var(--v2-navy); border-right: 1px solid var(--v2-line); padding: 0.9rem 0.75rem; }
+  .shell-v2 .app-sidebar nav .nav-section-label { font-size: 0.75rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--v2-frame-muted); margin: 1.1rem 0 0.35rem; }
+  .shell-v2 .app-sidebar .nav-main > .nav-section-label:first-of-type { margin-top: 0; }
+  .shell-v2 .app-sidebar nav a.nav-top-link, .shell-v2 .app-sidebar .nav-logout {
+    font-size: 0.9rem; font-weight: 500; min-height: 40px; padding: 0 0.75rem; margin-bottom: 2px; gap: 0.75rem; border-radius: 8px;
+  }
+  .shell-v2 .app-sidebar nav a.nav-top-link { color: var(--v2-frame-text); }
+  .shell-v2 .app-sidebar nav a.nav-top-link .icon { color: var(--v2-frame-muted); stroke-width: 1.75; }
+  .shell-v2 .app-sidebar nav a.nav-top-link:hover { background: var(--v2-yankees); color: #fff; }
+  body.shell-v2 .app-sidebar nav a.nav-top-link.is-current { background: var(--v2-raised); color: #fff; font-weight: 600; }
+  .shell-v2 .app-sidebar nav a.nav-top-link:hover .icon, .shell-v2 .app-sidebar nav a.nav-top-link.is-current .icon { color: var(--v2-picton); }
+  .shell-v2 .app-sidebar nav a.nav-top-link.is-current::before { left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--v2-picton); }
+  .shell-v2 .app-sidebar .nav-bottom { border-top-color: var(--v2-line); padding-top: 0.75rem; }
+
+  body.shell-v2 .app-sidebar nav a.nav-top-link .count, body.shell-v2 .topbar-bell .bell-count { background: #c9363e; color: #fff; }   /* also in dark mode, where the shared red is a light one */
+
+  /* One focus ring everywhere: Picton Blue on the frame, its darker step on white */
+  .shell-v2 .app-topbar :is(a, button, input):focus-visible, .shell-v2 .app-sidebar :is(a, button, input):focus-visible {
+    outline: 2px solid var(--v2-picton); outline-offset: 2px;
+  }
+  .shell-v2 .topbar-panel :is(a, button):focus-visible { outline: 2px solid var(--v2-focus); outline-offset: -2px; }
+  .shell-v2 .app-main :is(a, button, select, input, textarea, [tabindex]):focus-visible { outline: 2px solid var(--v2-focus); outline-offset: 2px; box-shadow: none; }
+
+  /* Seal: at the foot of the page, right side, clear of the text and cards */
+  body.shell-v2 { position: relative; }
+  .shell-v2 .page-watermark { --wm-size: 132px; position: absolute; top: auto; left: auto; right: 2rem; bottom: 1.25rem; transform: none; gap: 8px; opacity: 0.09; }
+  .shell-v2 .page-watermark span { font-size: 0.75rem; letter-spacing: 0.12em; }
+  .shell-v2 .app-main { padding-top: 28px; padding-bottom: 136px; }
+}
+@media screen and (max-width: 639px) {
+  .shell-v2 .page-watermark { --wm-size: 96px; right: 50%; transform: translateX(50%); }
+  .shell-v2 .app-main { padding-top: 20px; padding-bottom: 170px; }
+}

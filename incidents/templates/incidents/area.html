@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Incidents in My Area{% endblock %}
+{% block content %}
+<h1>Incidents in My Area</h1>
+{% if is_head %}<p class="muted">Open reports from the area you head. Add your comments and corrective action within 1 working day.</p>
+<div class="card">{% include "incidents/_area_table.html" with ask=True %}</div>{% endif %}
+{% for label, rows in concerns %}<h2>For the {{ label }}</h2><div class="card">{% include "incidents/_area_table.html" with ask=False %}</div>{% endfor %}
+{% endblock %}
