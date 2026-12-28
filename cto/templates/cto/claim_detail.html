@@ -28,7 +28,7 @@
       <td>{{ l.work_date }}{% if l.ot_line %} <small class="muted">({% if l.ot_line.batch_id %}<a href="{% url 'official_requests:batch_detail' l.ot_line.batch_id %}">OT group request #{{ l.ot_line.batch_id }}</a>{% else %}OT request #{{ l.ot_line.pk }}{% endif %}, {{ l.ot_line.hours_requested }} h approved)</small>{% endif %}</td>
       <td>{{ l.get_day_type_display }}</td>
       <td>{{ l.hours_worked }}</td>
-      <td>{{ l.credited_days }} day(s) at {{ l.multiplier_applied }}x</td>
+      <td>{{ l.credited_days }} day(s) at {{ l.multiplier_applied }}x{% if caps %}<br><small class="muted">{{ l.credited_hours|floatformat }} h{% if l.over_monthly_hours %}; {{ l.over_monthly_hours|floatformat }} h not credited (monthly cap){% endif %}{% if l.over_balance_hours %}; {{ l.over_balance_hours|floatformat }} h not credited (balance cap){% endif %}</small>{% endif %}</td>
       <td>{{ l.filing_deadline }}</td>
       <td>{{ l.effective_date|default:"—" }}{% if l.year_earned %} ({{ l.year_earned }} CTO){% endif %}</td>
       <td>
@@ -50,6 +50,11 @@
     <tr><td colspan="7" class="empty-note">No lines yet.</td></tr>
     {% endfor %}
   </table>
+  {% if caps %}
+  <p>{% if caps.not_credited %}<span class="badge badge-pending">Over a cap</span> <strong>{{ caps.credited|floatformat }} of {{ caps.computed|floatformat }} hours {% if claim.status == "APPROVED" %}credited{% else %}would be credited{% endif %}.</strong> Not credited: {{ caps.reasons|join:"; " }}. These hours stay on record as service rendered.{% else %}<span class="badge badge-approved">Within both caps</span> {{ caps.credited|floatformat }} hours.{% endif %}
+  <small class="muted">Office Order No. 113, s. 2026: at most 40 credited hours a month and 120 hours unused.</small></p>
+  {% if other_pending %}<p class="muted">This employee has other claims waiting ({% for c in other_pending %}<a href="{{ c.get_absolute_url }}">#{{ c.pk }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}). The claim the Chief of Hospital approves first is credited first, so these figures may change.</p>{% endif %}
+  {% endif %}
 
   {% if line_form %}
   <form method="post" action="{% url 'cto:claim_action' claim.pk %}">
