@@ -17,7 +17,7 @@ document.addEventListener("alpine:init", () => {
     counts: {},
     errored: {},
     navOpen: false,
-    sideOpen: false,
+    sideOpen: false,        // form-first layout: opens beside the form on wide screens; the person may hide it
     certified: false,
     pct: 0,
     done: 0,
@@ -36,12 +36,23 @@ document.addEventListener("alpine:init", () => {
       });
       (cfg.errored || []).forEach((k) => (this.errored[k] = true));
       if (!this.cur && this.order.length) this.cur = this.order[0];
+      if (cfg.formFirst) {
+        const wide = window.matchMedia("(min-width: 1280px)");   // same width as "beside the form" in formkit.css
+        const place = () => { this.sideOpen = wide.matches; };
+        place();
+        wide.addEventListener("change", place);
+      }
       // x-show reveals a field one frame after the change; count after that, or a field just revealed is missed.
       const recount = () => this.$nextTick(() => setTimeout(() => this.compute(), 40));
       root.addEventListener("input", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("change", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("click", recount);   // buttons that change a module's own state (select all, add line)
       recount();
+    },
+
+    /* Show or hide the summary. On wide screens the choice is remembered in this browser (display only). */
+    toggleSide() {
+      this.sideOpen = !this.sideOpen;
     },
 
     sectionEl(key) { return root && root.querySelector(`[data-fk-section="${key}"]`); },
@@ -169,6 +180,7 @@ document.addEventListener("alpine:init", () => {
           const value = this.display(w);
           const missing = w.hasAttribute("data-fk-required") && !this.filled(w);
           return { label, fid: w.dataset.fkId, missing,
+                   wide: !!w.querySelector("textarea") || value.length > 70,   // form-first review: full width
                    value: value || (missing ? (w.dataset.fkMissing || "Not filled in yet") : "—") };
         });
         return { key, title: this.title(key), rows };
@@ -324,3 +336,15 @@ document.addEventListener("alpine:init", () => {
   }
   document.addEventListener("alpine:initialized", fkDraft);
 })();
+
+/* Form-first layout (owner 2026-12-24): when someone moves with the Tab key, keep the whole field above the buttons
+   that stay in view. The browser alone stops once the first line of a tall box shows. Keyboard only: a click never
+   moves the page. */
+document.addEventListener("keyup", (e) => {
+  if (e.key !== "Tab") return;
+  const el = document.activeElement;
+  const bar = el && el.closest(".fk-formfirst .fk-main") && document.querySelector(".fk-formfirst .fk-actions");
+  if (!bar || bar.contains(el)) return;
+  const hidden = el.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
+  if (hidden > 12) window.scrollBy({ top: hidden, behavior: "instant" });
+});
