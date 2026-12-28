@@ -308,3 +308,12 @@ html:has(.fk-formfirst) { scroll-padding: calc(var(--topbar-h) + 24px) 0 96px; }
   .fk-formfirst .fk-actions-gap:not(:empty) { order: -1; flex: 1 0 100%; font-size: 0.82rem; line-height: 1.35; }
   .fk-formfirst .fk-actions-gap:not(:empty) ~ button { margin-left: auto; }
 }
+
+/* Test PC only (BDH_HRIS_TEST_SYSTEM=1): the red TEST SYSTEM bar is fixed to the bottom of the screen, so the
+   buttons that stay in view sit just above it (one line of text; two lines on a phone). */
+body.is-test-system .fk-formfirst .fk-actions { bottom: 37px; }
+html:has(.is-test-system .fk-formfirst) { scroll-padding-bottom: 133px; }
+@media screen and (max-width: 767px) {
+  body.is-test-system .fk-formfirst .fk-actions { bottom: 58px; }
+  html:has(.is-test-system .fk-formfirst) { scroll-padding-bottom: 188px; }
+}
