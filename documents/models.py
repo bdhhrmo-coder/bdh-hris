@@ -19,7 +19,8 @@ Confirmed with the project owner on 2026-09-27:
     OT/rest-day/holiday duty, OR — for Medical Transport ("Decking
     schedule") duty, any section — a Trip Ticket plus either a
     Certificate of Appearance or a logbook copy (this fully replaces the
-    regular set, it doesn't add to it). §10's "e.g. medical certificate
+    regular set, it doesn't add to it). Since 2026-12-29 the Allowed to
+    Work form is asked only on exception claims (requirements.py). §10's "e.g. medical certificate
     for Sick Leave" was introduced only as an illustration of the
     configurability concept, not confirmed as actual policy, so nothing
     is seeded for Sick Leave — the table stays configurable in Django

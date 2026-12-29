@@ -103,7 +103,8 @@ class CTOClaim(RoutedRecord):
     """
     An employee's CTO claim: one or more lines of their own, routed as one.
     duty_type picks the document set (documents/requirements.py): REGULAR =
-    Allowed to Work form, DTR/logbook copy, OT Accomplishment Report;
+    DTR/logbook copy, OT Accomplishment Report (plus the Allowed to Work form
+    on an exception claim, which has no OT approved in the system);
     MEDICAL_TRANSPORT = Trip Ticket plus Certificate of Appearance or
     logbook. OT and Medical Transport lines never share a claim.
     """

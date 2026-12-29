@@ -131,7 +131,7 @@ differently.
 
 ### C3. CTO claims
 - [ ] `testlabstaff`: **My CTO → New CTO claim** → OT / rest day / holiday → the claim page lists the approved OT lines. Add a line with **more hours than approved** → error. Add it with the right hours.
-- [ ] **Required documents** lists Allowed to Work form, DTR/logbook copy, OT Accomplishment Report as *Missing*, and **Submit** is disabled. Upload one small PDF for each → Submit enabled → submit.
+- [ ] **Required documents** lists DTR/logbook copy, OT Accomplishment Report as *Missing*, and **Submit** is disabled. Upload one small PDF for each → Submit enabled → submit.
 - [ ] `testlabsup` endorses (Approve). At the HR step, `testhrprocessor` uses **Correct day type** → Rest day with a remark → "Would credit" changes from 1.00 to 1.50 day(s). The OT request's line still says Weekday. History shows the correction.
 - [ ] `testao`: **Return to employee** with a remark → `testlabstaff` sees Returned. **First filed** stays the original date. Resubmit → starts again at the Supervisor.
 - [ ] Approve through to `testcoh` → claim Approved. My CTO → **My CTO credit** shows the line with its effective date (the approval date for October work) and year earned 2026. The balance goes up.
