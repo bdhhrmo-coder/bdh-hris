@@ -143,6 +143,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.page_cache.PageCacheMiddleware",  # roles and sections are read once per page shown (CLAUDE.md §40)
     "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "formkit.middleware.DraftCleanupMiddleware",  # Part C: a submitted form's draft is deleted
@@ -197,6 +198,10 @@ if os.environ.get("BDH_HRIS_DB_NAME"):
             "PASSWORD": os.environ.get("BDH_HRIS_DB_PASSWORD", ""),
             "HOST": os.environ.get("BDH_HRIS_DB_HOST", "localhost"),
             "PORT": os.environ.get("BDH_HRIS_DB_PORT", "5432"),
+            # Each server thread keeps its database connection for up to 5 minutes instead of opening a new one
+            # for every page (go-live, 2026-12-30). A dropped connection is noticed and reopened by itself.
+            "CONN_MAX_AGE": 300,
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 else:

@@ -114,7 +114,10 @@ def _oic_flag(notes):
 
 def _rows_from_request_actions(qs, module_label, request_field):
     rows = []
-    for row in qs.select_related(request_field, "acted_by"):
+    # The people (and leave type) named on each row are read with it, not one by one (go-live, 2026-12-30).
+    fields = {f.name for f in qs.model._meta.get_field(request_field).related_model._meta.get_fields()}
+    named = [f"{request_field}__{f}" for f in ("employee", "employee_a", "employee_b", "leave_type") if f in fields]
+    for row in qs.select_related(request_field, "acted_by", *named):
         request_obj = getattr(row, request_field)
         employees = _employees_for_object(request_obj)
         rows.append(

@@ -8,7 +8,10 @@ same internal steps but the COH only recommends it, and it ends "For
 Capitol approval" - the HRIS never marks a regular leave approved.
 """
 
+from copy import copy
+
 from accounts.models import RoleAssignment
+from accounts.page_cache import area_ids, is_on, once, roles_today
 from employees.permissions import get_acting_employee  # re-exported for convenience
 
 from .models import LeaveApplication
@@ -45,9 +48,9 @@ def is_supervisor_of(acting_employee, target_employee, viewing=False):
     """
     if acting_employee is None:
         return False
-    target_section_ids = set(target_employee.sections.values_list("id", flat=True))
-    target_unit_ids = set(target_employee.units.values_list("id", flat=True))
-    for ra in acting_employee.active_role_assignments(viewing=viewing).filter(role=RoleAssignment.SUPERVISOR):
+    target_section_ids = area_ids(target_employee, "sections")
+    target_unit_ids = area_ids(target_employee, "units")
+    for ra in acting_employee.role_lines(RoleAssignment.SUPERVISOR, viewing=viewing):
         if ra.section_id is None and ra.unit_id is None:
             return True  # hospital-wide supervisor assignment
         if ra.section_id and ra.section_id in target_section_ids:
@@ -72,6 +75,9 @@ def employees_with_role(role_code):
     # Batch 7: same test as has_role (dates in force, OIC hand-over), so an
     # OIC is notified only during the OIC period and the absent approver
     # is not notified for the area handed over.
+    if is_on():  # showing a page: from the role lines already read for it
+        employee_ids = [pk for pk in roles_today()[0] if Employee(pk=pk).has_role(role_code)]
+        return Employee.objects.filter(pk__in=employee_ids).distinct()
     candidate_ids = set(RoleAssignment.objects.filter(role=role_code, is_active=True).values_list(
         "employee_id", flat=True
     ))
@@ -123,7 +129,7 @@ def _ids(filers):
 
 
 def _supervisor_assignments(employee, viewing=False):
-    return list(employee.active_role_assignments(viewing=viewing).filter(role=RoleAssignment.SUPERVISOR))
+    return employee.role_lines(RoleAssignment.SUPERVISOR, viewing=viewing)
 
 
 def _is_next_level_supervisor(candidate, filer, viewing=False):
@@ -134,7 +140,7 @@ def _is_next_level_supervisor(candidate, filer, viewing=False):
     if any(ra.section_id is None and ra.unit_id is None for ra in own):
         return False  # hospital-wide already; nobody above at Supervisor level
     own_section_ids = {ra.section_id for ra in own if ra.section_id}
-    filer_section_ids = set(filer.sections.values_list("id", flat=True))
+    filer_section_ids = area_ids(filer, "sections")
     for ra in _supervisor_assignments(candidate, viewing):
         if ra.section_id is None and ra.unit_id is None:
             return True
@@ -148,12 +154,14 @@ OIC_LABELS = {RoleAssignment.ADMINISTRATIVE_OFFICER: "the AO", RoleAssignment.CH
 
 def _with_role_except(role_code, filers):
     excluded = _ids(filers)
-    people = [e for e in employees_with_role(role_code) if e.pk not in excluded]
+    people = [e for e in once(("people", role_code), lambda: list(employees_with_role(role_code)))
+              if e.pk not in excluded]
     if role_code in OIC_LABELS:
         # Item 5: someone at the AO / COH step only as OIC is told so in their notices
         # (notifications.services.notify reads this mark).
-        for e in people:
+        for i, e in enumerate(people):
             if holds_only_as_oic(e, role_code):
+                people[i] = e = copy(e)  # the mark must not follow this person into another role's list
                 e.oic_notice_prefix = f"As OIC for {OIC_LABELS[role_code]}: "
     return people
 
@@ -186,7 +194,7 @@ def _unit_level_endorsers(filers):
         for f in filers:
             if _supervisor_assignments(f):
                 continue  # a Supervisor's own request has no unit step
-            if s_units & set(f.units.values_list("id", flat=True)):
+            if s_units & area_ids(f, "units"):
                 out.append(s)
                 break
     return out
@@ -195,7 +203,7 @@ def _unit_level_endorsers(filers):
 def _covers_at_section_level(candidate, filer):
     if _supervisor_assignments(filer):
         return _is_next_level_supervisor(candidate, filer)
-    filer_section_ids = set(filer.sections.values_list("id", flat=True))
+    filer_section_ids = area_ids(filer, "sections")
     for ra in _supervisor_assignments(candidate):
         if ra.section_id is None and ra.unit_id is None:
             return True
@@ -305,7 +313,7 @@ def holds_only_as_oic(acting_employee, role):
     """True when the person can act in `role` right now only through an OIC designation."""
     if acting_employee is None:
         return False
-    lines = [ra for ra in acting_employee.active_role_assignments() if ra.role == role]
+    lines = acting_employee.role_lines(role)
     return bool(lines) and all(ra.is_oic for ra in lines)
 
 

@@ -258,7 +258,22 @@ class Employee(models.Model):
 
     def has_role(self, role_code, viewing=False):
         """viewing=True: for view-only checks (see active_role_assignments)."""
-        return self.active_role_assignments(viewing=viewing).filter(role=role_code).exists()
+        return bool(self.role_lines(role_code, viewing=viewing))
+
+    def role_lines(self, role_code=None, viewing=False):
+        """active_role_assignments() for today as a list, optionally of one role. While a page is being shown
+        the role table is read once for the whole page (accounts/page_cache.py); same rules either way."""
+        from accounts import page_cache
+
+        if not page_cache.is_on():
+            qs = self.active_role_assignments(viewing=viewing)
+            return list(qs if role_code is None else qs.filter(role=role_code))
+        all_lines, handed_over = page_cache.roles_today()
+        lines = [ra for ra in all_lines.get(self.pk, []) if role_code is None or ra.role == role_code]
+        if not viewing and self.pk in handed_over:
+            lines = [ra for ra in lines
+                     if ra.is_oic or (ra.role, ra.section_id, ra.unit_id) not in handed_over[self.pk]]
+        return lines
 
     def is_system_administrator(self):
         from accounts.models import RoleAssignment

@@ -11,6 +11,8 @@ from decimal import Decimal, InvalidOperation
 from django.db import transaction
 from django.utils import timezone
 
+from accounts.page_cache import is_on, once
+
 from .models import DashboardSetting
 
 # key: (default, label, help)
@@ -41,8 +43,18 @@ DEFAULTS = {
 
 
 def _row(key, day):
+    if is_on():  # showing a page: every setting is read once for the page (accounts/page_cache.py)
+        rows = once("dashboard_settings", _newest_first)
+        return next((r for r in rows.get(key, []) if r.effective_from <= day), None)
     return (DashboardSetting.objects.filter(key=key, effective_from__lte=day)
             .order_by("-effective_from", "-pk").first())
+
+
+def _newest_first():
+    out = {}
+    for r in DashboardSetting.objects.order_by("-effective_from", "-pk"):
+        out.setdefault(r.key, []).append(r)
+    return out
 
 
 def get(key, day=None):

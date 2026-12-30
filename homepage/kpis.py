@@ -346,7 +346,10 @@ def waiting_for_me_once(request, acting_employee, user):
         return waiting_for_me(acting_employee, user)
     cached = getattr(request, "_bdh_waiting_for_me", None)
     if cached is None or cached[0] != getattr(acting_employee, "pk", None):
-        cached = (getattr(acting_employee, "pk", None), waiting_for_me(acting_employee, user))
+        from accounts.page_cache import page_cache
+
+        with page_cache():  # also when a refused form shows its page again (POST): this only reads
+            cached = (getattr(acting_employee, "pk", None), waiting_for_me(acting_employee, user))
         request._bdh_waiting_for_me = cached
     return cached[1]
 

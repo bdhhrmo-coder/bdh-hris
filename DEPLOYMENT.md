@@ -102,7 +102,7 @@ and role assignments from inside the app afterward.
 .venv\Scripts\python serve.py
 ```
 
-You should see `BDH HRIS: serving on http://0.0.0.0:8000 (4 threads)`.
+You should see `BDH HRIS: serving on http://0.0.0.0:8000 (8 threads)`.
 From another machine on the same network, browse to
 `http://<server-hostname-or-ip>:8000/hris/login/` and confirm the login page
 loads with the BDH logo and styling (not a plain, unstyled page - if it
@@ -282,27 +282,35 @@ keep the server on Manila time.
 project folder (Task Scheduler starts in `C:\Windows\System32`), runs the
 command, and appends its output and exit code to
 `logs\scheduled-jobs.log`. `manage.py` loads `.env` from its own folder, so
-the jobs use the same database as the service. Register them once, from an
-elevated prompt:
+the jobs use the same database as the service.
+
+Register all of them with one script, from an **elevated** (Run as
+Administrator) PowerShell prompt. Run it again after any update that adds a
+job; a job with the same name is replaced, so nothing is doubled:
 
 ```powershell
-schtasks /create /tn "BDH HRIS CTO year-end"          /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_year_end"            /sc daily /st 00:30 /ru SYSTEM
-schtasks /create /tn "BDH HRIS CTO separation lapse"  /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_separation_lapse"    /sc daily /st 00:45 /ru SYSTEM
-schtasks /create /tn "BDH HRIS CTO carry-over reminders" /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_carryover_reminders" /sc daily /st 07:00 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Performance finalize"   /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_finalize"           /sc daily /st 01:00 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Performance reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_reminders"          /sc daily /st 07:15 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Forced Leave reminder" /tr "C:\BDH-HRIS\scripts\run_manage.bat forced_leave_reminder" /sc daily /st 07:20 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Job Orders daily"     /tr "C:\BDH-HRIS\scripts\run_manage.bat jo_daily"              /sc daily /st 06:30 /ru SYSTEM
-schtasks /create /tn "BDH HRIS License reminders"   /tr "C:\BDH-HRIS\scripts\run_manage.bat license_reminders"     /sc daily /st 06:45 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Per diem reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat per_diem_reminders"    /sc daily /st 06:50 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Purge form drafts"   /tr "C:\BDH-HRIS\scripts\run_manage.bat formkit_purge_drafts"  /sc daily /st 06:55 /ru SYSTEM
+cd C:\BDH-HRIS\deploy\windows
+powershell -ExecutionPolicy Bypass -File .\register_jobs.ps1
 ```
+
+To see when each job (and the nightly backup) last ran and whether it worked,
+changing nothing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\register_jobs.ps1 -Status
+```
+
+`OK` = worked; `Not run yet` is normal on the first day; for `FAILED`, open
+`logs\scheduled-jobs.log`. This replaces the earlier list of
+`schtasks /create` lines, which failed when the project folder has a space in
+its name and skipped a job when the server was off at that hour.
 
 | Job | Command | When | What it does |
 |---|---|---|---|
 | CTO year-end | `cto_year_end` | **Daily, 00:30**; does nothing until Dec 17 each year | For credit whose Dec 15 use deadline has passed (and whose Dec 16 reason deadline has passed): carries it over if the COH approved a reason, holds it (not usable) while a reason waits on the COH, otherwise forfeits it and tells the employee. Also closes out credit whose deadline passed in an earlier year (e.g. a separating employee whose status was cleared after Dec 17). Skips separating employees. Running daily makes it self-heal if the server was off on Dec 17. |
 | Separation lapse | `cto_separation_lapse` | Daily, **00:45** | For employees whose last day of service has passed: lapses their remaining CTO credit and any CTO claim still in the approval chain. Safe to run again. |
 | Performance finalize | `pm_finalize` | Daily, **01:00** | COSP evaluation periods are planned from the contracts and opened 5 days before they end (raters are notified then). Performance results past the 5-working-day contest window become Final; deductions past their review window become Final; development-plan check-ins still not recorded 5 working days after their date are marked missed and an X7 incident is filed against the supervisor (it then follows the normal route). Also runs when the results pages open. |
+| Dashboard month figures | `dashboard_snapshot --if-missing` | Daily, **01:15**; saves once a month | Saves the finished month's Dashboard figures for the Trends page, the first night it runs in a new month. Does nothing if the month is already saved or `BDH_HRIS_DASHBOARD_V2` is off. |
 | Performance reminders | `pm_reminders` | Daily, **07:15** | One in-app reminder per rater at 50% and 80% of the rating time and 2 days before the due date; check-in reminders to the supervisor and employee 2 days before. |
 | Forced Leave reminder | `forced_leave_reminder` | Daily, **07:20**; acts only on Dec 1 | Tells the HR Administrators how many Regular staff with 10 or more VL days have taken fewer than 5 Forced Leave days this year, with a link to the Leave Balance Report (filter "Only staff short of Forced Leave"). Nothing is deducted. Test any day with `--now`. |
 | Job Orders daily | `jo_daily` | Daily, **06:30** | Does nothing before the Job Order start date (`BDH_HRIS_JOB_ORDER_START`). Then: creates the preventive maintenance job orders whose date has come (already approved, for GSU / ICTU to assign); tells the AO and GSU / ICTU once about each job order past its target; reminds the office on working days 2 and 5 after work is marked done (it never closes a job order by itself). Safe to run again. |
@@ -323,6 +331,36 @@ step checks those old tables: if they hold any rows, `migrate` stops with a
 message and no CTO data is changed. In that case take a backup and talk to
 the project owner. Existing CTO credit is entered as opening lines
 (HR Administration -> CTO Opening Balances), not migrated.
+
+## 8b. Speed check before go-live (load test)
+
+Do this on the **test PC**, never on the live server. It uses its own database
+with 200 made-up staff; the test PC's usual database is not touched.
+
+1. In pgAdmin (or `createdb`), create an empty database named `hris_loadtest`,
+   owned by the HRIS database user.
+2. In a new PowerShell window in the project folder:
+
+   ```powershell
+   $env:BDH_HRIS_DB_NAME = "hris_loadtest"
+   $env:BDH_HRIS_PORT = "8100"
+   .venv\Scripts\python.exe manage.py migrate
+   .venv\Scripts\python.exe loadtest\seed.py
+   .venv\Scripts\python.exe serve.py
+   ```
+
+   (`$env:` values last only for this window. The seed refuses any database
+   without "loadtest" in its name, or one that already has employees.)
+3. In a second window, while the first keeps running:
+
+   ```powershell
+   .venv\Scripts\python.exe loadtest\run.py http://127.0.0.1:8100 --users 60 --seconds 60
+   ```
+
+**Pass:** no errors, and "95 of 100 within" is 5 seconds or less. Result on
+2026-12-30 (cloud computer, 4 cores): 60 people clicking every 3 to 10
+seconds, typical 0.4 s, 95 of 100 within 1.8 s. When finished, close both
+windows and drop `hris_loadtest`.
 
 ## 9. Day-to-day operations
 

@@ -25,6 +25,7 @@ from accounts.models import RoleAssignment
 from auditlog.permissions import can_view_audit_log
 from dashboard.permissions import can_view_dashboard
 
+from accounts.page_cache import page_cache
 from accounts.oic import can_designate_oic
 from accounts.oic_hr import can_hr_designate_oic
 from cto.claims import can_file_exception
@@ -378,6 +379,11 @@ def sidebar_menu(request):
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
         return {}
+    with page_cache():  # only reads; shares the page's own cache when it is on
+        return _sidebar_menu(request, user)
+
+
+def _sidebar_menu(request, user):
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]

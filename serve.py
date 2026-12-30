@@ -22,7 +22,7 @@ this script also reads:
     BDH_HRIS_HOST     interface to bind to (default 0.0.0.0 - all interfaces
                        on the hospital LAN; the server has no public NIC)
     BDH_HRIS_PORT     TCP port to listen on (default 8000)
-    BDH_HRIS_THREADS  Waitress worker threads (default 4 - plenty for ~200
+    BDH_HRIS_THREADS  Waitress worker threads (default 8 - plenty for ~200
                        staff on an internal admin app; raise only if IT
                        observes the app queueing requests under load)
 
@@ -49,7 +49,7 @@ from bdh_hris.wsgi import application  # noqa: E402 (must follow the env var abo
 if __name__ == "__main__":
     host = os.environ.get("BDH_HRIS_HOST", "0.0.0.0")
     port = int(os.environ.get("BDH_HRIS_PORT", "8000"))
-    threads = int(os.environ.get("BDH_HRIS_THREADS", "4"))
+    threads = int(os.environ.get("BDH_HRIS_THREADS", "8"))
 
     print(f"BDH HRMS: serving on http://{host}:{port} ({threads} threads)")
     serve(application, host=host, port=port, threads=threads)
