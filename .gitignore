@@ -6,3 +6,5 @@ staticfiles/
 media/
 secure_media/
 .DS_Store
+logs/
+backups/

@@ -111,9 +111,12 @@ def main() -> int:
             )
             print(message, file=sys.stderr)
             log.write(message + "\n")
-            # A failed dump may still have left a partial/empty file behind.
-            if out_file.exists() and out_file.stat().st_size == 0:
-                out_file.unlink()
+            # A failed dump may leave part of a file behind: never let it look like a good backup.
+            if out_file.exists():
+                if out_file.stat().st_size == 0:
+                    out_file.unlink()
+                else:
+                    out_file.replace(out_file.with_suffix(".INCOMPLETE"))
             return 1
 
 

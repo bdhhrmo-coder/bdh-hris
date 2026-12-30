@@ -332,35 +332,48 @@ message and no CTO data is changed. In that case take a backup and talk to
 the project owner. Existing CTO credit is entered as opening lines
 (HR Administration -> CTO Opening Balances), not migrated.
 
-## 8b. Speed check before go-live (load test)
+## 8b. Speed check (load test)
 
-Do this on the **test PC**, never on the live server. It uses its own database
-with 200 made-up staff; the test PC's usual database is not touched.
+**Test PC only.** One command; it refuses to run unless `.env` says `BDH_HRIS_TEST_SYSTEM=1`. It makes its own
+database (`hris_loadtest_check`) with 200 made-up staff, removes it at the end, and never touches the usual one:
 
-1. In pgAdmin (or `createdb`), create an empty database named `hris_loadtest`,
-   owned by the HRIS database user.
-2. In a new PowerShell window in the project folder:
+```powershell
+.venv\Scripts\python.exe scripts\load_check.py --admin-user postgres
+```
 
-   ```powershell
-   $env:BDH_HRIS_DB_NAME = "hris_loadtest"
-   $env:BDH_HRIS_PORT = "8100"
-   .venv\Scripts\python.exe manage.py migrate
-   .venv\Scripts\python.exe loadtest\seed.py
-   .venv\Scripts\python.exe serve.py
-   ```
+It asks for the `postgres` password, then takes about 5 minutes: 5 people printing at once, 30 and 60 people signing in,
+opening pages, filing, approving, printing and opening reports, and two people acting on the same request at the same
+second. **Pass:** the last line says `LOAD CHECK: PASSED` (95 of 100 pages within 5 seconds, errors under 0.5%, every
+simultaneous action counted once).
 
-   (`$env:` values last only for this window. The seed refuses any database
-   without "loadtest" in its name, or one that already has employees.)
-3. In a second window, while the first keeps running:
+## 8c. Server check (go-live validation and daily monitoring)
 
-   ```powershell
-   .venv\Scripts\python.exe loadtest\run.py http://127.0.0.1:8100 --users 60 --seconds 60
-   ```
+**Go-live validation, test PC only**, about 15 to 20 minutes, from an elevated (Run as Administrator) PowerShell in the
+project folder:
 
-**Pass:** no errors, and "95 of 100 within" is 5 seconds or less. Result on
-2026-12-30 (cloud computer, 4 cores): 60 people clicking every 3 to 10
-seconds, typical 0.4 s, 95 of 100 within 1.8 s. When finished, close both
-windows and drop `hris_loadtest`.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\server_check.ps1 -Full -AdminUser postgres
+```
+
+It writes down the PC's specifications, checks `.env` and the number of threads really running, restarts the service,
+registers the 11 daily jobs twice and runs each of them twice, makes a backup and restores it into a separate database,
+and runs the speed check above. Send the report it names on its last line (`logs\server_check_<date>.txt`); it holds no
+passwords, keys or employee data.
+
+**Every working morning on the live server** (first month; then weekly), one minute, reads only:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\server_check.ps1
+```
+
+| The last lines say | Do this |
+|---|---|
+| `ALL OK` | Nothing |
+| Service or login page | `Restart-Service BDH-HRIS`; if it does not stay up, read the end of `logs\service-stderr.log` |
+| A daily job | Read its lines in `logs\scheduled-jobs.log`, fix the cause, then Task Scheduler -> the job -> Run. Running a job again is safe |
+| Backup | Run `scripts\run_backup.bat` and read `backup.log`. No update to the system until a backup works |
+| Space on drive | Copy old backups to another drive, then clear them |
+| Errors | Send the last lines of `logs\service-stderr.log` (date and time are on each line) |
 
 ## 9. Day-to-day operations
 
@@ -393,13 +406,27 @@ git pull
 nssm restart BDH-HRIS
 ```
 
-**Restoring from a backup** (disaster recovery - test this once in a
-non-production environment so it isn't the first time you're doing it
-during an actual incident):
+**Restoring from a backup** goes into a **new, empty** database. The damaged one is kept until everything is checked.
+(`scripts\restore_test.py` proves that a backup can be restored without changing anything; run it once a month.)
 
 ```powershell
-psql -h localhost -U bdh_hris -d bdh_hris -f "D:\BDH-HRIS-Backups\hris_backup_2026-09-26_020000.sql"
+Stop-Service BDH-HRIS
+createdb -h localhost -U postgres -O bdh_hris -T template0 -E UTF8 bdh_hris_restored
+psql -h localhost -U bdh_hris -d bdh_hris_restored -v ON_ERROR_STOP=1 -f "D:\BDH-HRIS-Backups\hris_backup_<date>.sql"
+# In .env: BDH_HRIS_DB_NAME=bdh_hris_restored   (write down the old name)
+Start-Service BDH-HRIS
 ```
+
+Copy back `secure_media` from the same night, run `manage.py check_hr_documents`, sign in and look at one leave and one
+balance. Work entered after that backup is not in it: tell the offices from which time to enter it again.
+
+**Going back to the version before an update (rollback):**
+
+1. *Before anyone has used the new version* (the same evening): stop the service, `git checkout <old branch or commit>`,
+   restore the backup made just before the update (above), then `collectstatic --noinput` and start the service.
+   `collectstatic` is needed in both directions, or pages show an error.
+2. *After real work was entered in the new version:* do not restore the old backup, because that work would be lost. Fix
+   the fault in the new version. If it cannot wait, stop the service and use the paper forms.
 
 ## 9a. Version number (fixed rule, owner decision 2026-12-09)
 
@@ -484,6 +511,8 @@ open items the project owner already flagged:
 - [ ] Rebooted the server once and confirmed the BDH-HRIS service comes
       back up on its own, with no one needing to log in and start it
 - [ ] Set the server's power plan to **never sleep**
+- [ ] On the test PC, `server_check.ps1 -Full` ended with `ALL OK` (section 8c); on the live server, the check without
+      `-Full` did too
 - [ ] Deleted every test account (`test.*`) and any sample data before
       loading real employees
 
