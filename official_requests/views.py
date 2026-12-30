@@ -8,6 +8,7 @@ from .forms import OfficialRequestForm
 from .models import OfficialRequest, OfficialRequestAction
 from .notifications import notify_status_change
 from .permissions import actor_may_advance, get_acting_employee, visible_requests_for
+from accounts.one_at_a_time import one_at_a_time
 from accounts.models import RoleAssignment
 
 from .routing import action_name_for, next_status_for
@@ -96,6 +97,7 @@ def request_queue(request):
 
 
 @login_required
+@one_at_a_time(OfficialRequest)
 def request_action(request, pk):
     """Single POST endpoint for every routing step, generalized across all
     four request types via routing.next_status() rather than a hand-written

@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from orgstructure.models import Section
 
 from accounts.models import RoleAssignment
+from accounts.one_at_a_time import one_at_a_time
 
 from django.utils import timezone
 
@@ -327,6 +328,7 @@ def profile_edit_request_queue(request):
 
 
 @login_required
+@one_at_a_time(EmployeeProfileEditRequest)
 def profile_edit_request_review(request, pk):
     acting_employee = get_acting_employee(request.user)
     edit_request = get_object_or_404(EmployeeProfileEditRequest, pk=pk)

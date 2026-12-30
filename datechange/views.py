@@ -5,6 +5,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from accounts.one_at_a_time import one_at_a_time
 from cto.models import CTOUsageApplication
 from cto.permissions import can_view_cto_application
 from employees.permissions import get_acting_employee
@@ -114,6 +115,7 @@ def change_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(DC)
 def change_action(request, pk):
     """One POST endpoint for every step, as for leave and CTO."""
     acting_employee = get_acting_employee(request.user)

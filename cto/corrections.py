@@ -169,7 +169,10 @@ def act(actor, red, action, notes):
     if err:
         raise ValidationError(err)
     with transaction.atomic():
+        seen = red.status
         red = CTOReduction.objects.select_for_update().get(pk=red.pk)
+        if red.status != seen:  # someone else acted a moment earlier
+            raise ValidationError("This reduction was already acted on. Nothing was changed.")
         if action == "reject":
             red.status = CTOReduction.REJECTED
             red.save(update_fields=["status"])

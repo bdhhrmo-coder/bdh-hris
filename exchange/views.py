@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from accounts.one_at_a_time import one_at_a_time
 from printouts.http import pdf_response
 
 from .forms import DutyExchangeRequestForm
@@ -99,6 +100,7 @@ def my_exchanges(request):
 
 
 @login_required
+@one_at_a_time(DutyExchangeRequest)
 def exchange_consent(request, pk):
     """Employee B's mutual-consent step (§8) — must happen before the
     request enters the Supervisor/HR/AO/COH routing chain."""
@@ -148,6 +150,7 @@ def exchange_queue(request):
 
 
 @login_required
+@one_at_a_time(DutyExchangeRequest)
 def exchange_action(request, pk):
     """Single POST endpoint for every routing step, same dispatch shape as
     leave.views.leave_action / cto.views.cto_action. No balance to check

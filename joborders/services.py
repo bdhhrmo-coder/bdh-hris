@@ -9,6 +9,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts import branding
+from accounts.one_at_a_time import lock_numbering
 from notifications.services import notify
 
 from . import access, clocks
@@ -35,6 +36,7 @@ def _remark(notes):
 
 def next_reference(year):
     """JO-YYYY-NNNN, reset each January (Admin Tracker rule)."""
+    lock_numbering("JO")
     prefix = f"JO-{year}-"
     last = J.objects.filter(reference__startswith=prefix).order_by("-reference").values_list("reference", flat=True)
     n = int(last[0].rsplit("-", 1)[1]) + 1 if last else 1

@@ -5,6 +5,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 
+from accounts.one_at_a_time import one_at_a_time
 from printouts.http import pdf_response
 
 from .deductions import sync_undertime_deduction
@@ -220,6 +221,7 @@ def _is_filer(acting_employee, user, correction):
 
 
 @login_required
+@one_at_a_time(AttendanceCorrectionRequest)
 def correction_edit(request, pk):
     """The filer fixes a RETURNED request and sends it again. It starts
     over from the first approval step (owner decision 2026-10-07); the
@@ -288,6 +290,7 @@ _NEXT_STATUS = {
 
 
 @login_required
+@one_at_a_time(AttendanceCorrectionRequest)
 def correction_action(request, pk):
     """Single POST endpoint for every routing step. The whole request is
     acted on - there is no line-by-line approval (Batch 2, Item 6)."""

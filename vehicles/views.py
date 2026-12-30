@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts import branding
+from accounts.one_at_a_time import one_at_a_time
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 
@@ -122,6 +123,7 @@ def new(request):
 
 @login_required
 @in_use_required
+@one_at_a_time(V)
 def edit(request, pk):
     acting = _acting(request)
     vr = _vr_for(request, pk)
@@ -221,6 +223,7 @@ def _board_row(request, vr, action, error=""):
 
 @login_required
 @require_POST
+@one_at_a_time(V)
 def act(request, pk):
     acting = _acting(request)
     vr = _vr_for(request, pk)

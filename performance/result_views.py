@@ -7,6 +7,8 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from accounts.one_at_a_time import one_at_a_time
+
 from . import deductions, name_access, raters, results, rules, scoring
 from .models import Contest, EvaluationPeriod as P, RaterAssignment as A
 from .views import _acting, _date, _run
@@ -50,6 +52,7 @@ def my_results(request):
 
 
 @login_required
+@one_at_a_time(P)
 def result_detail(request, pk):
     acting = _acting(request)
     period = get_object_or_404(P.objects.select_related("employee"), pk=pk)

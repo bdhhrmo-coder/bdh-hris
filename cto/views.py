@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
+from accounts.one_at_a_time import one_at_a_time
 from documents.requirements import requirement_status_for
 from employees.models import Employee
 
@@ -209,6 +210,7 @@ def claim_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(CTOClaim)
 def claim_action(request, pk):
     if request.method != "POST":
         return redirect("cto:claim_detail", pk=pk)
@@ -542,6 +544,7 @@ def cto_queue(request):
 
 
 @login_required
+@one_at_a_time(CTOUsageApplication)
 def cto_action(request, pk):
     """Single POST endpoint for every CTO usage routing step. Approval needs
     no balance check: the days were held against credit lines at filing.
@@ -639,6 +642,7 @@ def cto_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(CTOUsageApplication)
 def cto_cancel(request, pk):
     """The filer cancels their own pending CTO application; the credit held
     for it is released (Part 2, owner 2026-11-19)."""

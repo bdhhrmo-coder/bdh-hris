@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from accounts.models import RoleAssignment
+from accounts.one_at_a_time import one_at_a_time
 from employees.models import Employee
 from employees.permissions import get_acting_employee
 from leave.permissions import is_administrative_officer, is_chief_of_hospital, is_hr
@@ -143,6 +144,7 @@ def schedule_new(request):
 
 
 @login_required
+@one_at_a_time(DutySchedule)
 def schedule_edit(request, pk):
     acting, schedule = _get(request, pk)
     if not rules.can_edit(acting, request.user, schedule):
@@ -253,6 +255,7 @@ def schedule_detail(request, pk):
 
 @login_required
 @require_POST
+@one_at_a_time(DutySchedule)
 def schedule_action(request, pk):
     acting, schedule = _get(request, pk)
     action = request.POST.get("action")
@@ -288,6 +291,7 @@ def schedule_cutoff(request, pk):
 
 @login_required
 @require_POST
+@one_at_a_time(DutySchedule)
 def schedule_correct(request, pk):
     acting, schedule = _get(request, pk)
     if not rules.can_correct(acting, schedule):
@@ -314,6 +318,7 @@ def schedule_correct(request, pk):
 
 @login_required
 @require_POST
+@one_at_a_time(DutySchedule)
 def schedule_recall(request, pk):
     """Item 1: the preparer recalls a submitted schedule to correct it."""
     acting, schedule = _get(request, pk)

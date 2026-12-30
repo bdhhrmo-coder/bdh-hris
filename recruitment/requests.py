@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import RoleAssignment as R
+from accounts.one_at_a_time import lock_numbering
 from leave.permissions import employees_with_role
 from notifications.services import notify
 
@@ -159,6 +160,7 @@ def open_request_by_item():
 
 def _next_reference():
     year = timezone.localdate().year
+    lock_numbering("REC")
     prefix = f"REC-{year}-"
     last = RR.objects.filter(reference__startswith=prefix).order_by("-reference").values_list("reference", flat=True).first()
     n = int(last.rsplit("-", 1)[1]) + 1 if last else 1

@@ -5,6 +5,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.one_at_a_time import lock_numbering
 from notifications.services import notify
 
 from . import access, rules
@@ -25,6 +26,7 @@ def _tell(people, message, r, skip=None):
 
 def next_ir_no(year):
     """IR-YYYY-NNN, by the year received; numbering restarts every year (F02 Guide)."""
+    lock_numbering("IR")
     last = 0
     for no in IR.objects.filter(ir_no__startswith=f"IR-{year}-").values_list("ir_no", flat=True):
         last = max(last, int(no.rsplit("-", 1)[1]))

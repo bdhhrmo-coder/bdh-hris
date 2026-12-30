@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from accounts.one_at_a_time import one_at_a_time
 from leave.permissions import is_administrative_officer, is_chief_of_hospital, is_hr, is_supervisor_of
 from orgstructure.models import Section
 
@@ -143,6 +144,7 @@ def batch_file(request):
 
 
 @login_required
+@one_at_a_time(OfficialRequestBatch)
 def batch_edit(request, pk):
     acting_employee = get_acting_employee(request.user)
     batch = get_object_or_404(OfficialRequestBatch, pk=pk)
@@ -276,6 +278,7 @@ def batch_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(OfficialRequestBatch)
 def batch_action(request, pk):
     if request.method != "POST":
         return redirect("official_requests:batch_detail", pk=pk)
