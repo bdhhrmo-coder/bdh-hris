@@ -91,8 +91,8 @@
         <button type="button" class="btn-secondary" @click="prev()" x-show="index(cur) > 0" x-cloak>Previous</button>
         {% if fk_cancel_url %}<a class="btn btn-secondary" href="{{ fk_cancel_url }}">Cancel</a>{% endif %}
         <span class="fk-actions-gap"></span>
-        <button type="button" @click="next()" x-show="!isLast()" x-cloak
-                x-text="index(cur) === order.length - 2 ? 'Review' : 'Continue'">Continue</button>
+        {% block fk_next_button %}<button type="button" @click="next()" x-show="!isLast()" x-cloak
+                x-text="index(cur) === order.length - 2 ? 'Review' : 'Continue'">Continue</button>{% endblock %}
         {% block fk_submit_buttons %}<button type="submit" class="fk-submit" x-show="isLast()" {% if fk.certification %}:disabled="!certified"{% endif %}>
           {% block fk_submit_label %}Submit{% endblock %}</button>{% endblock %}
       </div>

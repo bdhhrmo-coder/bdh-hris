@@ -1,0 +1,23 @@
+{% extends "formkit/shell.html" %}
+{% load ui %}
+{# Appointment and handover on the form layout (recruitment/formspec.py). Same inputs, names and POST as
+   appointment.html: each step's button sends `what`, and appointment_act / appointment.py decide everything. #}
+{% block title %}Appointment and handover: {{ sel.application.control_no }}{% endblock %}
+{% block fk_title %}Appointment and handover: {{ sel.application.applicant.full_name }}{% endblock %}
+{% block fk_header_extra %}<p class="field-help">{{ sel.application.control_no }} · {{ p.position_title }}{% if p.item_no %}, Item No. {{ p.item_no }}{% endif %} · {{ p.vacancy_id }} · {% if plantilla %}Plantilla, appointed by the Governor{% if sel.capitol_ref %} (ref. {{ sel.capitol_ref }}){% endif %}{% else %}COSP, approved by the COH{% endif %} · <a href="{% url 'recruitment:selection' p.pk %}">Deliberation and selection</a></p>{% endblock %}
+{# Enter in a text box must not press the first button of another step #}
+{% block fk_form_attrs %}action="{% url 'recruitment:appointment_act' sel.pk %}" @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()"{% endblock %}
+{% block fk_next_button %}<button type="button" class="btn-secondary" @click="next()" x-show="!isLast()" x-cloak>Continue</button>{% endblock %}
+{% block fk_submit_buttons %}<span class="fk-btn-row">
+  {% if may_record %}<button type="submit" name="what" value="record" class="fk-submit" x-show="cur === 'appointment'">{% if a %}Save changes{% else %}Save the appointment{% endif %}</button>{% endif %}
+  {% if a %}
+  {% if may_record %}<button type="submit" name="what" value="requirements" class="fk-submit" x-show="cur === 'requirements'" x-cloak>Save requirements</button>{% endif %}
+  {% if may_emp and not a.employee and not a.handed_off_on %}<button type="submit" name="what" value="create_employee" class="fk-submit" x-show="cur === 'employee'" x-cloak>Create the employee record</button>{% endif %}
+  {% if may_record %}<button type="submit" name="what" value="orientation" class="fk-submit" x-show="cur === 'orientation'" x-cloak>Save orientation</button>{% endif %}
+  {% if may_emp and not a.handed_off_on %}<button type="submit" name="what" value="handoff" class="fk-submit" x-show="cur === 'handover'" x-cloak {% if not a.employee %}disabled{% endif %}>Mark as handed over</button>{% endif %}
+  {% endif %}
+</span>{% endblock %}
+{% block fk_after %}{% if a %}
+<div class="card"><h2 class="mt-0">History</h2><div class="table-scroll"><table><tr><th>When</th><th>What</th><th>By</th><th>Notes</th></tr>
+{% for x in actions %}<tr><td>{{ x.acted_at|date:"M j, Y g:i A" }}</td><td>{{ x.label }}</td><td>{{ x.acted_by|short_name }}</td><td>{{ x.notes }}</td></tr>{% endfor %}</table></div></div>
+{% endif %}{% endblock %}

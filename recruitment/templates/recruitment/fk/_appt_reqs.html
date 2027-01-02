@@ -1,0 +1,7 @@
+<div data-fk-required data-fk-label="All requirements submitted" data-fk-value="{% if fk_done.requirements %}1{% endif %}" hidden></div>
+<div class="fk-wide table-scroll"><table><tr><th>Requirement</th><th>Status</th></tr>
+{% for k, label, v in reqs %}<tr><td>{{ label }}</td><td>{% if may_record %}<select name="req_{{ k }}" aria-label="{{ label }}">{% for c, t in choices %}<option value="{{ c }}" {% if c == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% else %}{% for c, t in choices %}{% if c == v %}{{ t }}{% endif %}{% endfor %}{% endif %}</td></tr>{% endfor %}</table></div>
+{% if may_record %}<div class="fk-field"><label class="fk-label" for="ap_due">Submit the requirements by <span class="fk-opt">(optional)</span></label>
+  <input type="date" id="ap_due" name="requirements_due" value="{{ a.requirements_due|date:'Y-m-d' }}"></div>
+{% elif a.requirements_due %}<p>Due {{ a.requirements_due|date:"F j, Y" }}</p>{% endif %}
+{% if notice %}<details class="fk-wide"><summary>Notice text: pending requirements (copy and send)</summary><textarea readonly rows="10" style="width:100%" id="req-notice" aria-label="Notice text">{{ notice }}</textarea><button type="button" class="btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('req-notice').value)">Copy</button></details>{% endif %}

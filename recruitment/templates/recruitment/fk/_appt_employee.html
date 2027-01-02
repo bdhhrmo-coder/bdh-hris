@@ -1,0 +1,12 @@
+<div data-fk-required data-fk-label="Employee record" data-fk-value="{% if fk_done.employee %}1{% endif %}" hidden></div>
+{% if a.employee %}<p>{% if a.employee_linked %}Linked to the existing record{% else %}Created{% endif %}: <strong>{{ a.employee.employee_id }}</strong> {{ a.employee }}.{% if may_emp %} <a href="{% url 'employees:employee_detail' a.employee.pk %}">Open the employee page</a>{% endif %}</p>
+{% if a.employee_linked %}<p class="field-help">A linked record is not changed here. Update the position, item, status and date hired on the employee page.</p>{% endif %}
+{% elif may_emp and not a.handed_off_on %}
+  {% if dups %}<div class="msg warning fk-wide"><p class="mt-0">Possible existing record{{ dups|pluralize }} (same name and date of birth, email or mobile):</p>
+  <ul>{% for e in dups %}<li><label><input type="radio" name="employee" value="{{ e.pk }}"> {{ e.employee_id }} {{ e }}{% if e.date_of_birth %}, born {{ e.date_of_birth|date:"M j, Y" }}{% endif %}{% if not e.is_active %} (inactive){% endif %}</label></li>{% endfor %}</ul>
+  <button type="submit" name="what" value="link_employee" class="btn-secondary">Link the chosen record</button>
+  <p class="field-help">Or, if none of these is the same person, create a new record below.</p></div>{% endif %}
+  <p class="field-help fk-wide">Filled in from the application: name, date of birth, email, mobile, address; {{ p.position_title }}{% if plantilla and p.item_no %}, Item No. {{ p.item_no }}{% endif %}{% if p.salary_grade %}, SG {{ p.salary_grade }}{% endif %}{% if p.section %}, {{ p.section }}{% endif %}; {% if plantilla %}Regular{% else %}COSP{% endif %}; date hired {{ a.reporting_on|date:"M j, Y" }}. Complete the rest on the employee page.</p>
+  <div class="fk-field"><label class="fk-label" for="ap_eid">Employee ID <span class="fk-req" aria-hidden="true">*</span></label><input id="ap_eid" name="employee_id" maxlength="20"></div>
+  {% if dups %}<div class="fk-field"><label class="fk-check"><input type="checkbox" name="confirm_new" value="1"> This is a different person</label></div>{% endif %}
+{% else %}<p class="empty-note">An HR Administrator creates or links the employee record.</p>{% endif %}

@@ -150,3 +150,34 @@ class AppointmentTests(Base):
         self.assertContains(self.client.get(url), "Create the employee record")
         self.client.force_login(c.labhead.user)
         self.assertEqual(self.client.get(url).status_code, 403)
+
+    def test_form_layout(self):
+        """Owner 2027-01-02: the page uses the Kaagapay form layout (steps, one step shown, buttons at the bottom)
+        with the same inputs and POST; off = the old one-page layout."""
+        from django.test import override_settings
+        c = self.c
+        url = reverse("recruitment:appointment", args=[self.s.pk])
+        act = reverse("recruitment:appointment_act", args=[self.s.pk])
+        self.approve()
+        self.client.force_login(c.hrp.user)
+        html = self.client.get(url).content.decode()
+        self.assertIn("fk-formfirst", html)
+        self.assertIn('data-fk-section="appointment"', html)
+        self.assertNotIn('data-fk-section="requirements"', html)   # the other steps need a saved appointment
+        self.assertIn(f'action="{act}"', html)
+        r = self.client.post(act, {"what": "record", "reporting_on": START})
+        self.assertRedirects(r, f"{url}?step=requirements", fetch_redirect_response=False)
+        html = self.client.get(f"{url}?step=requirements").content.decode()
+        for key in ("appointment", "requirements", "employee", "orientation", "handover"):
+            self.assertIn(f'data-fk-section="{key}"', html)
+        self.assertIn("start: 'requirements'", html)
+        self.assertIn('name="req_', html)
+        self.assertIn('value="requirements"', html)
+        self.assertNotIn("Review", html.split('class="fk-actions"')[1].split("</form>")[0])
+        # a refused action stays on its step
+        r = self.client.post(act, {"what": "orientation", "acknowledged_on": START})
+        self.assertTrue(r.url.endswith("?step=orientation"))
+        with override_settings(FORMKIT_FORMS=()):
+            html = self.client.get(url).content.decode()
+        self.assertNotIn("fk-formfirst", html)
+        self.assertIn("Pre-employment requirements", html)

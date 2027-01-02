@@ -1,0 +1,10 @@
+<div data-fk-required data-fk-label="Appointment saved" data-fk-value="{% if fk_done.appointment %}1{% endif %}" hidden></div>
+{% if may_record %}
+<div class="fk-field"><label class="fk-label" for="ap_on">Start date (reporting for duty) <span class="fk-req" aria-hidden="true">*</span></label>
+  <input type="date" id="ap_on" name="reporting_on" value="{% if a %}{{ a.reporting_on|date:'Y-m-d' }}{% else %}{{ sel.effective_on|date:'Y-m-d' }}{% endif %}"></div>
+<div class="fk-field"><label class="fk-label" for="ap_ref">Contract / appointment reference <span class="fk-opt">(optional)</span></label>
+  <input id="ap_ref" name="reference" maxlength="120" value="{% if a %}{{ a.reference }}{% elif plantilla %}{{ sel.capitol_ref }}{% endif %}">
+  {% if plantilla %}<p class="field-help">Filled in from the Governor's appointment reference.</p>{% endif %}</div>
+{% elif a %}<p>Start date: <strong>{{ a.reporting_on|date:"F j, Y" }}</strong>{% if a.reference %} · Reference: {{ a.reference }}{% endif %}</p>
+{% else %}<p class="empty-note">HR has not recorded the appointment yet.</p>{% endif %}
+{% if not a %}<p class="field-help">The other steps open once the appointment is saved.</p>{% endif %}

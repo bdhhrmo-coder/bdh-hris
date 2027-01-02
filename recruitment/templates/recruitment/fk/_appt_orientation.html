@@ -1,0 +1,13 @@
+<div data-fk-required data-fk-label="F18 signed and confirmed" data-fk-value="{% if fk_done.orientation %}1{% endif %}" hidden></div>
+{% if may_record %}<div class="fk-field"><label class="fk-label" for="ap_or">Date of orientation <span class="fk-opt">(optional)</span></label><input type="date" id="ap_or" name="oriented_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.oriented_on|date:'Y-m-d' }}"></div>
+{% elif a.oriented_on %}<p>Date of orientation: {{ a.oriented_on|date:"F j, Y" }}</p>{% endif %}
+<div class="fk-wide table-scroll"><table><tr><th>Part</th><th>Completed on</th><th>Oriented by</th></tr>
+{% for k, label, on, by in parts %}<tr><td>{{ label }}</td>
+{% if may_record %}<td><input type="date" name="part_{{ k }}" max="{{ today|date:'Y-m-d' }}" value="{{ on|date:'Y-m-d' }}" aria-label="{{ label }}: completed on"></td><td><input name="by_{{ k }}" maxlength="100" value="{{ by }}" aria-label="{{ label }}: oriented by"></td>
+{% else %}<td>{{ on|date:"M j, Y"|default:"—" }}</td><td>{{ by|default:"—" }}</td>{% endif %}</tr>{% endfor %}</table></div>
+{% if completed_on %}<p class="fk-wide">Orientation completed {{ completed_on|date:"F j, Y" }}.</p>{% endif %}
+{% if may_record %}<div class="fk-field"><label class="fk-label" for="ap_ack">F18 signed by the employee on</label><input type="date" id="ap_ack" name="acknowledged_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.acknowledged_on|date:'Y-m-d' }}"></div>
+<div class="fk-field"><label class="fk-label" for="ap_conf">F18 confirmed by the AO on</label><input type="date" id="ap_conf" name="confirmed_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.confirmed_on|date:'Y-m-d' }}"></div>
+<p class="field-help fk-wide">Signatures are dated only after every part is done; the AO confirms after the employee signs.</p>
+{% else %}<p>Signed by the employee: {{ a.acknowledged_on|date:"M j, Y"|default:"—" }} · Confirmed by the AO: {{ a.confirmed_on|date:"M j, Y"|default:"—" }}</p>{% endif %}
+<p class="fk-wide"><a class="btn btn-secondary" href="{% url 'recruitment:f18_print' sel.pk %}">Print F18 (filled in, for signature)</a></p>

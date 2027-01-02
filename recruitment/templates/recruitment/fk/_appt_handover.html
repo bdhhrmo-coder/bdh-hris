@@ -1,0 +1,9 @@
+{% load ui %}
+<div data-fk-required data-fk-label="Handed over" data-fk-value="{% if fk_done.handover %}1{% endif %}" hidden></div>
+<div class="fk-wide table-scroll"><table>{% for label, done, note in checks %}<tr><td>{% if done %}{% icon "check" %} Done{% else %}Open{% endif %}</td><td>{{ label }}{% if note %} <span class="field-help">({{ note }})</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% if plantilla %}<p class="field-help fk-wide">The Provincial HRMO owns the plantilla (D4). Update the holder from its copy or on the <a href="{% url 'recruitment:plantilla' %}">Plantilla List</a>.</p>{% endif %}
+{% if a.handed_off_on %}<p class="fk-wide">Handed over {{ a.handed_off_on|date:"F j, Y" }}.</p>
+  {% if may_emp %}<details class="fk-wide"><summary>Undo the handover</summary>
+  <div class="fk-field"><label class="fk-label" for="ap_reason">Reason <span class="fk-req" aria-hidden="true">*</span></label><input id="ap_reason" name="reason" maxlength="300"></div>
+  <button type="submit" name="what" value="reopen" class="btn-secondary">Undo the handover</button></details>{% endif %}
+{% elif may_emp %}<p class="field-help fk-wide">Open items are noted in the log; only the employee record is needed.{% if not a.employee %} Create or link the employee record first.{% endif %}</p>{% endif %}
