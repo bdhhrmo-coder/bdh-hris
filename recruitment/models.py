@@ -694,3 +694,82 @@ class Selection(models.Model):
 
     class Meta:
         ordering = ["-prepared_at", "-pk"]
+
+
+# --- Phase 5: appointment and handoff (2027-01-02; D5: the Onboarding module does not exist yet) ------------
+
+# BDH-ADM-AO-01F51, Pre-Employment Requirements, in the form's order.
+REQUIREMENTS = [
+    ("pds", "Fully accomplished updated Personal Data Sheet (CS Form No. 212)"),
+    ("birth", "Birth Certificate (PSA authenticated copy)"),
+    ("marriage", "Marriage Certificate, if married (PSA authenticated copy)"),
+    ("clearance", "Police or NBI Clearance"),
+    ("photos", "6 pcs passport size ID pictures, white background, name and signature"),
+    ("tor", "Transcript of Records"),
+    ("diploma", "Diploma / Certificate of Graduation"),
+    ("prc_id", "PRC ID (authenticated)"),
+    ("tesda", "NC II/III/IV Certificates (TESDA)"),
+    ("prc_cert", "PRC Certification"),
+    ("coe", "Certificate of Employment from previous employers"),
+    ("training", "Certificates of training / seminar attended"),
+    ("tin", "Verified TIN or Form 1902/1904/2316"),
+    ("philhealth", "PhilHealth ID or MDR"),
+    ("cedula", "CEDULA"),
+    ("ph_accred", "PhilHealth Accreditation (medical officers and specialists)"),
+    ("specialty", "Certificate from Specialty society, if board certified"),
+    ("residency", "Residency Training Certificate, if board eligible"),
+    ("drug", "Drug Test Result"),
+]
+# BDH-ADM-HR-01F18, Employee Orientation and Acknowledgement: the parts with a "Date completed" line.
+ORIENTATION_PARTS = [
+    ("intro", "A. Introduction to Bataraza District Hospital"),
+    ("paper", "B. New Employee Paperworks"),
+    ("policy", "C. Key Policy Review"),
+    ("admin", "D. Administrative Procedures"),
+    ("tour", "Introduction and facility tour"),
+]
+
+
+class Appointment(models.Model):
+    """What HR records after the final selection (COSP: COH approved; plantilla: appointed by the Governor) until
+    the new hire is handed over: start date, F51 requirements, the employee record, F18 orientation."""
+
+    selection = models.OneToOneField(Selection, on_delete=models.PROTECT, related_name="appointment")
+    reporting_on = models.DateField("Start date (reporting for duty)")
+    reference = models.CharField("Contract / appointment reference", max_length=120, blank=True)
+    requirements = models.JSONField(default=dict, blank=True)  # {key: "C" | "P" | "NA"}
+    requirements_due = models.DateField("Submit the requirements by", null=True, blank=True)
+    employee = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+")
+    employee_linked = models.BooleanField(default=False)  # True = an existing record was linked, not created
+    oriented_on = models.DateField("Date of orientation", null=True, blank=True)
+    orientation = models.JSONField(default=dict, blank=True)  # {part: {"on": "YYYY-MM-DD", "by": name}}
+    acknowledged_on = models.DateField("F18 signed by the employee on", null=True, blank=True)
+    confirmed_on = models.DateField("F18 confirmed by the AO on", null=True, blank=True)
+    handed_off_on = models.DateField("Handed over on", null=True, blank=True)
+    handed_off_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                      related_name="+")
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+
+class AppointmentAction(models.Model):
+    appointment = models.ForeignKey(Appointment, on_delete=models.CASCADE, related_name="actions")
+    action = models.CharField(max_length=20)
+    notes = models.CharField(max_length=500, blank=True)
+    acted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                 related_name="+")
+    acted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["acted_at", "pk"]
+
+    LABELS = {"record": "Appointment recorded", "edit": "Appointment details changed",
+              "requirements": "Pre-employment requirements checked (F51)",
+              "create_employee": "Employee record created", "link_employee": "Existing employee record linked",
+              "orientation": "Orientation recorded (F18)", "handoff": "Handed over (onboarding)",
+              "reopen": "Handover undone"}
+
+    @property
+    def label(self):
+        return self.LABELS.get(self.action, self.action)

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Appointment and handover: {{ s.application.control_no }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:appointments' %}">&larr; New hires</a> · <a href="{% url 'recruitment:selection' p.pk %}">Deliberation and selection</a></p>
+<h1>Appointment and handover</h1>
+<p>{{ s.application.applicant.full_name }} ({{ s.application.control_no }}) · {{ p.position_title }}{% if p.item_no %}, Item No. {{ p.item_no }}{% endif %} · {{ p.vacancy_id }} · {% if plantilla %}Plantilla, appointed by the Governor{% if s.capitol_ref %} (ref. {{ s.capitol_ref }}){% endif %}{% else %}COSP, approved by the COH{% endif %}{% if a %} · <strong>{{ status }}</strong>{% endif %}</p>
+<p class="field-help">Kaagapay records these steps until the Onboarding and Offboarding Module exists. It does not change the Plantilla List or make a login account.</p>
+
+<div class="card"><h2 class="mt-0">1. Appointment</h2>
+{% if a %}<p>Start date: <strong>{{ a.reporting_on|date:"F j, Y" }}</strong>{% if a.reference %} · Reference: {{ a.reference }}{% endif %}</p>{% endif %}
+{% if may_record %}<details {% if not a %}open{% endif %}><summary>{% if a %}Change{% else %}Record the appointment{% endif %}</summary>
+<form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}
+  <label>Start date (reporting for duty) <input type="date" name="reporting_on" required value="{% if a %}{{ a.reporting_on|date:'Y-m-d' }}{% else %}{{ s.effective_on|date:'Y-m-d' }}{% endif %}"></label>
+  <label>Contract / appointment reference <input name="reference" maxlength="120" value="{% if a %}{{ a.reference }}{% elif plantilla %}{{ s.capitol_ref }}{% endif %}"></label>
+  <button type="submit" name="what" value="record">Save</button></form></details>
+{% elif not a %}<p class="empty-note">HR has not recorded the appointment yet.</p>{% endif %}
+</div>
+
+{% if a %}
+<div class="card"><h2 class="mt-0">2. Pre-employment requirements (BDH-ADM-AO-01F51)</h2>
+<form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}
+<table><tr><th>Requirement</th><th>Status</th></tr>
+{% for k, label, v in reqs %}<tr><td>{{ label }}</td><td>{% if may_record %}<select name="req_{{ k }}" aria-label="{{ label }}">{% for c, t in choices %}<option value="{{ c }}" {% if c == v %}selected{% endif %}>{{ t }}</option>{% endfor %}</select>{% else %}{% for c, t in choices %}{% if c == v %}{{ t }}{% endif %}{% endfor %}{% endif %}</td></tr>{% endfor %}</table>
+{% if may_record %}<label>Submit the requirements by <input type="date" name="requirements_due" value="{{ a.requirements_due|date:'Y-m-d' }}"></label>
+<button type="submit" name="what" value="requirements">Save requirements</button>{% elif a.requirements_due %}<p>Due {{ a.requirements_due|date:"F j, Y" }}</p>{% endif %}
+</form>
+{% if notice %}<details><summary>Notice text: pending requirements (copy and send)</summary><textarea readonly rows="12" style="width:100%" id="req-notice">{{ notice }}</textarea><button type="button" onclick="navigator.clipboard.writeText(document.getElementById('req-notice').value)">Copy</button></details>{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">3. Employee record</h2>
+{% if a.employee %}<p>{% if a.employee_linked %}Linked to the existing record{% else %}Created{% endif %}: <strong>{{ a.employee.employee_id }}</strong> {{ a.employee }}.{% if may_emp %} <a href="{% url 'employees:employee_detail' a.employee.pk %}">Open the employee page</a>{% endif %}</p>
+{% if a.employee_linked %}<p class="field-help">A linked record is not changed here. Update the position, item, status and date hired on the employee page.</p>{% endif %}
+{% elif may_emp and not a.handed_off_on %}
+  {% if dups %}<div class="msg warning"><p class="mt-0">Possible existing record{{ dups|pluralize }} (same name and date of birth, email or mobile):</p>
+  <form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}
+  <ul>{% for e in dups %}<li><label><input type="radio" name="employee" value="{{ e.pk }}" required> {{ e.employee_id }} {{ e }}{% if e.date_of_birth %}, born {{ e.date_of_birth|date:"M j, Y" }}{% endif %}{% if not e.is_active %} (inactive){% endif %}</label></li>{% endfor %}</ul>
+  <button type="submit" name="what" value="link_employee">Link this existing record</button></form></div>{% endif %}
+  <details {% if not dups %}open{% endif %}><summary>Create the employee record</summary>
+  <form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}
+    <p class="field-help">Filled in from the application: name, date of birth, email, mobile, address; {{ p.position_title }}{% if plantilla and p.item_no %}, Item No. {{ p.item_no }}{% endif %}{% if p.salary_grade %}, SG {{ p.salary_grade }}{% endif %}{% if p.section %}, {{ p.section }}{% endif %}; {% if plantilla %}Regular{% else %}COSP{% endif %}; date hired {{ a.reporting_on|date:"M j, Y" }}. Complete the rest on the employee page.</p>
+    <label>Employee ID <input name="employee_id" maxlength="20" required></label>
+    {% if dups %}<label><input type="checkbox" name="confirm_new" value="1" required> This is a different person</label>{% endif %}
+    <button type="submit" name="what" value="create_employee">Create the employee record</button></form></details>
+{% else %}<p class="empty-note">An HR Administrator creates or links the employee record.</p>{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">4. Orientation (BDH-ADM-HR-01F18)</h2>
+<form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}
+{% if may_record %}<label>Date of orientation <input type="date" name="oriented_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.oriented_on|date:'Y-m-d' }}"></label>{% elif a.oriented_on %}<p>Date of orientation: {{ a.oriented_on|date:"F j, Y" }}</p>{% endif %}
+<table><tr><th>Part</th><th>Completed on</th><th>Oriented by</th></tr>
+{% for k, label, on, by in parts %}<tr><td>{{ label }}</td>
+{% if may_record %}<td><input type="date" name="part_{{ k }}" max="{{ today|date:'Y-m-d' }}" value="{{ on|date:'Y-m-d' }}" aria-label="{{ label }}: completed on"></td><td><input name="by_{{ k }}" maxlength="100" value="{{ by }}" aria-label="{{ label }}: oriented by"></td>
+{% else %}<td>{{ on|date:"M j, Y"|default:"—" }}</td><td>{{ by|default:"—" }}</td>{% endif %}</tr>{% endfor %}</table>
+{% if completed_on %}<p>Orientation completed {{ completed_on|date:"F j, Y" }}.</p>{% endif %}
+{% if may_record %}<label>F18 signed by the employee on <input type="date" name="acknowledged_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.acknowledged_on|date:'Y-m-d' }}"></label>
+<label>F18 confirmed by the AO on <input type="date" name="confirmed_on" max="{{ today|date:'Y-m-d' }}" value="{{ a.confirmed_on|date:'Y-m-d' }}"></label>
+<button type="submit" name="what" value="orientation">Save orientation</button>
+{% else %}<p>Signed by the employee: {{ a.acknowledged_on|date:"M j, Y"|default:"—" }} · Confirmed by the AO: {{ a.confirmed_on|date:"M j, Y"|default:"—" }}</p>{% endif %}
+</form>
+<p><a href="{% url 'recruitment:f18_print' s.pk %}">Print F18 (filled in, for signature)</a></p>
+</div>
+
+<div class="card"><h2 class="mt-0">5. Handover</h2>
+<table>{% for label, done, note in checks %}<tr><td>{% if done %}{% icon "check" %} Done{% else %}Open{% endif %}</td><td>{{ label }}{% if note %} <span class="field-help">({{ note }})</span>{% endif %}</td></tr>{% endfor %}</table>
+{% if plantilla %}<p class="field-help">The Provincial HRMO owns the plantilla (D4). Update the holder from its copy or on the <a href="{% url 'recruitment:plantilla' %}">Plantilla List</a>.</p>{% endif %}
+{% if a.handed_off_on %}<p>Handed over {{ a.handed_off_on|date:"F j, Y" }}.</p>
+  {% if may_emp %}<details><summary>Undo the handover</summary><form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}<label>Reason <input name="reason" maxlength="300" required></label><button type="submit" name="what" value="reopen">Undo</button></form></details>{% endif %}
+{% elif may_emp %}<form method="post" action="{% url 'recruitment:appointment_act' s.pk %}">{% csrf_token %}<p class="field-help">Open items are noted in the log; only the employee record is needed.</p><button type="submit" name="what" value="handoff" {% if not a.employee %}disabled{% endif %}>Mark as handed over</button></form>{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">History</h2><table><tr><th>When</th><th>What</th><th>By</th><th>Notes</th></tr>
+{% for x in actions %}<tr><td>{{ x.acted_at|date:"M j, Y g:i A" }}</td><td>{{ x.label }}</td><td>{{ x.acted_by|short_name }}</td><td>{{ x.notes }}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% endblock %}

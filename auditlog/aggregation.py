@@ -220,6 +220,18 @@ def _rows_from_recruitment():
         rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": f"Application: {a.label}",
                      "detail": f"{app.control_no} ({app.posting.vacancy_id})" + (f": {a.notes}" if a.notes else ""),
                      "actor": a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    # Phase 5: appointment and handover, by Control No. (the employee is linked once the record exists).
+    from recruitment.models import AppointmentAction
+
+    for a in AppointmentAction.objects.select_related("appointment__selection__application__posting",
+                                                      "appointment__employee", "acted_by"):
+        ap = a.appointment
+        app = ap.selection.application
+        emp = ap.employee
+        rows.append({"timestamp": a.acted_at, "module": "Recruitment", "action": f"Appointment: {a.label}",
+                     "detail": f"{app.control_no} ({app.posting.vacancy_id})" + (f": {a.notes}" if a.notes else ""),
+                     "actor": a.acted_by, "employee_ids": {emp.pk} if emp else set(),
+                     "employee_display": emp.employee_id if emp else "—"})
     return rows
 
 

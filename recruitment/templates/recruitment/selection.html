@@ -86,7 +86,7 @@
      {% if s.capitol_on %}<br>Governor's action {{ s.capitol_on|date:"M j, Y" }}{% if s.capitol_ref %}, ref. {{ s.capitol_ref }}{% endif %}.{% endif %}</p>
   <details><summary>Compliance checklist</summary><ul>{% for label, ok, note in s.checks %}<li>{% if ok %}&#10003;{% else %}<strong>&#10007;</strong>{% endif %} {{ label }}{% if note %} <span class="muted">({{ note }})</span>{% endif %}</li>{% endfor %}</ul>
     <p class="field-help">Shown to the AO and the COH; only the qualification standards and the ranking block the selection.</p></details>
-  <p><a href="{% url 'recruitment:selection_print' s.pk %}">Print recommendation (01F07)</a></p>
+  <p><a href="{% url 'recruitment:selection_print' s.pk %}">Print recommendation (01F07)</a>{% if s.status == "APPOINTED" or s.status == "APPROVED" and not plantilla %} · <a href="{% url 'recruitment:appointment' s.pk %}">Appointment and handover</a>{% endif %}</p>
   {% if s.may_recommend or s.may_approve %}<form method="post" action="{% url 'recruitment:selection_act' p.pk %}" x-data="{ rem: '' }" class="split-row">{% csrf_token %}<input type="hidden" name="selection" value="{{ s.pk }}">
     <label>Remark <input type="text" name="remark" x-model="rem" maxlength="500" size="50"></label>
     {% if s.may_recommend %}<button type="submit" name="what" value="recommend">Recommend</button>{% else %}<button type="submit" name="what" value="approve">Approve</button>{% endif %}

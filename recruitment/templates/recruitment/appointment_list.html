@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}New Hires{% endblock %}
+{% block content %}
+<h1>New Hires</h1>
+<p class="field-help">Final selections (COSP approved by the COH; plantilla appointed by the Governor), from the appointment to the handover.</p>
+<div class="card"><table><tr><th>Vacancy</th><th>New hire</th><th>Track</th><th>Start date</th><th>Status</th><th></th></tr>
+{% for s, a, status in rows %}<tr><td>{{ s.posting.vacancy_id }} {{ s.posting.position_title }}</td><td>{{ s.application.control_no }} {{ s.application.applicant.full_name }}</td><td>{{ s.posting.request.get_track_display }}</td><td>{{ a.reporting_on|date:"M j, Y"|default:"—" }}</td><td>{{ status }}</td><td><a href="{% url 'recruitment:appointment' s.pk %}">Open</a></td></tr>
+{% empty %}<tr><td colspan="6" class="empty-note">No final selection yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

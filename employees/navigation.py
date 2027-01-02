@@ -129,6 +129,8 @@ MENU = [
          "Applications received, document checklists and notices.", ""),
         ("Selections", "recruitment:selections", "award", "rec_applicants",
          "HRMPSB rankings and appointment recommendations (F07).", ""),
+        ("New Hires", "recruitment:appointments", "user-round", "rec_applicants",
+         "Appointment, requirements (F51), employee record, orientation (F18) and handover.", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",

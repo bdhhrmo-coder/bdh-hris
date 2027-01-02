@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}F18 {{ s.application.control_no }}{% endblock %}
+{% block content %}
+<div class="no-print split-row spread"><p><a href="{% url 'recruitment:appointment' s.pk %}">&larr; Appointment and handover</a></p><button type="button" onclick="window.print()">Print</button></div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head"><img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">EMPLOYEE ORIENTATION AND ACKNOWLEDGEMENT</h1><p class="mt-0 field-help">BDH-ADM-HR-01F18</p></div></header>
+  <table>
+    <tr><th style="width:35%">Date of orientation</th><td>{{ a.oriented_on|date:"F j, Y"|default:"" }}</td></tr>
+    <tr><th>Date orientation completed</th><td>{{ completed_on|date:"F j, Y"|default:"" }}</td></tr>
+    <tr><th>Date hired</th><td>{{ a.reporting_on|date:"F j, Y" }}</td></tr>
+    <tr><th>Employee name</th><td>{{ s.application.applicant.full_name }}</td></tr>
+    <tr><th>Designation</th><td>{{ p.position_title }}</td></tr>
+    <tr><th>Type of employment</th><td>{% if returning %}&#9744; New &#9746; Returning{% else %}&#9746; New &#9744; Returning{% endif %} ({% if plantilla %}Regular{% else %}COSP{% endif %})</td></tr>
+  </table>
+  <table class="mt-1"><tr><th>Part</th><th>Date completed</th><th>Oriented by</th></tr>
+  {% for k, label, on, by in parts %}<tr><td>{{ label }}</td><td>{{ on|date:"M j, Y"|default:"" }}</td><td>{{ by }}</td></tr>{% endfor %}</table>
+  <p class="mt-1">I acknowledge that I have attended the orientation above and have received and understood the information given to me.</p>
+  <table class="mt-1"><tr><th>Employee</th><th>Confirmed: Administrative Officer</th></tr>
+    <tr><td style="height:4em;vertical-align:bottom">Signature over printed name / Date{% if a.acknowledged_on %}: {{ a.acknowledged_on|date:"M j, Y" }}{% endif %}</td>
+        <td style="vertical-align:bottom">Signature over printed name / Date{% if a.confirmed_on %}: {{ a.confirmed_on|date:"M j, Y" }}{% endif %}</td></tr></table>
+  <p class="field-help">Filled in by Kaagapay; signed on paper. Printed {{ printed_at|date:"M j, Y g:i A" }}.</p>
+</div>
+{% endblock %}

@@ -6,6 +6,7 @@ from . import plantilla_views as pv
 from . import posting_views as nv
 from . import request_views as rv
 from . import selection_views as sv
+from . import appointment_views as amv
 
 app_name = "recruitment"
 
@@ -44,4 +45,8 @@ urlpatterns = [
     path("postings/<int:pk>/selection/print/<str:form>/", sv.deliberation_print, name="deliberation_print"),
     path("selections/", sv.selection_list, name="selections"),
     path("selections/<int:pk>/print/", sv.selection_print, name="selection_print"),
+    path("selections/<int:pk>/appointment/", amv.appointment, name="appointment"),
+    path("selections/<int:pk>/appointment/act/", amv.appointment_act, name="appointment_act"),
+    path("selections/<int:pk>/appointment/f18/", amv.f18_print, name="f18_print"),
+    path("appointments/", amv.appointment_list, name="appointments"),
 ]
