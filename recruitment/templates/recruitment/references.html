@@ -10,11 +10,11 @@
 {% if consent %}<p><span class="badge badge-approved">On file</span> Signed {{ app.consent_on|date:"M j, Y" }}. Kept: {{ app.consent_record }}.</p>
 {% elif app.consent_withdrawn_on %}<p><span class="badge badge-not-approved">Withdrawn</span> on {{ app.consent_withdrawn_on|date:"M j, Y" }} (signed {{ app.consent_on|date:"M j, Y" }}). No further reference checks.</p>
 {% else %}<p><span class="badge badge-pending">Not on file</span> Do not contact references until the applicant's signed consent is on file (F17).</p>{% endif %}
-<p class="field-help">Record the consent whatever form carried it (for example the Reference List and Consent, or a separate consent form).</p>
+<p class="field-help">The consent is Part B of the Reference List and Consent (BDH-ADM-HR-01F10 Rev 1). F09 is no longer used.</p>
 {% if may %}
 {% if not consent %}<form method="post" action="{% url 'recruitment:reference_act' app.pk %}" class="split-row">{% csrf_token %}
   <label>Date signed <input type="date" name="consent_on" max="{{ today|date:'Y-m-d' }}" required></label>
-  <label>Where the signed consent is kept <input type="text" name="consent_record" maxlength="150" size="40" required placeholder="e.g. F10, in the application folder"></label>
+  <label>Where the signed consent is kept <input type="text" name="consent_record" maxlength="150" size="40" required placeholder="e.g. F10 Rev 1, in the application folder"></label>
   <button type="submit" name="what" value="consent">Record consent</button></form>
 {% else %}<details><summary>The applicant withdrew the consent in writing</summary>
 <form method="post" action="{% url 'recruitment:reference_act' app.pk %}" class="split-row">{% csrf_token %}

@@ -369,7 +369,7 @@ class Application(models.Model):
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=RECEIVED)
     complete_by = models.DateField("Complete the documents by", null=True, blank=True)
     # Phase 4 part 2: written consent to verify references and documents (F17 "Written consent on file?"). Kept
-    # independent of the form used (F10 Rev 1 or a separate consent form; Athan has not chosen yet).
+    # on the F10 Rev 1 Reference List and Consent (Athan, 2027-01-02, Option A: F09 retired).
     consent_on = models.DateField("Consent signed on", null=True, blank=True)
     consent_record = models.CharField("Where the signed consent is kept", max_length=150, blank=True)
     consent_withdrawn_on = models.DateField("Consent withdrawn on", null=True, blank=True)

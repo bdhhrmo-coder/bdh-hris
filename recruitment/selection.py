@@ -5,7 +5,7 @@ Agency Merit Selection Plan) is not on file yet, so Kaagapay records what the HR
 points, the cut-off, the "comparatively at par" range or ties itself.
 
 - Reference check (BDH-ADM-HR-01F17): only with written consent on file ("do NOT proceed if No"). The consent is
-  recorded on the application whatever form carried it (F10 Rev 1 or a separate consent form: not chosen yet).
+  recorded on the application whatever form carried it (F10 Rev 1 Reference List and Consent; F09 retired, Option A, 2027-01-02).
   A saved check is locked; a wrong one is voided with a reason. Concerns are resolved by the HRMPSB (recorded
   with a note).
 - Deliberation (F13) and ranking (F15 / F06): HR or the secretariat records the date, attendance, the quorum box,
