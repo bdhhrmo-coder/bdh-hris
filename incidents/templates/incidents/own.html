@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{{ r.reference }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'incidents:mine' %}">&larr; My Incident Reports</a></p>
+<div class="split-row spread"><h1>{{ r.reference }}</h1>{% include "incidents/_status.html" %}</div>
+{% if r.not_logged_reason and r.status == "NOT_LOGGED" %}<div class="card"><strong>Why it was not logged:</strong> {{ r.not_logged_reason }}</div>{% endif %}
+{% if r.feedback %}<div class="card"><h2 class="mt-0">Feedback from the Patient Safety Officer</h2><p class="inc-text">{{ r.feedback }}</p></div>{% endif %}
+{% include "incidents/_parts.html" %}
+<p class="field-help">Need to add or correct something? Tell the Patient Safety Officer.</p>
+{% endblock %}

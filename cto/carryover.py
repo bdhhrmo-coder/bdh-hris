@@ -143,7 +143,8 @@ def _forfeit(line, today):
 def decide_reason(coh, record, approve, note, today):
     if not coh.has_role(RoleAssignment.CHIEF_OF_HOSPITAL):
         raise ValidationError("Only the Chief of Hospital decides carry-over reasons.")
-    if record.status != CTOCarryOverReason.PENDING:
+    # Read again under a lock: two decisions at the same second count once (CLAUDE.md §41).
+    if CTOCarryOverReason.objects.select_for_update().get(pk=record.pk).status != CTOCarryOverReason.PENDING:
         raise ValidationError("This reason was already decided.")
     # Item 5 / audit fix F3: an OIC for the COH never decides their own reason, and types a remark
     # when they submitted the reason themselves (owner Decision 1, 2026-11-26).

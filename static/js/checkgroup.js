@@ -9,6 +9,10 @@
  * </fieldset>
  * and a submit button with data-checkgroup-submit in the same form.
  *
+ * Optional (fix-r5 item 5, license types): data-noun="position" makes the count read "18 positions selected";
+ * buttons [data-checkgroup-all] / [data-checkgroup-none] tick or clear the boxes now shown; a checkbox
+ * [data-checkgroup-only] shows the ticked ones only. A form reset (Cancel) puts the list back as it was.
+ *
  * It only helps: stops at the maximum, says what is still needed and keeps the
  * button off until the choice is valid. The server still checks every rule.
  */
@@ -32,7 +36,9 @@
       var chosen = boxes.filter(function (b) { return b.checked; });
       var n = chosen.length;
       if (max) boxes.forEach(function (b) { b.disabled = !b.checked && n >= max; });
-      if (count) count.textContent = max ? n + " of " + max + " chosen" : n + " chosen";
+      var noun = fs.dataset.noun;
+      if (count) count.textContent = max ? n + " of " + max + " chosen"
+        : noun ? n + " " + noun + (n === 1 ? "" : "s") + " selected" : n + " chosen";
       var problem = "";
       if (exact && n < max) problem = "Choose " + (max - n) + " more.";
       else if (!exact && max && n > max) problem = "Choose at most " + max + ".";
@@ -42,18 +48,39 @@
       if (submit) submit.disabled = !!problem || (exact && n === 0);
     }
 
-    if (filter) {
-      filter.addEventListener("input", function () {
-        var q = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
-        fs.querySelectorAll("label[data-name]").forEach(function (l) {
-          var hay = (l.getAttribute("data-name") || "").toLowerCase();
-          var keep = l.querySelector("input").checked || q.every(function (w) { return hay.indexOf(w) !== -1; });
-          l.hidden = !keep;
-        });
+    var only = fs.querySelector("[data-checkgroup-only]");
+    var noun = fs.dataset.noun;
+    function applyFilter() {
+      var q = filter ? filter.value.toLowerCase().split(/\s+/).filter(Boolean) : [];
+      var selOnly = only && only.checked;
+      fs.querySelectorAll("label[data-name]").forEach(function (l) {
+        var hay = (l.getAttribute("data-name") || "").toLowerCase();
+        var checked = l.querySelector("input").checked;
+        var match = q.every(function (w) { return hay.indexOf(w) !== -1; });
+        // The original lists keep ticked people in view; the position picker filters strictly by the words.
+        var keep = noun ? match && (!selOnly || checked) : (checked || match);
+        l.hidden = !keep;
       });
+    }
+    if (filter) {
+      filter.addEventListener("input", applyFilter);
       filter.addEventListener("keydown", function (e) { if (e.key === "Enter") e.preventDefault(); });
     }
-    boxes.forEach(function (b) { b.addEventListener("change", update); });
+    if (only) only.addEventListener("change", applyFilter);
+    function setShown(value) {
+      boxes.forEach(function (b) {
+        var l = b.closest("label");
+        if (l && !l.hidden && !b.disabled) b.checked = value;
+      });
+      update();
+      applyFilter();
+    }
+    var allBtn = fs.querySelector("[data-checkgroup-all]");
+    var noneBtn = fs.querySelector("[data-checkgroup-none]");
+    if (allBtn) allBtn.addEventListener("click", function () { setShown(true); });
+    if (noneBtn) noneBtn.addEventListener("click", function () { setShown(false); });
+    if (form) form.addEventListener("reset", function () { window.setTimeout(function () { update(); applyFilter(); }, 0); });
+    boxes.forEach(function (b) { b.addEventListener("change", function () { update(); if (only && only.checked) applyFilter(); }); });
     update();
   }
 

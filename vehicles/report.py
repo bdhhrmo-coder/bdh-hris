@@ -22,7 +22,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from accounts import branding
-from joborders.report import (A4, COLS, FOUR, KINDS, MONTH, NAVY, QUARTER, YEAR, _chart, _page_break, _table,
+from joborders.report import (A4, COLS, FOUR, KINDS, MONTH, NAVY, QUARTER, YEAR, _chart, _keep, _note, _page_setup, _paginate, _section, _strip, _sub, _table,
                               period, readable, svg_bars)
 from printouts.sheet import FONT, FormBuilder, merge_set
 
@@ -201,6 +201,7 @@ def report_sheet(d):
     f = FormBuilder("VEHICLE REPORT", "", subtitle=d["title"], paper=A4, column_widths=COLS)
     ws = f.ws
     ws.title = "Report"
+    _page_setup(f, f"Vehicle Report, {d['title']}")
     for label, value in (("Reporting period:", f"{d['words']} (trips by the date the vehicle leaves)"),
                          ("Scope:", "All vehicles and ambulances"),
                          ("Generated:", f"{d['generated']:%B %d, %Y, %I:%M %p}"),
@@ -212,25 +213,24 @@ def report_sheet(d):
         return f"{v}%" if v is not None else "-"
 
     fl, fu = d["fleet"], d["fulfil"]
-    f.section("1.  EXECUTIVE SUMMARY")
+    _section(f, "1.  EXECUTIVE SUMMARY")
     if not d["total"]:
-        f.note("No trips in this period.", size=11, italic=False)
-    f.note("Volume and fulfillment", italic=False, size=9)
-    _table(f, ["All trips", "Completed", "Still open", "Not served", "Disapproved or cancelled",
-               "After hours"],
-           [[d["total"], fu["completed"], fu["open"], fu["not_served"], fu["stopped"],
-             f"{len(d['after_hours'])} ({pct(d['after_share'])})"]], SIX)
-    f.note("Functionality and use", italic=False, size=9)
-    _table(f, ["Fleet uptime", "Out-of-service days", "Fleet use", "Kilometres", "Avg km per trip",
-               "Incidents (per 100 / per 10,000 km)"],
-           [[pct(fl["uptime"]), fl["oos"], pct(fl["use"]), d["km"],
-             d["avg_km"] if d["avg_km"] is not None else "-", f"{d['incidents']} ({d['per100']} / {d['per10k']})"]],
-           SIX)
-    f.note(f"Ambulance not available: {d['amb_na']}, of which covered by MDRRMO or another facility: "
-           f"{d['backup']}.  Days counted: {d['days_counted']}.", height=14)
+        _note(f, "No trips in this period.", size=11, italic=False)
+    _sub(f, "Volume and fulfillment")
+    _strip(f, [("All trips", d["total"]), ("Completed", fu["completed"]), ("Still open", fu["open"]),
+               ("Not served", fu["not_served"]), ("Disapproved or cancelled", fu["stopped"]),
+               ("After hours", f"{len(d['after_hours'])} ({pct(d['after_share'])})")], SIX)
+    _sub(f, "Functionality and use")
+    _strip(f, [("Fleet uptime", pct(fl["uptime"])), ("Out-of-service days", fl["oos"]),
+               ("Fleet use", pct(fl["use"])), ("Kilometres", d["km"]),
+               ("Avg km per trip", d["avg_km"] if d["avg_km"] is not None else "-"),
+               ("Incidents (per 100 / per 10,000 km)", f"{d['incidents']} ({d['per100']} / {d['per10k']})")], SIX)
+    _note(f, f"Ambulance not available: {d['amb_na']}, of which covered by MDRRMO or another facility: "
+           f"{d['backup']}.  Days counted: {d['days_counted']}.")
     f.gap()
 
-    f.section("2.  VEHICLES: USE AND FUNCTIONALITY")
+    _section(f, "2.  VEHICLES: USE AND FUNCTIONALITY")
+    first = f.row + 1
     _table(f, ["Vehicle", "Completed trips", "km", "Avg km per trip", "Days out / in service", "Uptime %",
                "Use %"],
            [[f"{r['name']} ({r['kind']})", r["trips"], r["km"], r["avg_km"] if r["avg_km"] is not None else "-",
@@ -239,63 +239,71 @@ def report_sheet(d):
            total=["Fleet", d["done"], d["km"], d["avg_km"] if d["avg_km"] is not None else "-",
                   f"{fl['days_out']} / {fl['in_service']}", pct(fl["uptime"]), pct(fl["use"])])
     if any(r["trips"] for r in d["by_vehicle"]):
-        first = f.row + 1
-        rows = [r for r in d["by_vehicle"] if r["trips"]]
-        _table(f, ["Vehicle", "Completed trips"], [[r["name"], r["trips"]] for r in rows], [("A", "D"), ("E", "G")])
-        _chart(f, "Completed trips by vehicle", 1, 5, first, first + len(rows) - 1,
-               top=max(r["trips"] for r in rows))
+        _chart(f, "Completed trips by vehicle", 1, 2, first, first + len(d["by_vehicle"]) - 1,
+               top=max(r["trips"] for r in d["by_vehicle"]))
 
-    _page_break(f)
-    f.section("3.  SERVICE TRIPS")
+    f.gap()
+    _section(f, "3.  SERVICE TRIPS")
     s = d["svc"]
     _table(f, ["Requested", "Completed", "Not served", "Disapproved or cancelled"],
            [[d["service_total"], s["completed"], s["not_served"], s["stopped"]]], FOUR)
-    f.note(f"Still open: {s['open']}.  Trip time (time out to time back, {d['duration_n']} completed): "
-           f"average {d['duration_avg']}, median {d['duration_median']}.", height=24)
+    _note(f, f"Still open: {s['open']}.  Trip time (time out to time back, {d['duration_n']} completed): "
+           f"average {d['duration_avg']}, median {d['duration_median']}.")
     first = f.row + 1
     spans = [("A", "D"), ("E", "G")]
-    _table(f, ["Requesting office", "Service trips"], [list(x) for x in d["by_office"]] or [["None", 0]], spans,
-           total=["Total", d["service_total"]])
     if d["by_office"]:
+        _table(f, ["Requesting office", "Service trips"], [list(x) for x in d["by_office"]], spans,
+               total=["Total", d["service_total"]])
         _chart(f, "Service trips by requesting office", 1, 5, first, first + len(d["by_office"]) - 1,
                top=max(c for _, c in d["by_office"]))
 
-    _page_break(f)
-    f.section("4.  AMBULANCE TRIPS")
+    f.gap()
+    _section(f, "4.  AMBULANCE TRIPS")
     _table(f, ["Recorded", "Completed", "Still out", "Ambulance not available"],
            [[d["amb_total"], d["amb_done"], d["amb_out"], d["amb_na"]]], FOUR)
-    f.note(f"Response (request received to departure, {d['resp_n']} trips): median {d['resp_median']}, "
-           f"average {d['resp_avg']}.", height=14)
-    first = f.row + 1
-    _table(f, ["Purpose", "Ambulance trips"], [list(x) for x in d["amb_purpose"]], spans,
-           total=["Total", d["amb_total"]])
-    if any(c for _, c in d["amb_purpose"]):
-        _chart(f, "Ambulance trips by purpose", 1, 5, first, first + len(d["amb_purpose"]) - 1,
-               top=max(c for _, c in d["amb_purpose"]))
-    _table(f, ["Requesting unit", "Ambulance trips"], [list(x) for x in d["amb_unit"]] or [["None", 0]], spans,
-           total=["Total", d["amb_total"]])
-    f.note("Ambulance not available, how it was handled", italic=False, size=9)
-    _table(f, ["Handled by", "Times"], [list(x) for x in d["amb_handling"]], spans, total=["Total", d["amb_na"]])
+    _note(f, f"Response (request received to departure, {d['resp_n']} trips): median {d['resp_median']}, "
+           f"average {d['resp_avg']}.")
+    if d["amb_total"]:
+        first = f.row + 1
+        _table(f, ["Purpose", "Ambulance trips"], [list(x) for x in d["amb_purpose"]], spans,
+               total=["Total", d["amb_total"]])
+        if any(c for _, c in d["amb_purpose"]):
+            _chart(f, "Ambulance trips by purpose", 1, 5, first, first + len(d["amb_purpose"]) - 1,
+                   top=max(c for _, c in d["amb_purpose"]))
+        _table(f, ["Requesting unit", "Ambulance trips"], [list(x) for x in d["amb_unit"]] or [["None", 0]], spans,
+               total=["Total", d["amb_total"]])
+        _sub(f, "Ambulance not available, how it was handled")
+        _table(f, ["Handled by", "Times"], [list(x) for x in d["amb_handling"]], spans, total=["Total", d["amb_na"]])
+    else:
+        _note(f, "No ambulance trips recorded in this period.", italic=False)
     f.gap()
 
-    f.section("5.  INCIDENTS")
-    _table(f, ["Reference", "Kind", "Date", "Vehicle", "Incident", "Report ref."],
-           [list(x) for x in d["incident_rows"]] or [["None", "", "", "", "", ""]], SIX)
+    _section(f, "5.  INCIDENTS")
+    if d["incident_rows"]:
+        _table(f, ["Reference", "Kind", "Date", "Vehicle", "Incident", "Report ref."],
+               [list(x) for x in d["incident_rows"]], SIX)
+    else:
+        _note(f, "No incidents in this period.", italic=False)
+        _keep(f, f.row - 2)
     f.gap()
 
-    f.section("NOTES")
+    _section(f, "NOTES")
+    f.sub_start = None
+    notes_start = f.row - 1
     for text in NOTES:
-        f.note("•  " + text, height=24 if len(text) > 110 else 13)
-    f.gap()
+        _note(f, "•  " + text)
+    f.blocks.append((notes_start, notes_start + 2))
     r = f.row + 1
     for c1, c2, label in (("A", "C", "Prepared by"), ("E", "G", "Noted by")):
         merge_set(ws, f"{c1}{r}:{c2}{r}", label + ":", size=9)
         merge_set(ws, f"{c1}{r + 3}:{c2}{r + 3}", "", border=Border(bottom=Side(style="thin")))
+        for x in (r + 1, r + 2, r + 3):
+            ws.row_dimensions[x].height = 12.75  # room to sign
         merge_set(ws, f"{c1}{r + 4}:{c2}{r + 4}", "Signature over printed name, position, date", italic=True,
-                  size=7, align="center")
-    f.row = r + 6
-    f.note(f"{branding.full()}  |  Vehicle Report, {d['title']}  |  printed {timezone.localtime():%b %d, %Y %I:%M %p}",
-           size=7)
+                  size=8.5, align="center")
+    f.row = r + 5
+    f.blocks.append((r, f.row - 1))  # the signature lines stay together
+    _paginate(f)
     wb = f.finish()
     ws.page_setup.fitToHeight = 0
     return wb

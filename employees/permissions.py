@@ -6,7 +6,8 @@ a handful of rules here and they read more clearly as code than as config:
 
   1. Only HR Administrators and System Administrators may open the Employee
      edit screen at all.
-  2. employee_id and is_active are System-Administrator-only fields.
+  2. employee_id and is_active are System-Administrator-only fields. separation_date is open to the System
+     Administrator and HR (owner 2026-12-23; HR Processors use the Separation Status and Date page).
   3. An HR Administrator viewing/editing their OWN record gets a read-only
      view — the edit must be made by another HR Administrator (closes the
      CLAUDE.md 6.4 self-approval bypass).
@@ -72,7 +73,9 @@ def is_self_record_locked(acting_employee, target_employee):
     )
 
 
-SYSTEM_ADMIN_ONLY_FIELDS = {"employee_id", "is_active", "separation_date"}
+SYSTEM_ADMIN_ONLY_FIELDS = {"employee_id", "is_active"}
+# Either the System Administrator or an HR Administrator (owner 2026-12-23).
+SYSTEM_OR_HR_ADMIN_FIELDS = {"separation_date"}
 
 
 def can_review_profile_requests(acting_employee):

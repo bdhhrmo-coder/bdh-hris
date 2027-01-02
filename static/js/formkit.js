@@ -17,11 +17,12 @@ document.addEventListener("alpine:init", () => {
     counts: {},
     errored: {},
     navOpen: false,
-    sideOpen: false,
+    sideOpen: false,        // form-first layout: opens beside the form on wide screens; the person may hide it
     certified: false,
     pct: 0,
     done: 0,
     total: 0,
+    rev: 0,                 // goes up on every recount; review() and missingList() read it so they always redraw
     long: !!cfg.long,       // Part D: completion ring on very long forms (4+ sections from the server, or 15+ required items)
     announce: "",           // polite screen-reader line when a section becomes complete (not on every keystroke)
     ready: false,
@@ -35,11 +36,23 @@ document.addEventListener("alpine:init", () => {
       });
       (cfg.errored || []).forEach((k) => (this.errored[k] = true));
       if (!this.cur && this.order.length) this.cur = this.order[0];
-      const recount = () => this.$nextTick(() => this.compute());
+      if (cfg.formFirst) {
+        const wide = window.matchMedia("(min-width: 1280px)");   // same width as "beside the form" in formkit.css
+        const place = () => { this.sideOpen = wide.matches; };
+        place();
+        wide.addEventListener("change", place);
+      }
+      // x-show reveals a field one frame after the change; count after that, or a field just revealed is missed.
+      const recount = () => this.$nextTick(() => setTimeout(() => this.compute(), 40));
       root.addEventListener("input", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("change", (e) => { this.clearError(e.target); recount(); });
       root.addEventListener("click", recount);   // buttons that change a module's own state (select all, add line)
       recount();
+    },
+
+    /* Show or hide the summary. On wide screens the choice is remembered in this browser (display only). */
+    toggleSide() {
+      this.sideOpen = !this.sideOpen;
     },
 
     sectionEl(key) { return root && root.querySelector(`[data-fk-section="${key}"]`); },
@@ -93,6 +106,7 @@ document.addEventListener("alpine:init", () => {
       });
       this.pct = total ? Math.round((done / total) * 100) : 100;
       this.done = done; this.total = total;
+      this.rev += 1;
       if (total >= 15) this.long = true;      // stays shown once shown (no flicker when a choice hides fields)
       // Announce a section that has just become complete (only after the first count, and only once).
       this.order.forEach((key, i) => {
@@ -137,7 +151,7 @@ document.addEventListener("alpine:init", () => {
     },
     /* Every required item still blank, by name, for the review step's list (jump links). */
     missingList() {
-      void this.pct;
+      void this.rev;
       const out = [];
       this.order.forEach((key) => {
         const sec = this.sectionEl(key);
@@ -157,7 +171,7 @@ document.addEventListener("alpine:init", () => {
 
     /* Review step: label and value of every field still shown, section by section. */
     review() {
-      void this.pct; // recompute when values change
+      void this.rev; // redraw after EVERY change (pct alone stays at 100% when a filled-in date is changed)
       return this.order.map((key) => {
         const sec = this.sectionEl(key);
         if (!sec || sec.hasAttribute("data-fk-review")) return null;
@@ -166,6 +180,7 @@ document.addEventListener("alpine:init", () => {
           const value = this.display(w);
           const missing = w.hasAttribute("data-fk-required") && !this.filled(w);
           return { label, fid: w.dataset.fkId, missing,
+                   wide: !!w.querySelector("textarea") || value.length > 70,   // form-first review: full width
                    value: value || (missing ? (w.dataset.fkMissing || "Not filled in yet") : "—") };
         });
         return { key, title: this.title(key), rows };
@@ -321,3 +336,15 @@ document.addEventListener("alpine:init", () => {
   }
   document.addEventListener("alpine:initialized", fkDraft);
 })();
+
+/* Form-first layout (owner 2026-12-24): when someone moves with the Tab key, keep the whole field above the buttons
+   that stay in view. The browser alone stops once the first line of a tall box shows. Keyboard only: a click never
+   moves the page. */
+document.addEventListener("keyup", (e) => {
+  if (e.key !== "Tab") return;
+  const el = document.activeElement;
+  const bar = el && el.closest(".fk-formfirst .fk-main") && document.querySelector(".fk-formfirst .fk-actions");
+  if (!bar || bar.contains(el)) return;
+  const hidden = el.getBoundingClientRect().bottom + 12 - bar.getBoundingClientRect().top;
+  if (hidden > 12) window.scrollBy({ top: hidden, behavior: "instant" });
+});

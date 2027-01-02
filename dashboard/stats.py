@@ -110,10 +110,9 @@ def application_summary(start_date, end_date, section=None):
 
 
 def headcount(section=None):
-    qs = Employee.objects.filter(is_active=True)
-    if section:
-        qs = qs.filter(sections=section)
-    return qs.distinct().count()
+    from employees.headcount import headcount as shared_headcount
+
+    return shared_headcount(section=section or None)
 
 
 def on_leave_today(section=None, today=None):
@@ -184,7 +183,9 @@ def leave_balance_rows(section=None):
     from leave.balances import compute_available_balance
     from leave.models import LeaveType
 
-    employees_qs = Employee.objects.filter(is_active=True)
+    from employees.headcount import current_staff
+
+    employees_qs = current_staff()
     if section:
         employees_qs = employees_qs.filter(sections=section)
 

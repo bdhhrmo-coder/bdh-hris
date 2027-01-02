@@ -27,7 +27,7 @@ EMPLOYEE_SPEC = FormSpec(
     description="Change only what is wrong or out of date. Every change is kept in the record's history with your reason.",
     request_type="Employee master data",
     sections=(
-        Section("account", "Account", "Employee ID and active status are changed by the System Administrator.",
+        Section("account", "Account", "Employee ID and active status are changed by the System Administrator; the separation date also by HR.",
                 fields=("employee_id", "is_active", "separation_date")),
         Section("personal", "Personal information", "As on the Personal Data Sheet (CS Form No. 212).",
                 fields=("surname", "first_name", "middle_name", "name_extension", "date_of_birth", "sex_at_birth",

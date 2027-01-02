@@ -9,6 +9,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from accounts.one_at_a_time import one_at_a_time
 from employees.permissions import get_acting_employee
 
 from . import cto_cover
@@ -136,6 +137,7 @@ def _save_with_cto(request, form, application, action):
 
 
 @login_required
+@one_at_a_time(LeaveApplication)
 def leave_edit(request, pk):
     """Batch 8: the filer corrects their own application before anyone acts
     on it (Submitted), or after it is returned. A returned application is
@@ -167,6 +169,7 @@ def leave_edit(request, pk):
 
 
 @login_required
+@one_at_a_time(LeaveApplication)
 def leave_cancel(request, pk):
     """The filer cancels their own application while it is still pending
     (Part 2, owner 2026-11-19). Days already taken (regular leave after HR
@@ -258,6 +261,8 @@ def _finalize_success(application, actor_user):
     if leave_type.balance_tracking != LeaveType.TRACKING_UNTRACKED and days > 0:
         # Monetization / terminal leave has no inclusive dates: use the filing date.
         as_of = application.start_date or application.submitted_at.date()
+        # Two leaves of one employee recorded at the same second: the second reads the balance after the first.
+        type(application.employee).objects.select_for_update().get(pk=application.employee_id)
         available = compute_available_balance(application.employee, leave_type, as_of_date=as_of)
         if available is not None and days > available:
             return (
@@ -298,6 +303,7 @@ def _restore_credits(application, actor_user, reason):
 
 
 @login_required
+@one_at_a_time(LeaveApplication)
 def leave_action(request, pk):
     """
     Single POST endpoint for every routing step. `action` in POST decides

@@ -25,11 +25,12 @@ from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.db import transaction
 from django.db.models import F, Sum
+from django.utils import timezone
 
 from documents.requirements import requirement_status_for
 from notifications.services import notify
 
-from . import routing
+from . import caps, routing
 from .carryover import initial_use_deadline
 from .balances import (
     compute_credit,
@@ -98,6 +99,16 @@ def _preview(line, employee):
     line.multiplier_applied, line.credited_hours, line.credited_days = compute_credit(
         line.hours_worked, line.day_type != WEEKDAY, rate, employee.shift_hours
     )
+    line.over_monthly_hours = line.over_balance_hours = Decimal("0")
+
+
+def preview_with_caps(claim, today):
+    """The claim's lines (not saved) as they would be credited today, both caps applied (cto/caps.py).
+    Worked out each time, since another claim or CTO use changes the room left."""
+    lines = list(claim.lines.select_related("ot_line"))
+    for line in lines:
+        _preview(line, claim.employee)
+    return caps.apply_caps(claim, lines, today)
 
 
 @transaction.atomic
@@ -171,9 +182,16 @@ def submission_errors(claim, today):
 @transaction.atomic
 def credit_lines(claim):
     """On COH approval: recompute each line with the rate in force on its
-    workday, and set its effective date and year earned."""
-    for line in claim.lines.select_for_update():
+    workday, credit only up to the caps (Office Order No. 113, s. 2026), and
+    set its effective date and year earned."""
+    # Lock the employee row: two claims approved at once can't both take the same room under a cap.
+    type(claim.employee).objects.select_for_update().get(pk=claim.employee_id)
+    before = caps.unused_hours(claim.employee)
+    lines = list(claim.lines.select_for_update())
+    for line in lines:
         _preview(line, claim.employee)
+    caps.apply_caps(claim, lines, claim.approved_on)
+    for line in lines:
         line.effective_date = effective_date_for(line.work_date, claim.approved_on)
         # Year earned follows the workday (December work = next year's CTO); with the earlier rule this
         # equalled the effective date's year whenever the claim was approved by Dec 31.
@@ -184,7 +202,10 @@ def credit_lines(claim):
     total = sum((line.credited_days for line in claim.lines.all()), Decimal("0"))
     usable = ("usable now" if getattr(settings, "CTO_CREDIT_USABLE_AT_APPROVAL", False)
               else "usable from each line's effective date")
-    notify(claim.employee, f"{claim} was approved: {total} CTO day(s), {usable}.", claim.get_absolute_url())
+    capped = caps.summary(claim, lines, claim.approved_on)
+    cut = (f" Not credited: {'; '.join(capped['reasons'])}." if capped and capped["not_credited"] else "")
+    notify(claim.employee, f"{claim} was approved: {total} CTO day(s), {usable}.{cut}", claim.get_absolute_url())
+    caps.flag_if_reached(claim.employee, before, caps.unused_hours(claim.employee), claim.approved_on)
 
 
 @transaction.atomic
@@ -198,10 +219,25 @@ def submit_claim(claim, user, today):
     routing.submit(claim, routing.claim_route(claim), user, on_approved=credit_lines)
 
 
+def _log_caps_check(claim):
+    """The caps note on the claim (Sec. 7.3), kept when HR passes it on and again when the COH approves: the
+    room left may change in between. An exception claim has no HR step, so its AO step keeps the first note."""
+    first = routing.STEP_AO if claim.is_exception() else routing.STEP_HR
+    if claim.status != RoutedRecord.PENDING or claim.current_step not in (first, routing.STEP_COH):
+        return
+    today = timezone.localdate()
+    checked = caps.summary(claim, preview_with_caps(claim, today), today)
+    if checked:
+        claim.actions.create(action="caps_check", step=claim.current_step, notes=caps.summary_text(checked))
+
+
+@transaction.atomic
 def approve_claim(claim, employee, user, notes=""):
     """One approval step on a claim. On the final (COH) step the lines are
     credited in the same transaction; if crediting fails, nothing is
     approved or credited (see routing.approve_step)."""
+    type(claim.employee).objects.select_for_update().get(pk=claim.employee_id)  # the caps note = what is credited
+    _log_caps_check(claim)
     routing.approve_step(claim, employee, user, notes, on_approved=credit_lines)
 
 

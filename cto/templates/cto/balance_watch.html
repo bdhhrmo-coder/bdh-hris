@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}CTO Balance Watch{% endblock %}
+{% block content %}
+<h1>CTO Balance Watch</h1>
+<p class="muted">{% if sees_all %}Staff{% else %}Your staff{% endif %} with {{ warning }} or more hours of unused CTO (Office Order No. 113, s. 2026). At {{ cap }} hours no new CTO is credited. Hours held for a pending CTO application stay in the balance until it is approved.</p>
+{% if not caps_on %}<p class="badge badge-pending">The caps take effect on {{ start }}. Notices can be sent from that day.</p>{% endif %}
+
+<div class="card">
+  <table>
+    <tr><th>Employee</th><th>Unit / section</th><th>Unused CTO</th><th>Status</th><th>On {{ start|date:"M d, Y" }}</th><th>Last notice</th>{% if any_notify %}<th></th>{% endif %}</tr>
+    {% for r in rows %}
+    <tr>
+      <td>{{ r.employee.full_name }}</td>
+      <td>{{ r.area }}</td>
+      <td>{{ r.hours|floatformat }} h</td>
+      <td><span style="white-space: nowrap" class="badge {% if r.level == "warning" %}badge-pending{% else %}badge-not-approved{% endif %}">{{ r.label }}</span></td>
+      <td>{{ r.start|floatformat }} h{% if r.listed %}<br><small class="muted">Listed: reduction plan</small>{% endif %}</td>
+      <td>{% if r.notice %}{{ r.notice.sent_on|date:"M d, Y" }}<br><small class="muted">{{ r.notice.get_kind_display }} due {{ r.notice.plan_due_on|date:"M d, Y" }}</small>{% else %}None yet{% endif %}</td>
+      {% if any_notify %}<td>{% if r.can_notify %}
+        <form method="post" data-confirm="The employee and their supervisor get a notice in the system." data-confirm-title="Send the notice?" data-confirm-ok="Send notice">{% csrf_token %}
+          <input type="hidden" name="employee" value="{{ r.employee.pk }}">
+          <button type="submit" style="white-space: nowrap" {% if not caps_on %}disabled{% endif %}>{% if r.notice %}Send again{% else %}Send notice{% endif %}</button>
+        </form>{% endif %}</td>{% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="7" class="empty-note">Nobody is at {{ warning }} hours or more.</td></tr>
+    {% endfor %}
+  </table>
+  {% if rows %}<p><a href="?format=xlsx" class="btn">Download Excel</a></p>{% endif %}
+</div>
+<p class="muted">Staff listed for a reduction plan (above {{ cap }} hours on {{ start }}) must be at {{ cap }} hours or below by June 30, 2027 and below {{ warning }} hours by December 15, 2027. HR keeps the signed plans on file.</p>
+{% endblock %}

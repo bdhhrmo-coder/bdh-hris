@@ -1,0 +1,11 @@
+{% load formkit %}
+{% fk_field form.occurred_on required=True %}
+{% fk_field form.occurred_time required=form.time_required %}
+{% fk_field form.area required=True %}
+{% fk_field form.place help="For example: Bed 4, CR near the nurse station" %}
+{% fk_field form.person required=True %}
+<div class="fk-full" x-show="person === 'Patient'">{% fk_field form.patient_case_no help="Never the patient's name." %}</div>
+<div class="fk-full" x-show="person === 'Patient'">{% fk_field form.patient_age %}</div>
+<div class="fk-full" x-show="person === 'Patient'">{% fk_field form.patient_sex %}</div>
+<div class="fk-full" x-show="needsRole()">{% fk_field form.person_role required=True help="For example: nurse on duty, mother of the patient" %}</div>
+<div class="fk-full" x-show="needsRole()">{% fk_field form.person_unit %}</div>

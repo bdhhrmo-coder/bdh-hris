@@ -31,6 +31,10 @@ class ActivityFormkitTests(Base):
         page = self.client.get(reverse("activities:create")).content.decode()
         for text in ('x-data="formkit(', "Who is invited", "Repeat", "Save and notify"):
             self.assertIn(text, page)
+        # The review step names required and optional invitees apart, people included (fix 2026-12-23).
+        for label in ("Required sections", "Required units", "Required people",
+                      "Optional sections", "Optional units", "Optional people"):
+            self.assertIn(f'data-fk-label="{label}"', page)
         r = self.client.post(reverse("activities:create"), self.form(title=""))
         self.assertContains(r, "correction. Nothing was submitted.")
         self.assertFalse(Activity.objects.exists())

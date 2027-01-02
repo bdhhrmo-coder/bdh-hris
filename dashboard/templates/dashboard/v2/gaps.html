@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<p class="dv2-small no-print" style="margin:0 0 0.3rem"><a href="{% url 'dashboard:v2_domain' 'workforce' %}">&larr; Workforce</a></p>
+{% include "dashboard/v2/_top.html" with heading=label %}
+<div class="card">
+  <p class="dv2-small" style="margin-top:0">Active staff with this detail missing. Open a name to fix the record (HR). The figures update on the next page load.</p>
+  <div class="table-scroll"><table class="dv2-table">
+    <tr><th>Employee</th><th>Employee ID</th><th>Section</th><th>Status</th></tr>
+    {% for e in people %}<tr><td><a href="{% url 'employees:employee_detail' e.pk %}">{{ e }}</a></td><td>{{ e.employee_id }}</td><td>{% for s in e.sections.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td><td>{{ e.get_employment_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">None. Every active staff member has this detail.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

@@ -145,6 +145,7 @@ def role_tab(request, key):
             "show_month": True, "scope": "all",
         })
         if key == "hr_admin":
+            ctx["urgent"] = role_tabs.urgent_rows(today)
             ctx["by_status"] = role_tabs.headcount_by_status()
             ctx["chart2"] = role_tabs.bar_chart(role_tabs.headcount_by_section(), "Headcount by section",
                                                 "No active employees")

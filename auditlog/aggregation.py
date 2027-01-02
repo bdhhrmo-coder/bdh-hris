@@ -32,6 +32,7 @@ ACTION_LABELS = {
     "opening_line_added": "Opening CTO line added",
     "opening_line_voided": "Opening CTO line voided",
     "correct_day_type": "Day type corrected",
+    "caps_check": "CTO caps checked",
     "skip": "Step skipped",
     "endorse_unit_first": "Endorsed by the first of two unit heads",
     "cancel": "Cancelled by the filer",
@@ -113,7 +114,10 @@ def _oic_flag(notes):
 
 def _rows_from_request_actions(qs, module_label, request_field):
     rows = []
-    for row in qs.select_related(request_field, "acted_by"):
+    # The people (and leave type) named on each row are read with it, not one by one (go-live, 2026-12-30).
+    fields = {f.name for f in qs.model._meta.get_field(request_field).related_model._meta.get_fields()}
+    named = [f"{request_field}__{f}" for f in ("employee", "employee_a", "employee_b", "leave_type") if f in fields]
+    for row in qs.select_related(request_field, "acted_by", *named):
         request_obj = getattr(row, request_field)
         employees = _employees_for_object(request_obj)
         rows.append(
@@ -194,6 +198,21 @@ def _rows_from_licenses():
     return rows
 
 
+def _rows_from_incidents():
+    """Incident Reports (CLAUDE.md §36): number, step, time and person only, never what a report says. Who sent a
+    report is confidential, so a "submit" row names no one: the Audit Log's readers (HR, the AO) may not know."""
+    from incidents.models import IncidentAction
+
+    rows = []
+    for a in IncidentAction.objects.select_related("report", "acted_by"):
+        sent = a.action == "submit"
+        detail = a.report.reference if a.report_id else a.notes
+        rows.append({"timestamp": a.acted_at, "module": "Incident Reports", "action": a.label,
+                     "detail": detail + (" (reporter confidential)" if sent else ""),
+                     "actor": None if sent else a.acted_by, "employee_ids": set(), "employee_display": "—"})
+    return rows
+
+
 def _rows_from_recruitment():
     """Recruitment, Phase 1 (CLAUDE.md §29): changes to the plantilla list and each request step."""
     from recruitment.models import PlantillaChange, RecruitmentRequestAction
@@ -237,7 +256,7 @@ def _rows_from_recruitment():
 
 def _rows_from_cto_corrections():
     """CTO corrections (2026-12-09, CLAUDE.md §26): reductions of opening lines and Supervisors' reviews."""
-    from cto.models import CTOOpeningReview, CTOReductionAction
+    from cto.models import CTOBalanceNotice, CTOOpeningReview, CTOReductionAction
 
     rows = []
     for a in CTOReductionAction.objects.select_related("reduction__line__claim__employee", "acted_by__user"):
@@ -252,6 +271,12 @@ def _rows_from_cto_corrections():
         rows.append({"timestamp": r.reviewed_at, "module": "CTO Correction", "action": "Opening lines reviewed",
                      "detail": f"{r.unit or r.section}" + (f" - {r.note}" if r.note else ""),
                      "actor": getattr(r.reviewer, "user", None), "employee_ids": set(), "employee_display": "—"})
+    # Office Order No. 113, s. 2026 (CLAUDE.md §38): HR's notices on high unused balances.
+    for n in CTOBalanceNotice.objects.select_related("employee", "sent_by__user"):
+        rows.append({"timestamp": n.sent_at, "module": "CTO Correction", "action": "CTO balance notice sent",
+                     "detail": f"{n.balance_hours} h unused; {n.get_kind_display()} due {n.plan_due_on:%b %d, %Y}",
+                     "actor": getattr(n.sent_by, "user", None), "employee_ids": {n.employee_id},
+                     "employee_display": str(n.employee)})
     return rows
 
 
@@ -583,6 +608,7 @@ def audit_rows(employee_id=None, module=None, date_from=None, date_to=None):
     rows += _rows_from_vehicles()
     rows += _rows_from_licenses()
     rows += _rows_from_recruitment()
+    rows += _rows_from_incidents()
 
     if employee_id:
         rows = [r for r in rows if employee_id in r["employee_ids"]]
@@ -609,6 +635,7 @@ MODULE_CHOICES = [
     "Documents",
     "Announcements",
     "Activities",
+    "Incident Reports",
     "HR Documents",
     "Duty Schedule",
     "CTO Carry-over",

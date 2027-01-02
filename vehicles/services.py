@@ -11,6 +11,7 @@ from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.one_at_a_time import lock_numbering
 from leave.permissions import hr_employees
 from notifications.services import notify
 from official_requests.models import OfficialRequest as OR, OfficialRequestBatch as OB
@@ -47,6 +48,7 @@ def _remark(notes):
 
 def next_reference(year):
     """VR-YYYY-NNNN, reset each January (Nov 29: JO, TR, VR kept)."""
+    lock_numbering("VR")
     prefix = f"VR-{year}-"
     last = V.objects.filter(reference__startswith=prefix).order_by("-reference").values_list("reference", flat=True)
     n = int(last[0].rsplit("-", 1)[1]) + 1 if last else 1

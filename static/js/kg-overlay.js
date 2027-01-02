@@ -1,5 +1,6 @@
 // Welcome / thank-you message (owner 2026-12-10; presentation only). Plain JavaScript, no library.
-// Closes after 1.5 s, or at once on a click, a tap or any key. The CSS hides it by itself as well.
+// Closes after data-ms milliseconds (settings.KG_OVERLAY_SECONDS: welcome 2.5 s, thank-you 3 s; fix-r5 item 1),
+// or at once on a click, a tap or any key. The CSS hides it by itself as well, after the same time.
 (function () {
   var o = document.querySelector("[data-kg-overlay]");
   if (!o) return;
@@ -28,7 +29,8 @@
 
   o.addEventListener("click", close);
   document.addEventListener("keydown", onKey, true);
-  window.setTimeout(close, 1500);
+  var ms = parseInt(o.getAttribute("data-ms"), 10);
+  window.setTimeout(close, ms > 0 ? ms : 2500);
 
   // Screen readers: announce the message once.
   var live = o.querySelector("[data-kg-live]");

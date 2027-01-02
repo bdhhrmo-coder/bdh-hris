@@ -167,7 +167,7 @@ Applies to both regular and COSP employees. Based on BDH's approved (Dec 16, 202
 - **Earned from:** authorized OT, rest-day work, holiday work, certified emergency duties. **Not applicable to the Chief of Hospital.**
 - **Conversion multiplier:** OT hours × **1.0** (weekday) or × **1.5** (rest day/holiday), per CSC-DBM Joint Circular No. 2, s.2004. **Multipliers must be configurable, not hardcoded** — do not assume these values are permanently fixed in code.
 - **Monthly cap:** max 5 CTO days/month, no 3+ consecutive days
-- **Filing:** claims filed the month after the compensable workday, with required attachments (Allowed to Work form, DTR/logbook copy, OT Accomplishment Report)
+- **Filing:** claims filed the month after the compensable workday, with required attachments (DTR/logbook copy, OT Accomplishment Report)
 - **Forfeiture:** CTO must be used within the calendar year earned; auto-forfeited otherwise unless the Chief of Hospital grants a documented exception
 - **Deadlines:** CTO filing deadline is Nov 30 each year; CTO usage dates cannot extend past Dec 15
 
@@ -175,7 +175,7 @@ Applies to both regular and COSP employees. Based on BDH's approved (Dec 16, 202
 
 These are decided by the project owner. Do not re-ask or change them without explicit confirmation.
 
-- **Approved OT does NOT automatically generate CTO credit.** CTO credit is created only when HR files a CTO claim from the approved OT request and submits it after the required attachments are in place (Allowed to Work form, DTR/logbook copy, OT Accomplishment Report — or the Medical Transport set).
+- **Approved OT does NOT automatically generate CTO credit.** CTO credit is created only when HR files a CTO claim from the approved OT request and submits it after the required attachments are in place (DTR/logbook copy, OT Accomplishment Report — or the Medical Transport set).
 - The OT approval and the CTO claim are **separate records**; the claim links back to the approved OT for the audit trail.
 - **One claim per workday.** HR enters that day's actual hours from the DTR; the total across all of one OT's claims cannot exceed the OT's approved hours. HR sets the rest-day/holiday flag per claim (a multi-day OT can mix weekdays and rest days).
 - **Filing window:** no earlier than the 1st of the month after the workday, and no later than that year's filing deadline (Nov 30). November/December work therefore cannot be claimed without a Chief of Hospital exception.

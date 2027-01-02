@@ -581,8 +581,10 @@ class BalanceCardTests(TestCase):
 
 
 class PrintOnlyWhenChainCompleteTests(TestCase):
-    """Pilot issue 2 (owner, 2026-11-18): the applicant prints the leave form
-    only when every internal step is complete; enforced on the server."""
+    """Pilot issue 2 (owner, 2026-11-18): the applicant prints the COSP leave form
+    (01F04-A) only when every internal step is complete; enforced on the server.
+    Owner decision 2026-12-17: a regular employee prints their own CSC Form No. 6
+    as soon as it is submitted (never returned, rejected or cancelled)."""
 
     def setUp(self):
         self.vl = LeaveType.objects.get(code="VL")
@@ -592,7 +594,7 @@ class PrintOnlyWhenChainCompleteTests(TestCase):
 
     def app(self, emp, leave_type, status):
         return LeaveApplication.objects.create(
-            employee=emp, leave_type=leave_type, status=status,
+            employee=emp, leave_type=leave_type, status=status, route=LeaveApplication.route_for(emp, leave_type),
             start_date=date(2026, 12, 7), end_date=date(2026, 12, 8), number_of_days=Decimal("2"))
 
     def url(self, a):
@@ -602,48 +604,48 @@ class PrintOnlyWhenChainCompleteTests(TestCase):
         self.client.login(username=user, password="testpass123")
         return self.client.get(self.url(a))
 
-    def test_blocked_at_every_pending_step_by_direct_url(self):
+    def test_regular_printable_at_every_pending_step(self):
         for st in (LeaveApplication.SUBMITTED, LeaveApplication.ENDORSED_BY_UNIT_HEAD,
                    LeaveApplication.ENDORSED_BY_SUPERVISOR, LeaveApplication.PROCESSED_BY_HR,
                    LeaveApplication.RECOMMENDED_BY_AO):
-            a = self.app(self.emp, self.vl, st)
-            r = self.get("pwemp", a)
-            self.assertEqual(r.status_code, 302, st)
-            self.assertNotEqual(r.get("Content-Type"), "application/pdf")
+            r = self.get("pwemp", self.app(self.emp, self.vl, st))
+            self.assertEqual(r.status_code, 200, st)
+            self.assertEqual(r.get("Content-Type"), "application/pdf", st)
 
     def test_blocked_when_returned_rejected_or_cancelled(self):
         for st in (LeaveApplication.RETURNED, LeaveApplication.REJECTED, LeaveApplication.CANCELLED):
-            r = self.get("pwemp", self.app(self.emp, self.vl, st))
-            self.assertEqual(r.status_code, 302, st)
+            for emp, lt, user in ((self.emp, self.vl, "pwemp"), (self.cosp, self.cosp_leave, "pwcosp")):
+                r = self.get(user, self.app(emp, lt, st))
+                self.assertEqual(r.status_code, 302, (st, user))
 
     def test_regular_allowed_once_coh_recommended(self):
         r = self.get("pwemp", self.app(self.emp, self.vl, LeaveApplication.FOR_CAPITOL_APPROVAL))
         self.assertEqual(r.status_code, 200)
 
     def test_cosp_blocked_until_coh_approves(self):
-        self.assertEqual(self.get("pwcosp", self.app(self.cosp, self.cosp_leave, LeaveApplication.RECOMMENDED_BY_AO)).status_code, 302)
+        for st in (LeaveApplication.SUBMITTED, LeaveApplication.RECOMMENDED_BY_AO):
+            self.assertEqual(self.get("pwcosp", self.app(self.cosp, self.cosp_leave, st)).status_code, 302, st)
         self.assertEqual(self.get("pwcosp", self.app(self.cosp, self.cosp_leave, LeaveApplication.APPROVED)).status_code, 200)
 
-    def test_resubmitted_request_is_blocked_again(self):
-        a = self.app(self.emp, self.vl, LeaveApplication.SUBMITTED)  # resubmission restarts at Submitted
-        self.assertEqual(self.get("pwemp", a).status_code, 302)
-
-    def test_supervisor_printing_own_pending_request_is_blocked(self):
+    def test_supervisor_and_hr_print_own_submitted_regular_leave(self):
         sup = make_employee("pwsup", "EMP-PW3", date_hired=date(2020, 1, 1), role=RoleAssignment.SUPERVISOR)
-        self.assertEqual(self.get("pwsup", self.app(sup, self.vl, LeaveApplication.SUBMITTED)).status_code, 302)
-
-    def test_hr_printing_own_pending_request_is_blocked(self):
+        self.assertEqual(self.get("pwsup", self.app(sup, self.vl, LeaveApplication.SUBMITTED)).status_code, 200)
         hr = make_employee("pwhr", "EMP-PW4", date_hired=date(2020, 1, 1), role=RoleAssignment.HR_PROCESSOR)
-        self.assertEqual(self.get("pwhr", self.app(hr, self.vl, LeaveApplication.SUBMITTED)).status_code, 302)
+        self.assertEqual(self.get("pwhr", self.app(hr, self.vl, LeaveApplication.SUBMITTED)).status_code, 200)
 
     def test_hr_printing_someone_elses_pending_request_unchanged(self):
         make_employee("pwhr2", "EMP-PW5", date_hired=date(2020, 1, 1), role=RoleAssignment.HR_PROCESSOR)
         self.assertEqual(self.get("pwhr2", self.app(self.emp, self.vl, LeaveApplication.SUBMITTED)).status_code, 200)
 
-    def test_screen_shows_message_not_link(self):
+    def test_screen_shows_link_for_regular_message_for_cosp(self):
         a = self.app(self.emp, self.vl, LeaveApplication.SUBMITTED)
         self.client.login(username="pwemp", password="testpass123")
         for name in ("leave:my_applications", "leave:leave_detail"):
             page = self.client.get(reverse(name, args=[a.pk]) if name.endswith("detail") else reverse(name))
-            self.assertContains(page, "Available once all internal approvals are complete.")
-            self.assertNotContains(page, self.url(a))
+            self.assertContains(page, self.url(a))
+            self.assertNotContains(page, "Available once all internal approvals are complete.")
+        c = self.app(self.cosp, self.cosp_leave, LeaveApplication.SUBMITTED)
+        self.client.login(username="pwcosp", password="testpass123")
+        page = self.client.get(reverse("leave:leave_detail", args=[c.pk]))
+        self.assertContains(page, "Available once all internal approvals are complete.")
+        self.assertNotContains(page, self.url(c))

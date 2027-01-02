@@ -158,17 +158,53 @@ def hr_review_rows(acting, today=None, limit=5):
     return rows[:limit]
 
 
+def _role_tag(emp):
+    """Short tag for the filer's highest approving role (HR Admin console B, 2026-12-15): COH, AO, SUPV or EMP."""
+    if emp is None:
+        return "EMP"
+    for role, tag in ((R.CHIEF_OF_HOSPITAL, "COH"), (R.ADMINISTRATIVE_OFFICER, "AO"), (R.SUPERVISOR, "SUPV")):
+        if emp.has_role(role):
+            return tag
+    return "EMP"
+
+
+def urgent_rows(today=None, limit=8):
+    """HR Administrator tab (HR Admin console B, owner choice 2026-12-15): the requests waiting longest anywhere in
+    the hospital, oldest first, with the office each one waits at. Same requests as kpis.pending_rows(), but the
+    stage (accounts.stage, ~35 queries a request) is worked out only for the `limit` rows shown."""
+    from accounts.stage import stage_label
+
+    today = today or timezone.localdate()
+    picked = []
+    for label, qs, field in kpis._pending_querysets():
+        filed_field = "filed_at" if field == "employee_a_id" else "submitted_at"
+        for obj in qs.exclude(**{f"{filed_field}__isnull": True}).order_by(filed_field)[:limit]:
+            picked.append((getattr(obj, filed_field), label, obj))
+    picked.sort(key=lambda x: x[0])
+    rows = []
+    for filed, label, obj in picked[:limit]:
+        emp = getattr(obj, "employee", None) or getattr(obj, "employee_a", None)
+        age = _age_days(filed, today)
+        rows.append({"type": label, "employee": emp, "tag": _role_tag(emp),
+                     "sections": ", ".join(s.display_name for s in emp.sections.all()) if emp else "",
+                     "stage": stage_label(obj), "age": age,
+                     "level": "late" if age is not None and age >= 5 else "soon" if age is not None and age >= 3
+                     else ""})
+    return rows
+
+
 # -- chart --------------------------------------------------------------------------------------------------
 
-def bar_chart(rows, title, empty_message="Nothing to show"):
-    """Horizontal count bars, one per row ({label, count}), at most 10 rows (the rest summed as "Others").
+def bar_chart(rows, title, empty_message="Nothing to show", width=340, left=135, chars=20, limit=10):
+    """Horizontal count bars, one per row ({label, count}), at most `limit` rows (the rest summed as "Others").
+    `left` = room for the labels, cut after `chars` letters (the full name stays in the tooltip).
     Inline SVG drawn with the dashboard's helpers (same palette, same CSS animation, nothing from outside)."""
     from dashboard.charts import NAVY, _empty, _nice_max, _svg
 
     rows = [r for r in rows if r["count"]]
-    if len(rows) > 10:
-        rows = rows[:9] + [{"label": "Others", "count": sum(r["count"] for r in rows[9:])}]
-    width, left, top, row_h = 340, 135, 30, 26
+    if len(rows) > limit:
+        rows = rows[:limit - 1] + [{"label": "Others", "count": sum(r["count"] for r in rows[limit - 1:])}]
+    top, row_h = 30, 26
     height = top + max(len(rows), 1) * row_h + 30
     if not rows:
         return _empty(width, 90, title, empty_message, "chart-bars-h")
@@ -184,7 +220,7 @@ def bar_chart(rows, title, empty_message="Nothing to show"):
                    f'<text class="chart-axis" x="{x:.1f}" y="{height - 10}" text-anchor="middle">{v}</text>')
     for i, r in enumerate(rows):
         y = top + i * row_h
-        label = r["label"] if len(r["label"]) <= 20 else r["label"][:19] + "…"
+        label = r["label"] if len(r["label"]) <= chars else r["label"][:chars - 1] + "…"
         w = max(r["count"] * scale, 2)
         out.append(
             f'<text class="chart-label" x="{left - 8}" y="{y + 17}" text-anchor="end">{escape(label)}</text>'

@@ -56,14 +56,17 @@ class F59Tests(TestCase):
             r = self.client.get(self.url)
         self.assertEqual(r.status_code, 200)
         text = _text(seen["doc"])
-        for expected in ("BDH-ADM-AO-01F59", "Municipal Hall, Bataraza", "9:00 AM", "11:30 AM",
+        for expected in ("BDH-ADM-AO-01F59", "Rev: 1", "Mode of Transport:", "Travel Order No.", "Municipal Hall, Bataraza", "9:00 AM", "11:30 AM",
                          "Submit payroll documents", "Administrative Aide IV", "Nov 5, 2026",
                          "DIGITALLY FILED", "DIGITALLY NOTED", "DIGITALLY APPROVED",
                          self.supervisor.full_name.upper(), self.ao.full_name.upper()):
             self.assertIn(expected, text)
         xml = seen["doc"].element.xml
-        self.assertEqual(xml.count("\u2612"), 2)    # Service Vehicle ticked on both copies
-        self.assertEqual(xml.count("\u2610"), 2)    # Ambulance left blank
+        # Rev 1: Hospital service vehicle and Expenses "None" ticked on both copies;
+        # Own / private, Public transport, Air and Per Diem left blank.
+        self.assertEqual(xml.count("\u2612"), 4)
+        self.assertEqual(xml.count("\u2610"), 8)
+        self.assertNotIn("TRANSPORTATION REQUEST", text)   # Rev 0 title gone
         self.assertEqual(len(seen["doc"].tables), 2)     # both copies kept
 
     def test_other_types_do_not_print_f59(self):
@@ -71,3 +74,28 @@ class F59Tests(TestCase):
         self.req.save()
         self.client.force_login(self.employee.user)
         self.assertEqual(self.client.get(self.url).status_code, 403)
+
+
+class F59ModeTests(TestCase):
+    def test_modes_tick_the_matching_box(self):
+        from docx import Document
+
+        from . import f59
+        from .vehicles import AIR, AMBULANCE, PUBLIC_TRANSPORT
+
+        for value, label in ((AIR, "Air"), (PUBLIC_TRANSPORT, "Public transport"),
+                             (AMBULANCE, "Hospital service vehicle")):
+            doc = Document(str(f59.BASE))
+            cell = f59._cells(doc.tables[0].rows[5])[1]
+            f59._tick(cell, f59.MODE_LABELS[value])
+            runs = cell._tc.xpath(".//w:r")
+            ticked = [("".join(n.xpath("./w:t/text()"))).strip() for b, n in zip(runs, runs[1:])
+                      if "".join(b.xpath("./w:t/text()")) == "\u2612"]
+            self.assertEqual(len(ticked), 1)
+            self.assertTrue(ticked[0].startswith(label), (value, ticked))
+
+    def test_old_ambulance_errand_keeps_its_value_on_edit(self):
+        from .vehicles import AMBULANCE, VEHICLE_CHOICES, with_current
+
+        self.assertNotIn(AMBULANCE, dict(VEHICLE_CHOICES))
+        self.assertIn(AMBULANCE, dict(with_current(AMBULANCE)))

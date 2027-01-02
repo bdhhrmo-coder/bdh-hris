@@ -116,9 +116,22 @@ def tracker(request):
 
 @login_required
 def mine(request):
+    """My Per Diem (fix-r5 item 4, owner decisions 4-1 = B, 4-2 = A): the person's own per diem records, and
+    their approved per diem trips that HR has not released yet (no amount). Only their own."""
+    from official_requests.travel_order import reference_no
+
     actor = _actor(request)
     today = timezone.localdate()
-    recs = PerDiemRecord.objects.filter(trip__employee=actor).select_related("trip").order_by("-released_on")
-    return render(request, "perdiem/mine.html", {
-        "rows": [{"rec": r, "status": rules.status(r, today)} for r in recs],
-    })
+    recs = {r.trip_id: r for r in PerDiemRecord.objects.filter(trip__employee=actor)
+            .select_related("trip", "trip__batch").prefetch_related("actions")}
+    trips = {t.pk: t for t in rules.per_diem_trips().filter(employee=actor)}
+    trips.update({r.trip_id: r.trip for r in recs.values()})
+    rows = []
+    for trip in sorted(trips.values(), key=lambda t: (t.start_date, t.pk), reverse=True):
+        rec = recs.get(trip.pk)
+        remarks = [a for a in rec.actions.all() if a.action == "remark"] if rec else []
+        rows.append({"trip": trip, "rec": rec, "status": rules.status(rec, today),
+                     "ref": reference_no(batch=trip.batch) if trip.batch_id else reference_no(req=trip),
+                     "due": rec.due_on if rec else rules.due_date(trip),
+                     "remark": remarks[-1].notes if remarks else ""})
+    return render(request, "perdiem/mine.html", {"rows": rows})

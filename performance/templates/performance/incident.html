@@ -2,7 +2,7 @@
 {% load documents_tags %}
 {% block title %}Performance incident{% endblock %}
 {% block content %}
-<p><a href="{% url 'performance:incidents' %}">&larr; Performance Incidents</a></p>
+<p><a href="{% url 'performance:incidents' %}">&larr; Performance Deductions</a></p>
 <h1>{{ d.criterion }}</h1>
 <p class="muted">{{ d.employee.full_name }} · incident {{ d.incident_date|date:"M j, Y" }} · {{ d.points }} point(s) · <strong>{{ d.get_status_display }}</strong> · filed by {{ d.filed_by.full_name }}{% if d.auto_source %} (by the system: {{ d.auto_source }}){% endif %}</p>
 <div class="card"><p>{{ d.description|linebreaksbr }}</p><p class="muted">Evidence: {{ d.evidence_ref|default:"—" }}{% if d.final_decision_ref %} · Final decision: {{ d.final_decision_ref }}{% endif %}{% if d.mr_status %} · {{ d.get_mr_status_display }}{% endif %}{% if d.decision_received_on %} · Decision received {{ d.decision_received_on|date:"M d, Y" }}{% endif %}</p>

@@ -124,6 +124,13 @@ def types(request):
         except ValidationError as exc:
             messages.error(request, " ".join(exc.messages))
         return redirect("licenses:types")
+    # fix-r5 item 5: positions A-Z whatever their capitals; each type carries its ticked ids and titles.
+    positions = sorted(Position.objects.all(), key=lambda p: (p.title.casefold(), p.pk))
+    types = list(CredentialType.objects.prefetch_related("positions"))
+    for t in types:
+        mine = sorted(t.positions.all(), key=lambda p: p.title.casefold())
+        t.sel = {p.pk for p in mine}
+        t.sel_titles = [p.title for p in mine]
     return render(request, "licenses/types.html", {
-        "types": CredentialType.objects.prefetch_related("positions"), "positions": Position.objects.all(),
+        "types": types, "positions": positions, "none_selected": set(),
         "kinds": CredentialType.KIND_CHOICES, "is_admin": L.is_hr_admin(acting)})

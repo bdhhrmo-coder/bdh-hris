@@ -12,6 +12,7 @@ urlpatterns = [
     path("opening-balances/", views.opening_balances, name="opening_balances"),
     path("reductions/", correction_views.reductions, name="reductions"),
     path("opening-review/", correction_views.opening_review, name="opening_review"),
+    path("balance-watch/", correction_views.balance_watch, name="balance_watch"),
     path("carry-over/", views.carry_over, name="carry_over"),
     path("separation/", views.separation, name="separation"),
     path("mine/", views.my_cto, name="my_cto"),

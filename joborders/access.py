@@ -186,12 +186,17 @@ def may_view_pm(acting):
 # -- report ---------------------------------------------------------------------------------------------------
 
 def report_scope(acting):
-    """None = no access; 'all'; or a dict {'office': GSU/ICTU} / {'section_ids': [...]}"""
+    """None = no access; 'all'; or a dict {'offices': [GSU/ICTU]} / {'section_ids': [...]} /
+    {'all_offices': True}. The HR Administrator gets every office's job orders except the sensitive IT
+    services (fix-r5 item 2, owner decisions 2-1 = A and 2-2 = A, 2026-12-17): those are left out of every
+    row, count and chart, as if they were not there."""
     if acting is None:
         return None
     if is_ao_or_coh(acting):
         return "all"
     scopes = {}
+    if acting.has_role(R.HR_ADMINISTRATOR):
+        scopes["all_offices"] = True
     if may_keep_pm(acting, ServiceType.GSU):
         scopes["offices"] = scopes.get("offices", []) + [ServiceType.GSU]
     if acting.has_role(R.ICTU_STAFF, viewing=True):

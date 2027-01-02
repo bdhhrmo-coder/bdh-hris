@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from accounts.one_at_a_time import one_at_a_time
 from employees.models import Employee
 
 from . import deductions as dd, rules
@@ -60,6 +61,7 @@ def incidents(request):
 
 
 @login_required
+@one_at_a_time(Deduction)
 def incident(request, pk):
     acting = _acting(request)
     d = get_object_or_404(Deduction.objects.select_related("employee", "criterion", "filed_by"), pk=pk)

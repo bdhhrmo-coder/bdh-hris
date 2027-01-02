@@ -18,11 +18,11 @@ from orgstructure.models import Section, Unit
 
 PM_PAGES = {  # menu label -> url name
     "My Rating Tasks": "performance:tasks", "My Performance Results": "performance:my_results",
-    "Development Plans": "performance:plans", "Performance Incidents": "performance:incidents",
+    "Development Plans": "performance:plans", "Performance Deductions": "performance:incidents",
     "Performance Monitoring": "performance:monitoring", "Performance Setup": "performance:setup",
     "Performance Reviews and Contests": "performance:reviews", "Performance Report": "performance:report",
 }
-ALL_STAFF = ["My Rating Tasks", "My Performance Results", "Development Plans", "Performance Incidents"]
+ALL_STAFF = ["My Rating Tasks", "My Performance Results", "Development Plans", "Performance Deductions"]
 
 # What each role should see when Performance is in use (CLAUDE.md 13C, menu of 2026-11-25).
 EXPECTED = {

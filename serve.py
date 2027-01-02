@@ -22,7 +22,7 @@ this script also reads:
     BDH_HRIS_HOST     interface to bind to (default 0.0.0.0 - all interfaces
                        on the hospital LAN; the server has no public NIC)
     BDH_HRIS_PORT     TCP port to listen on (default 8000)
-    BDH_HRIS_THREADS  Waitress worker threads (default 4 - plenty for ~200
+    BDH_HRIS_THREADS  Waitress worker threads (default 8 - plenty for ~200
                        staff on an internal admin app; raise only if IT
                        observes the app queueing requests under load)
 
@@ -33,6 +33,7 @@ usual Django release steps first (see DEPLOYMENT.md):
     python manage.py collectstatic --noinput
 """
 
+import logging
 import os
 from pathlib import Path
 
@@ -44,12 +45,21 @@ load_env_file(Path(__file__).resolve().parent / ".env")
 
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "bdh_hris.settings")
 
+from django.conf import settings  # noqa: E402
+
 from bdh_hris.wsgi import application  # noqa: E402 (must follow the env var above)
 
 if __name__ == "__main__":
     host = os.environ.get("BDH_HRIS_HOST", "0.0.0.0")
     port = int(os.environ.get("BDH_HRIS_PORT", "8000"))
-    threads = int(os.environ.get("BDH_HRIS_THREADS", "4"))
+    threads = int(os.environ.get("BDH_HRIS_THREADS", "8"))
 
-    print(f"BDH HRMS: serving on http://{host}:{port} ({threads} threads)")
+    # logs\service-stderr.log: every line gets a date and time, so an error can be matched to what a person reports
+    # (address of the page and where it failed; never what was typed). The queue notes are normal at busy moments.
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.getLogger("waitress.queue").setLevel(logging.ERROR)
+    if settings.SECRET_KEY.startswith("django-insecure"):
+        logging.warning("BDH_HRIS_SECRET_KEY is not set in .env: set one before real use (DEPLOYMENT.md).")
+
+    print(f"BDH HRMS: serving on http://{host}:{port} ({threads} threads)", flush=True)  # flush: the line shows in service-stdout.log at once
     serve(application, host=host, port=port, threads=threads)

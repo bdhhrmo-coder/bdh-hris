@@ -21,6 +21,12 @@ SUBTYPE_EXTRACTORS = {
 }
 
 
+# Owner decision 2026-12-29: a CTO claim made from OT / rest-day / holiday lines
+# approved in the system does not need the paper form. Exception claims have no
+# such approval, so they still do. The label must match the DocumentRequirement row.
+ALLOWED_TO_WORK = "Allowed to Work form"
+
+
 def get_subtype_value(obj):
     key = f"{obj._meta.app_label}.{obj._meta.model_name}"
     extractor = SUBTYPE_EXTRACTORS.get(key)
@@ -40,9 +46,12 @@ def required_documents_for(obj):
 
     content_type = ContentType.objects.get_for_model(obj)
     subtype = get_subtype_value(obj) or ""
-    return DocumentRequirement.objects.filter(content_type=content_type).filter(
+    requirements = DocumentRequirement.objects.filter(content_type=content_type).filter(
         Q(sub_type_value="") | Q(sub_type_value=subtype)
     )
+    if obj._meta.label_lower == "cto.ctoclaim" and obj.uses_ot_lines():
+        requirements = requirements.exclude(label=ALLOWED_TO_WORK)
+    return requirements
 
 
 def requirement_status_for(obj):

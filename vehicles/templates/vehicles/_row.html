@@ -1,0 +1,18 @@
+{% load ui badges boards %}{# One request on a list (fix-r5 item 3: in its own tbody so the board can swap it after an action). #}
+<tbody id="{{ act_board|default:'vr' }}-{{ v.reference|slugify }}">
+{% if gone %}
+  <tr class="board-msg-row"><td colspan="7" role="status"><span class="board-ok">{{ board_msg }}</span> <a href="{% url 'vehicles:detail' v.pk %}">Open {{ v.reference }}</a></td></tr>
+{% else %}
+  <tr>
+    <td><a href="{% url 'vehicles:detail' v.pk %}">{{ v.reference }}</a>{% if not v.is_standalone %}<br><small class="muted">{{ v.parent.get_request_type_display }}</small>{% endif %}</td>
+    <td class="nowrap">{{ v.depart_at|date:"M d, g:i A" }}</td>
+    <td class="nowrap">{% if v.actual_back %}{{ v.actual_back|date:"M d, g:i A" }} <small class="muted">(back)</small>{% elif v.return_by > v.depart_at %}{{ v.return_by|date:"M d, g:i A" }}{% else %}<span class="muted">&mdash;</span>{% endif %}</td>
+    <td>{{ v.office }}</td>
+    <td>{{ v.destination }}</td>
+    <td>{% if v.vehicle %}{{ v.vehicle.name }}<br><small class="muted">{{ v.driver|short_name }}</small>{% else %}<span class="muted">Not yet assigned</span>{% endif %}</td>
+    <td>{% stage_badge v %}{% if v.after_hours %}<br><span class="jo-chip" title="After hours: {{ v.after_hours_note }}. For HR review; no OT or CTO is created.">After hours</span>{% endif %}</td>
+  </tr>
+  {% if board_msg or board_error %}<tr class="board-msg-row"><td colspan="7" role="status">{% if board_error %}<span class="board-err">{{ board_error }}</span>{% else %}<span class="board-ok">{{ board_msg }}</span>{% endif %}</td></tr>{% endif %}
+  {% if act_board %}{% row_actions v as ra %}{% include "components/board_row_actions.html" with ra=ra board=act_board cols=7 %}{% endif %}
+{% endif %}
+</tbody>

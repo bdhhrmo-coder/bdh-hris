@@ -46,13 +46,13 @@ def charged_minutes(tapped_out_at, tapped_in_at):
     """(minutes charged, excess minutes) from the Tap Out / Tap In times.
 
     Actual minutes, no rounding: seconds on both taps are ignored, so
-    10:05:59 out and 10:47:10 in charge 42 minutes. Over the 2-hour limit by
-    not more than the grace minutes: not excess, but still charged."""
+    10:05:59 out and 10:47:10 in charge 42 minutes. Excess is only the time
+    beyond the 5-minute grace over 2 hours (Memorandum No. 010, s. 2026, 7.3
+    and 7.4); the grace minutes are still charged to the balance."""
     out = tapped_out_at.replace(second=0, microsecond=0)
     back = tapped_in_at.replace(second=0, microsecond=0)
     minutes = max(0, int((back - out).total_seconds() // 60))
-    over = minutes - rule("MAX_MINUTES_PER_PASS")
-    excess = over if over > rule("GRACE_MINUTES") else 0
+    excess = max(0, minutes - rule("MAX_MINUTES_PER_PASS") - rule("GRACE_MINUTES"))
     return minutes, excess
 
 
@@ -67,17 +67,26 @@ def _full_months(start, end):
     return max(0, months)
 
 
-def allowance_minutes(employee, year):
+def allowance_minutes(employee, year, on=None):
     """Permanent (Regular) staff: 12 hours a year. COSP: 1 hour per full
     month of contract inside the year, up to 12 hours, from the contract
     periods HR entered (none entered = no allowance yet). Contracts that
-    started before the year count from Jan 1 of the year."""
+    started before the year count from Jan 1 of the year.
+
+    With `on` (a date), only what may be used that day: a contract's hours
+    count from its first day, and nothing is left once the contract has
+    ended with no renewal in force (Memorandum No. 010, s. 2026, 4.2, 4.3)."""
     if employee.employment_status != employee.EMPLOYMENT_STATUS_COSP:
         return rule("REGULAR_HOURS_PER_YEAR") * 60
     first, last = date(year, 1, 1), date(year, 12, 31)
     months = 0
-    for period in employee.cosp_contract_periods.filter(start_date__lte=last, end_date__gte=first,
-                                                         voided_at__isnull=True):
+    periods = list(employee.cosp_contract_periods.filter(start_date__lte=last, end_date__gte=first,
+                                                         voided_at__isnull=True))
+    if on is not None:
+        periods = [p for p in periods if p.start_date <= on]
+        if not any(p.end_date >= on for p in periods):
+            return 0
+    for period in periods:
         months += _full_months(max(period.start_date, first), min(period.end_date, last))
     hours = min(months * rule("COSP_HOURS_PER_MONTH"), rule("COSP_MAX_HOURS_PER_YEAR"))
     return hours * 60
@@ -109,10 +118,10 @@ def held_minutes(employee, year, exclude_pk=None):
     return sum(p.planned_minutes for p in live)
 
 
-def balance_minutes(employee, year, exclude_pk=None):
+def balance_minutes(employee, year, exclude_pk=None, on=None):
     """Allowance less used and held minutes (may be below zero after an
-    approved exception)."""
-    return (allowance_minutes(employee, year) - used_minutes(employee, year, exclude_pk)
+    approved exception). `on`: as in allowance_minutes."""
+    return (allowance_minutes(employee, year, on) - used_minutes(employee, year, exclude_pk)
             - held_minutes(employee, year, exclude_pk))
 
 
@@ -165,10 +174,13 @@ def _work_area_q(employee):
 
 
 def others_out_at_once(employee, start, end, exclude_pk=None):
-    """Other employees of the same unit with a live pass overlapping start-end."""
+    """Other employees of the same unit out during start-end: live passes by
+    their planned times, completed ones by their gate times (these matter
+    only for an emergency pass, which is filed after the fact)."""
     from .models import OutOnPass
 
-    qs = (OutOnPass.objects.filter(_work_area_q(employee), status__in=OutOnPass.LIVE_STATUSES,
+    qs = (OutOnPass.objects.filter(_work_area_q(employee),
+                                   status__in=OutOnPass.LIVE_STATUSES + (OutOnPass.COMPLETED,),
                                    pass_date__in=[start.date() - timedelta(days=1), start.date()])
           .exclude(employee=employee).distinct())
     if exclude_pk:
@@ -176,6 +188,8 @@ def others_out_at_once(employee, start, end, exclude_pk=None):
     names = set()
     for p in qs.select_related("employee"):
         p_start, p_end = window(p.pass_date, p.time_out, p.time_in)
+        if p.status == OutOnPass.COMPLETED and p.tapped_out_at and p.tapped_in_at:
+            p_start, p_end = p.tapped_out_at, p.tapped_in_at
         if p_start < end and start < p_end:
             names.add(p.employee_id)
     return len(names)
@@ -202,8 +216,8 @@ def check_pass(employee, kind, pass_date, time_out, time_in, *, now=None, has_pr
     Returns a list of Violation; an empty list means the pass may be
     processed. `exclude_pk` leaves out the pass itself when it is resubmitted.
 
-    Each special type lifts only its own rule (assumption, to confirm with
-    the owner): a third pass lifts the "2 passes a month" limit; an
+    Each special type lifts only its own rule (Memorandum No. 010, s. 2026,
+    9.3): a third pass lifts the "2 passes a month" limit; an
     exception lifts the balance and 2-hour limits; an emergency pass may be
     filed after the fact. Every other rule still applies to them.
     """
@@ -217,6 +231,14 @@ def check_pass(employee, kind, pass_date, time_out, time_in, *, now=None, has_pr
 
     start, end = window(pass_date, time_out, time_in)
     minutes = int((end - start).total_seconds() // 60)
+
+    # Passes before the system took over are on the Google Sheets tracker and
+    # come in as HR's opening line (Memorandum No. 010, s. 2026, 14.1, 14.2).
+    takeover = settings.OUT_ON_PASS_START_DATE
+    if takeover and pass_date < takeover:
+        refuse("before_start",
+               f"Passes before {takeover:%b %d, %Y} are recorded on the Google Sheets tracker, not here. "
+               "HR enters the hours already used.")
 
     # No filing after the fact, except a documented emergency pass.
     if kind != OutOnPass.EMERGENCY and start <= now:
@@ -235,12 +257,13 @@ def check_pass(employee, kind, pass_date, time_out, time_in, *, now=None, has_pr
             refuse("over_2_hours",
                    f"A pass may not be longer than {_hm(rule('MAX_MINUTES_PER_PASS'))}; this one is {_hm(minutes)}. "
                    "File leave, or ask for an exception if the matter is urgent and cannot be handled by leave.")
-        balance = balance_minutes(employee, pass_date.year, exclude_pk)
+        balance = balance_minutes(employee, pass_date.year, exclude_pk, on=pass_date)
         if minutes > balance:
             refuse("balance",
                    f"Your remaining balance is {_hm(max(balance, 0))}; this pass needs {_hm(minutes)}. "
                    "File leave, or ask for an exception if the matter is urgent and cannot be handled by leave.")
-    elif minutes <= rule("MAX_MINUTES_PER_PASS") and minutes <= balance_minutes(employee, pass_date.year, exclude_pk):
+    elif minutes <= rule("MAX_MINUTES_PER_PASS") and minutes <= balance_minutes(
+            employee, pass_date.year, exclude_pk, on=pass_date):
         refuse("exception_not_needed",
                "This pass is within your balance and the 2-hour limit. File it as a personal pass.")
 
@@ -303,7 +326,7 @@ def summary(employee, on_date):
     from .models import OutOnPass
 
     year = on_date.year
-    allowance = allowance_minutes(employee, year)
+    allowance = allowance_minutes(employee, year, on=on_date)
     used = used_minutes(employee, year)
     live = list(_year_passes(employee, year).filter(status__in=OutOnPass.LIVE_STATUSES))
     pending = sum(p.planned_minutes for p in live if p.status in OutOnPass.PENDING_STATUSES)
@@ -334,7 +357,7 @@ def balance_panel(s):
     free_pct = max(0, 100 - used_pct - pend_pct - comm_pct) if available > 0 else 0
     spent_pct = 100 - free_pct if allowance else 0
     if allowance <= 0:
-        sub = f"No allowance yet for {s['year']}. COSP: HR enters your contract period."
+        sub = f"No contract in force on record for {s['year']}. COSP: HR enters your contract period."
     else:
         sub = f"Entitlement year {s['year']}  ·  {spent_pct}% used or on hold  ·  {free_pct}% remaining"
     count, std, most = s["month_count"], s["passes_per_month"], s["max_passes_per_month"]

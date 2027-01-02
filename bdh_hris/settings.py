@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 import sys
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -88,6 +89,7 @@ INSTALLED_APPS = [
     "formkit",  # Kaagapay form framework (owner 2026-12-13; Phase 2 layout, Leave as the reference form)
     "perdiem",  # Per Diem and Liquidation tracker (plan F1-F6, built 2026-12-13)
     "recruitment",  # Recruitment Phase 1: plantilla list and recruitment requests (owner D1-D10, 2026-12-14)
+    "incidents",  # Incident Reports, AO-10 (owner decision 2026-12-24)
     "hrdocs",  # HR Documents (owner plan 2026-12-06)
 ]
 
@@ -121,6 +123,14 @@ CTO_OPENING_BALANCE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_OPENI
 # The only year a date earned may fall in (was "the year of the lock date";
 # kept at 2026 when the lock moved into 2027). Older credit: exception claim.
 CTO_OPENING_EARNED_YEAR = 2026
+# CTO caps (cto/caps.py, CLAUDE.md §38): Office Order No. 113, s. 2026, in credited hours.
+CTO_MONTHLY_CAP_HOURS = Decimal("40")  # Sec. 5: for work rendered in one calendar month
+CTO_BALANCE_CAP_HOURS = Decimal("120")  # Sec. 6: unused balance
+CTO_WARNING_HOURS = Decimal("80")  # Sec. 8: warning level
+CTO_NOTICE_WORKING_DAYS = 5  # Sec. 8.1: HR notifies within
+CTO_PLAN_WORKING_DAYS = 10  # Sec. 8.2 / 9.4: explanation and plan due within
+# Sec. 13: effective Jan 1, 2027. An earlier date is only for trying the caps on the test PC.
+CTO_CAPS_EFFECTIVE_DATE = date.fromisoformat(os.environ.get("BDH_HRIS_CTO_CAPS_START", "").strip() or "2027-01-01")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -133,6 +143,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.page_cache.PageCacheMiddleware",  # roles and sections are read once per page shown (CLAUDE.md §40)
     "accounts.middleware.ForcePasswordChangeMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "formkit.middleware.DraftCleanupMiddleware",  # Part C: a submitted form's draft is deleted
@@ -187,6 +198,10 @@ if os.environ.get("BDH_HRIS_DB_NAME"):
             "PASSWORD": os.environ.get("BDH_HRIS_DB_PASSWORD", ""),
             "HOST": os.environ.get("BDH_HRIS_DB_HOST", "localhost"),
             "PORT": os.environ.get("BDH_HRIS_DB_PORT", "5432"),
+            # Each server thread keeps its database connection for up to 5 minutes instead of opening a new one
+            # for every page (go-live, 2026-12-30). A dropped connection is noticed and reopened by itself.
+            "CONN_MAX_AGE": 300,
+            "CONN_HEALTH_CHECKS": True,
         }
     }
 else:
@@ -327,6 +342,15 @@ VEHICLE_RULES = {
     "OFFICE_HOURS_END": 17,  # D8: with no duty shift on the schedule, a trip back after 5:00 PM is "After hours"
 }
 
+# Incident Reports, BDH-ADM-AO-10 (owner decision 2026-12-24; CLAUDE.md section 36). Opens with Kaagapay. Until this
+# date its menu items and counts are hidden and its pages say "not yet in use"; "Incident Settings" stays open.
+# YYYY-MM-DD; blank = in use now (env BDH_HRIS_INCIDENTS_START).
+_inc_start = os.environ.get("BDH_HRIS_INCIDENTS_START", "2027-01-11").strip()
+INCIDENTS_START_DATE = date.fromisoformat(_inc_start) if _inc_start else None
+INCIDENT_RULES = {  # AO-10 Section 5 and the F02 Guide
+    "REPORT_HOURS": 24, "HEAD_WORKING_DAYS": 1, "RCA_DAYS": 30, "UNIT_REVIEW_WORKING_DAYS": 7,
+}
+
 # License and Certificate Register (owner decision D7, 2026-12-13; CLAUDE.md section 25).
 # Days before "valid until" when the employee and the HR Administrators get a reminder; a line
 # expiring within the first number shows as "Expiring" (Dashboard CG-02 uses 90 days).
@@ -362,7 +386,7 @@ PERFORMANCE_START_DATE = date.fromisoformat(_pm_start) if _pm_start else None
 # this period has run out (owner decision 2026-12-06, 4B).
 PM_MR_FILING_DAYS = 15
 
-# Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, pending). Policy numbers
+# Out-on-Pass (CLAUDE.md 13B; BDH-ADM-AO-01 Rev 1, Memorandum No. 010, s. 2026). Policy numbers
 # kept here, not in code. Minutes unless the name says hours.
 OUT_ON_PASS_RULES = {
     "REGULAR_HOURS_PER_YEAR": 12,
@@ -396,6 +420,12 @@ HOME_WATERMARK_IMAGE = os.environ.get("BDH_HRIS_HOME_WATERMARK", "images/homepag
 # PAGE_WATERMARK_FIXED it stays in place while the page scrolls (default:
 # it scrolls with the page).
 PAGE_WATERMARK = os.environ.get("BDH_HRIS_PAGE_WATERMARK", "1") == "1"
+
+# Executive Dashboard v2 (owner decision 2026-12-11, full brief; branch exec-dashboard).
+# Off (default): the Dashboard menu opens today's page, exactly as before.
+# On: the menu opens the new pages; the old page stays at /dashboard/classic/.
+# Turning it off again is the rollback (no data change).
+DASHBOARD_V2 = os.environ.get("BDH_HRIS_DASHBOARD_V2", "0") == "1"
 PAGE_WATERMARK_FIXED = os.environ.get("BDH_HRIS_PAGE_WATERMARK_FIXED", "0") == "1"
 # Login page banner (Batch 9, split layout): a static file path. Replace the
 # file, or point BDH_HRIS_LOGIN_BANNER at another image under static/.
@@ -413,6 +443,19 @@ SYSTEM_NAME = f"{SYSTEM_SHORT_NAME}: {SYSTEM_DESCRIPTOR}"
 SYSTEM_FORMER_NAME = "BDH HRMS"
 SHOW_FORMER_NAME = os.environ.get("BDH_HRIS_SHOW_FORMER_NAME", "1") == "1"
 SHOW_FORMER_NAME_UNTIL = os.environ.get("BDH_HRIS_FORMER_NAME_UNTIL", "2026-12-31")
+
+# Welcome / thank-you message (owner 2026-12-17, fix-r5 item 1): how long each shows before it fades, in
+# seconds. Welcome = Home after the first login of the day; goodbye = the login page right after Log out.
+# A click, a tap or any key still closes it at once. Change here (or in .env) only; the CSS and the script
+# read these numbers from the page.
+KG_OVERLAY_SECONDS = {
+    "welcome": float(os.environ.get("BDH_HRIS_WELCOME_SECONDS", "2.5")),
+    "goodbye": float(os.environ.get("BDH_HRIS_GOODBYE_SECONDS", "3")),
+}
+
+# Vehicle Request and Dispatch Slip BDH-ADM-GS-01F06 Rev 0 (fix-r5 item 7): the effective date printed in the
+# form's header: January 2027 (owner 2026-12-17). Set BDH_HRIS_F06_EFFECTIVE to change it; blank prints "__/2027".
+F06_EFFECTIVE = os.environ.get("BDH_HRIS_F06_EFFECTIVE", "01/2027").strip()
 
 # HRMS version, shown in the page footer. Fixed rule (owner 2026-12-09, DEPLOYMENT.md section 9a):
 # MAJOR.MINOR.PATCH; each planned deploy raises MINOR and resets PATCH to 0; a fix released between planned
@@ -517,3 +560,8 @@ FORMKIT_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_FORMS"
 FORMKIT_DRAFT_FORMS = tuple(x.strip() for x in os.environ.get(
     "BDH_HRIS_FORMKIT_DRAFT_FORMS", "leave,cto,exchange,official_request,joborder,vehicle").split(",") if x.strip())
 FORMKIT_DRAFT_DAYS = int(os.environ.get("BDH_HRIS_FORMKIT_DRAFT_DAYS", "15"))
+# Form-first layout (owner 2026-12-24, CLAUDE.md §37): the page gives the form most of the width, with the steps in
+# one row above it and a summary that can be hidden. "all" = every formkit form (owner: before go-live, not in
+# phases). Env BDH_HRIS_FORMKIT_WIDE_FORMS: "all,-leave" keeps the earlier layout for one form; a list of keys turns
+# on only those; blank = the earlier layout everywhere.
+FORMKIT_WIDE_FORMS = tuple(x.strip() for x in os.environ.get("BDH_HRIS_FORMKIT_WIDE_FORMS", "all").split(",") if x.strip())

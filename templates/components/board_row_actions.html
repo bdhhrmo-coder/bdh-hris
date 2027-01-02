@@ -1,0 +1,63 @@
+{% comment %}
+  Actions on a board row (fix-r5 item 3). Arguments: ra (from {% row_actions %}), board (row id prefix and the
+  "board" value posted), cols (table columns). Every button posts to the request's own act view, so the checks,
+  status change, notification and history line are those of the request page. With HTMX the row is swapped in
+  place; without it the post goes through and lands on the request page as before.
+{% endcomment %}
+{% if ra.acts %}
+<tr class="board-act-row">
+  <td colspan="{{ cols }}">
+    <div class="board-acts" x-data="{ open: '', text: '' }" @keydown.escape="open = ''; text = ''">
+      <div class="board-act-buttons" role="group" aria-label="Actions for {{ ra.ref }}">
+        {% for a in ra.acts %}
+          {% if a.kind == "plain" %}
+          <form method="post" action="{{ ra.url }}" hx-post="{{ ra.url }}" hx-target="#{{ board }}-{{ ra.ref|slugify }}" hx-swap="outerHTML" class="board-inline">{% csrf_token %}
+            <input type="hidden" name="board" value="{{ board }}"><input type="hidden" name="action" value="{{ a.key }}">
+            <button type="submit" class="btn btn-sm{% if not a.primary %} btn-secondary{% endif %}">{{ a.label }}</button>
+          </form>
+          {% elif a.kind == "assign" %}
+          <form method="post" action="{{ ra.url }}" hx-post="{{ ra.url }}" hx-target="#{{ board }}-{{ ra.ref|slugify }}" hx-swap="outerHTML" class="board-inline">{% csrf_token %}
+            <input type="hidden" name="board" value="{{ board }}"><input type="hidden" name="action" value="assign">
+            <label class="sr-only" for="tech-{{ board }}-{{ ra.ref|slugify }}">Technician for {{ ra.ref }}</label>
+            <select name="technician" id="tech-{{ board }}-{{ ra.ref|slugify }}" required>
+              <option value="">Choose a technician</option>
+              {% for t in a.extra.technicians %}<option value="{{ t.pk }}"{% if t.pk == a.extra.current %} selected{% endif %}>{{ t.full_name }}</option>{% endfor %}
+            </select>
+            <button type="submit" class="btn btn-sm{% if not a.primary %} btn-secondary{% endif %}">{{ a.label }}</button>
+          </form>
+          {% else %}
+          <button type="button" class="btn btn-sm{% if not a.primary %} btn-secondary{% endif %}" :aria-expanded="(open === '{{ a.key }}').toString()"
+                  @click="open = (open === '{{ a.key }}') ? '' : '{{ a.key }}'; text = ''; $nextTick(() => { const el = $refs['f_{{ a.key }}']; if (el) el.focus(); })">{{ a.label }}</button>
+          {% endif %}
+        {% endfor %}
+        <a class="board-open-link" href="{{ ra.detail }}">Open {{ ra.ref }}</a>
+      </div>
+      {% for a in ra.acts %}{% if a.kind == "confirm" %}
+      <form method="post" action="{{ ra.url }}" hx-post="{{ ra.url }}" hx-target="#{{ board }}-{{ ra.ref|slugify }}" hx-swap="outerHTML"
+            class="board-panel" x-show="open === '{{ a.key }}'" x-cloak>{% csrf_token %}
+        <input type="hidden" name="board" value="{{ board }}"><input type="hidden" name="action" value="{{ a.key }}">
+        <p class="board-q"><strong>{{ a.label }} {{ ra.ref }}?</strong> <span class="muted">{{ ra.facts }}</span></p>
+        <div class="board-panel-btns">
+          <button type="submit" class="btn btn-sm" x-ref="f_{{ a.key }}">Yes, {{ a.label|lower }}</button>
+          <button type="button" class="btn btn-sm btn-secondary" @click="open = ''">Cancel</button>
+        </div>
+      </form>
+      {% elif a.kind == "reason" or a.kind == "notes" %}
+      <form method="post" action="{{ ra.url }}" hx-post="{{ ra.url }}" hx-target="#{{ board }}-{{ ra.ref|slugify }}" hx-swap="outerHTML"
+            class="board-panel" x-show="open === '{{ a.key }}'" x-cloak>{% csrf_token %}
+        <input type="hidden" name="board" value="{{ board }}"><input type="hidden" name="action" value="{{ a.key }}">
+        <label class="board-q" for="r-{{ board }}-{{ a.key }}-{{ ra.ref|slugify }}"><strong>{{ a.label }} {{ ra.ref }}</strong> <span class="muted">{{ ra.facts }}</span></label>
+        <div class="board-panel-btns">
+          <input type="text" name="notes" id="r-{{ board }}-{{ a.key }}-{{ ra.ref|slugify }}" maxlength="{% if a.key == 'hold' %}250{% else %}500{% endif %}"
+                 placeholder="{{ a.placeholder }}" x-model="text" x-ref="f_{{ a.key }}"{% if a.required %} required{% endif %}>
+          {% if a.extra.requisition %}<input type="text" name="requisition_no" placeholder="Requisition Slip no. (if any)" maxlength="40" aria-label="Requisition Slip no. (if any)">{% endif %}
+          {% if a.extra.materials %}<input type="text" name="materials" placeholder="Materials used (if any)" maxlength="250" aria-label="Materials used (if any)">{% endif %}
+          <button type="submit" class="btn btn-sm"{% if a.required %} :disabled="!text.trim()"{% endif %}>{{ a.label }}</button>
+          <button type="button" class="btn btn-sm btn-secondary" @click="open = ''; text = ''">Cancel</button>
+        </div>
+      </form>
+      {% endif %}{% endfor %}
+    </div>
+  </td>
+</tr>
+{% endif %}

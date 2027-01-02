@@ -54,7 +54,9 @@ def _rate(part, whole):
 
 
 def _active(section=None):
-    qs = Employee.objects.filter(is_active=True)
+    from employees.headcount import current_staff
+
+    qs = current_staff()
     if section is not None:
         qs = qs.filter(sections=section)
     return qs.distinct()

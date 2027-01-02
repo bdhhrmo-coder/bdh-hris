@@ -14,7 +14,7 @@ from leave.models import LeaveApplication, LeaveType
 
 from .models import DocumentRequirement, UploadedDocument
 from .permissions import can_view_document
-from .requirements import requirement_status_for
+from .requirements import required_documents_for, requirement_status_for
 from .validators import MAX_FILE_SIZE_BYTES, MAX_FILES_PER_TRANSACTION, validate_upload
 
 PDF_BYTES = b"%PDF-1.4\n%mock pdf content for tests\n"
@@ -85,12 +85,20 @@ class RequirementStatusTests(TestCase):
         self.hr_user = User.objects.create_user(username="hr_docreq", password="x")
         self.employee = make_employee("docreq1", "EMP-DOCREQ1")
 
-    def test_regular_duty_requires_three_documents(self):
+    def test_claim_from_approved_ot_needs_no_allowed_to_work_form(self):
         entry = make_credit_entry(self.employee, self.hr_user, duty_type=CTOClaim.DUTY_REGULAR)
         status = requirement_status_for(entry)
         labels = {row["label"] for row in status}
-        self.assertEqual(labels, {"Allowed to Work form", "DTR/logbook copy", "OT Accomplishment Report"})
+        self.assertEqual(labels, {"DTR/logbook copy", "OT Accomplishment Report"})
         self.assertTrue(all(not row["satisfied"] for row in status))
+        self.assertNotIn("Allowed to Work form", required_documents_for(entry).values_list("label", flat=True))
+
+    def test_exception_claim_still_needs_the_allowed_to_work_form(self):
+        """No OT was approved in the system, so the paper form is the proof."""
+        entry = make_credit_entry(self.employee, self.hr_user, duty_type=CTOClaim.DUTY_REGULAR)
+        entry.exception_reason = "OT approved on paper before go-live."
+        labels = {row["label"] for row in requirement_status_for(entry)}
+        self.assertEqual(labels, {"Allowed to Work form", "DTR/logbook copy", "OT Accomplishment Report"})
 
     def test_medical_transport_requires_trip_ticket_and_alternative(self):
         entry = make_credit_entry(self.employee, self.hr_user, duty_type=CTOClaim.DUTY_MEDICAL_TRANSPORT)

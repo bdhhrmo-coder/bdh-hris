@@ -18,12 +18,14 @@ Notifications are reached from the bell in the header (no duplicate menu
 item). "File for a Group" stays under My Requests (owner decision, Batch 2).
 """
 
+from django.conf import settings
 from django.urls import reverse
 
 from accounts.models import RoleAssignment
 from auditlog.permissions import can_view_audit_log
 from dashboard.permissions import can_view_dashboard
 
+from accounts.page_cache import page_cache
 from accounts.oic import can_designate_oic
 from accounts.oic_hr import can_hr_designate_oic
 from cto.claims import can_file_exception
@@ -57,7 +59,7 @@ MENU = [
         ("Official Business / Errand / OT", "official_requests:my_requests", "briefcase", "all",
          "Travel Orders, local errands and OT.", ""),
         ("Out-on-Pass", "outonpass:mine", "door-open", "oop_mine", "Personal pass slips.", ""),
-        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Per diem released to you and when to liquidate.", ""),
+        ("My Per Diem", "perdiem:mine", "wallet", "pd_mine", "Your per diem and liquidation for approved travel.", ""),
         ("File for a Group", "official_requests:batch_file", "users-round", "can_file_batch",
          "OT, errands or Travel Orders for several staff at once.", ""),
         ("My Profile", "employees:my_profile_edit_request", "user-round", "has_employee",
@@ -93,6 +95,8 @@ MENU = [
          "Reductions of opening CTO lines to endorse or approve.", ""),
         ("Review Opening CTO Lines", "cto:opening_review", "clipboard-check", "cto_review_sup",
          "Check the opening CTO lines of your staff before the lock.", ""),
+        ("CTO Balance Watch", "cto:balance_watch", "clock-3", "cto_watch_approver",
+         "Staff with 80 or more hours of unused CTO.", ""),
     ]),
     ("schedule", "Duty Schedule", "calendar-range", "Duty schedules and approved swaps.", [
         ("My Schedule", "schedules:mine", "calendar-days", "all", "Your duties for the month.", ""),
@@ -132,6 +136,15 @@ MENU = [
         ("New Hires", "recruitment:appointments", "user-round", "rec_applicants",
          "Appointment, requirements (F51), employee record, orientation (F18) and handover.", ""),
     ]),
+    ("incidents", "Incident Reports", "circle-alert", "Report incidents and near misses; follow what was done.", [
+        ("Report an Incident", "incidents:new", "file-plus", "inc_mine", "Within 24 hours. Near misses too.", ""),
+        ("My Incident Reports", "incidents:mine", "file-text", "inc_mine", "Status and feedback on reports you sent.", ""),
+        ("Incidents in My Area", "incidents:area", "clipboard-check", "inc_area", "Open reports that need your comments.", ""),
+        ("Incident Log", "incidents:log", "list", "inc_log", "Every report: receive, classify, close, print.", ""),
+        ("Incident Summary", "incidents:summary", "chart-column", "inc_log", "Counts by month, category and harm.", ""),
+        ("Patient Safety Dashboard", "dashboard:safety", "chart-column", "inc_dash", "Trends, patterns and review status.", ""),
+        ("Incident Settings", "incidents:settings", "settings", "inc_pso", "DPO, IPC Nurse and Safety Officer.", ""),
+    ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
          "Meetings, trainings, programs and approved trips.", ""),
@@ -143,7 +156,7 @@ MENU = [
         ("My Performance Results", "performance:my_results", "chart-column", "pm_mine",
          "Your score sheet and feedback report.", ""),
         ("Development Plans", "performance:plans", "file-text", "pm_mine", "Your two development commitments.", ""),
-        ("Performance Incidents", "performance:incidents", "shield-check", "pm_mine",
+        ("Performance Deductions", "performance:incidents", "shield-check", "pm_mine",
          "Deduction incidents filed or about you.", ""),
         ("Performance Monitoring", "performance:monitoring", "chart-column", "pm_hr",
          "What is waiting, completion and rating time.", ""),
@@ -154,7 +167,14 @@ MENU = [
          "Headcount, leave, CTO and applications at a glance.", ""),
         ("Out-on-Pass Monthly Report", "outonpass:report", "door-open", "oop_report", "Hours, exceptions and balances.", ""),
         ("Performance Report", "performance:report", "award", "pm_report", "Results by unit, no individual data.", ""),
+        ("Job Order Report", "joborders:report", "chart-column", "jo_report",
+         "Month, quarter or year: targets, ARTA and PM compliance.", ""),
         ("Audit Log", "auditlog:audit_log", "shield-check", "can_view_audit_log", "Who did what, and when.", ""),
+    ]),
+    ("recruitment", "Recruitment", "user-round", "Plantilla list and recruitment requests.", [
+        ("Plantilla List", "recruitment:plantilla", "list", "rec_list", "Items, holders and vacancies (Provincial HRMO copy).", ""),
+        ("Recruitment Requests", "recruitment:requests", "file-plus", "rec_requests",
+         "Requests to fill a vacancy: plantilla and COSP.", ""),
     ]),
     ("admin", "HR Admin", "settings", "HR records and settings.", [
         ("Employees", "employees:employee_list", "user-round", "can_list_employees", "Employee records.", "Records"),
@@ -175,10 +195,12 @@ MENU = [
          "Lower an opening CTO line after the lock (AO, then COH).", "Records"),
         ("Opening CTO Line Reviews", "cto:opening_review", "clipboard-check", "cto_review_hr",
          "Which Supervisors reviewed their staff's opening lines.", "Records"),
+        ("CTO Balance Watch", "cto:balance_watch", "clock-3", "cto_watch_hr",
+         "Staff with 80 or more hours of unused CTO; send the notice.", "Records"),
         ("Per Diem and Liquidation", "perdiem:tracker", "wallet", "pd_tracker",
          "Releases, liquidations and overdue lists for Travel Orders with Per Diem.", "Records"),
-        ("CTO Separation Status", "cto:separation", "user-round", "can_set_separation",
-         "Separating staff and their last day.", "Records"),
+        ("Separation Status and Date", "cto:separation", "user-round", "can_set_separation",
+         "Separating staff, their last day, and the date of separation.", "Records"),
         ("OIC for an Approver", "oic_hr_home", "calendar-clock", "can_hr_designate_oic",
          "Record an OIC from a signed designation.", "Settings"),
         ("Manage Announcements", "announcements:manage", "megaphone", "can_manage_announcements",
@@ -198,8 +220,34 @@ MENU = [
         ("Exchange of Duty Rules", "exchange:rules", "repeat", "is_hr_admin", "Rest and duty-day limits.", "Settings"),
         ("User Accounts and Roles", "admin:index", "user-cog", "is_system_admin",
          "Accounts and role lines (System Administration).", "Settings"),
+        # Owner 2026-12-23: roles only. Someone who is also System Administrator keeps the full page above.
+        ("User Accounts and Roles", "roles_hr_list", "user-cog", "hr_roles",
+         "Add or end a person's role. Accounts and passwords stay with the System Administrator.", "Settings"),
     ]),
 ]
+
+# Sidebar section labels (HR Admin console mockup B, owner choice 2026-12-15). Display only: a label shows above the
+# first visible group of its section. The third label reads "HR management" for people who have the HR Admin group
+# and otherwise names what is there ("Performance and reports", "Performance" or "Reports"). A group not listed here
+# (a later module) goes under the third.
+SECTIONS = {"home": "My work", "mine": "My work", "approvals": "My work", "schedule": "My work",
+            "services": "Services", "vehicles": "Services", "incidents": "Services", "activities": "Services"}
+
+
+def _add_sections(groups):
+    keys = {g["key"] for g in groups}
+    if "admin" in keys:
+        last = "HR management"
+    elif {"performance", "reports"} <= keys:
+        last = "Performance and reports"
+    elif "reports" in keys:
+        last = "Reports"
+    else:
+        last = "Performance"
+    for g in groups:
+        g["section"] = SECTIONS.get(g["key"], last)
+    return groups
+
 
 # Groups whose sidebar link always opens one page instead of a card page.
 DIRECT = {"home": "homepage:home"}
@@ -212,7 +260,8 @@ QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_que
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
                     "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions",
-                    "recruitment:requests", "recruitment:postings", "recruitment:selections"}
+                    "recruitment:requests", "recruitment:postings", "recruitment:selections",
+                    "incidents:area", "incidents:log"}
 
 
 def _flags(request, acting):
@@ -246,6 +295,8 @@ def _flags(request, acting):
                           and _hr_or_ao_fallback(acting, hr_admin))
     f["cto_review_hr"] = f["is_hr"]
     f["cto_review_sup"] = acting is not None and not f["is_hr"] and bool(review_areas(acting))
+    f["cto_watch_hr"] = f["is_hr"]
+    f["cto_watch_approver"] = not f["is_hr"] and (ao_coh or f["cto_review_sup"])
     f["can_set_separation"] = can_set_separation(acting) and _hr_or_ao_fallback(acting, hr_any)
     # CTO does not apply to the COH (Dec 16, 2025 policy; main hides the homepage CTO card too).
     f["cto_eligible"] = acting is None or is_cto_eligible(acting)
@@ -254,6 +305,7 @@ def _flags(request, acting):
     from outonpass.views import _can_view_report
     f["can_view_oop_report"] = _can_view_report(acting)
     f["is_hr_admin"] = acting is not None and acting.has_role(RoleAssignment.HR_ADMINISTRATOR)
+    f["hr_roles"] = f["is_hr_admin"] and not f["is_system_admin"]
     # Out-on-Pass items wait for the start date (outonpass/availability.py); Setup does not.
     from outonpass.availability import in_use as oop_in_use
     oop = oop_in_use()
@@ -294,11 +346,21 @@ def _flags(request, acting):
     f["veh_amb_note"] = veh and veh_access.may_note_ambulance(acting)
     f["veh_amb"] = veh and (veh_access.may_record_ambulance(acting) or f["veh_trips"])
     f["veh_setup"] = not veh and f["is_hr_admin"]  # before the start date: under HR Admin -> Settings, for set-up
+    # Incident Reports wait for their start date (incidents/availability.py); "Incident Settings" does not.
+    from incidents import access as inc_access
+    from incidents.availability import in_use as inc_in_use
+    inc = inc_in_use()
+    f["inc_mine"] = inc and f["has_employee"]
+    f["inc_area"] = inc and (inc_access.is_area_head(acting) or bool(inc_access.focal_kinds(acting)))
+    f["inc_log"] = inc and inc_access.reads_log(acting)
+    # COH: the tab is on their Dashboard, so no second link. PSO and Committee have no other way in.
+    from dashboard.permissions import can_view_safety, can_view_v2
+    f["inc_dash"] = bool(settings.DASHBOARD_V2 and can_view_safety(acting) and not can_view_v2(acting))
+    f["inc_pso"] = inc_access.is_pso(acting)
     # Per Diem and Liquidation (CLAUDE.md §27): the tracker for HR, the AO and the COH; "My Per Diem" once one exists.
     from perdiem.models import PerDiemRecord
-    from perdiem.rules import sees_tracker
+    from perdiem.rules import per_diem_trips, sees_tracker
     f["pd_tracker"] = sees_tracker(acting)
-    f["pd_mine"] = acting is not None and PerDiemRecord.objects.filter(trip__employee=acting).exists()
     # Recruitment, Phase 1 (CLAUDE.md §29).
     from recruitment.plantilla import sees_list as rec_sees_list
     from recruitment.requests import may_prepare_any as rec_may_prepare, sees_all as rec_sees_all
@@ -312,6 +374,9 @@ def _flags(request, acting):
     f["rec_postings"] = rec_sees_postings(acting)
     f["rec_applicants"] = rec_sees_applicants(acting)
     f["rec_nov_approver"] = acting is not None and acting.has_role(RoleAssignment.CHIEF_OF_HOSPITAL)
+    # fix-r5 item 4 (4-1 = B, 4-2 = A): only for people with a per diem record or an approved per diem trip
+    f["pd_mine"] = acting is not None and (PerDiemRecord.objects.filter(trip__employee=acting).exists()
+                                           or per_diem_trips().filter(employee=acting).exists())
     f["all"] = True
     return f
 
@@ -338,11 +403,17 @@ def sidebar_menu(request):
     user = getattr(request, "user", None)
     if user is None or not user.is_authenticated:
         return {}
+    with page_cache():  # only reads; shares the page's own cache when it is on
+        return _sidebar_menu(request, user)
+
+
+def _sidebar_menu(request, user):
     acting = get_acting_employee(user)
     flags = _flags(request, acting)
     counts = _queue_counts(acting, user, request) if (flags["approver"] or flags["correction_validator"]
                                                       or flags["jo_receiver"] or flags["veh_board"]
-                                                      or flags["veh_amb_note"]) else {}
+                                                      or flags["veh_amb_note"]
+                                                      or flags["inc_area"] or flags["inc_pso"]) else {}
     if flags.get("pm_mine"):  # Performance count bubbles, once per page (Round 1 issue 8, Decision 6A)
         from performance.home import menu_counts
 
@@ -391,7 +462,7 @@ def sidebar_menu(request):
                 g["open"] = g["current"] = True
     pages = [{"label": i["label"] if g["key"] in ("home",) else f"{g['label']}: {i['label']}", "url": i["url"]}
              for g in groups for i in g["items"]]
-    return {"nav_groups": groups, "nav_pages": pages, "quick_actions": _quick_actions(flags)}
+    return {"nav_groups": _add_sections(groups), "nav_pages": pages, "quick_actions": _quick_actions(flags)}
 
 
 def _quick_actions(flags):

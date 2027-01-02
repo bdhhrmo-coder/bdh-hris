@@ -34,7 +34,7 @@
   {% endif %}
   {% endif %}
   {% if batch.request_type == "TRAVEL" %}
-  <p><strong>Type of transport:</strong> {{ batch.transportation_allowed|default:"None requested" }}</p>
+  <p><strong>Mode of transport:</strong> {{ batch.transportation_allowed|default:"None requested" }}</p>
   {% if full_view and batch.status == "APPROVED" %}
   <p><a class="btn" href="{% url 'official_requests:print_batch_f59' batch.pk %}" target="_blank">Print F59 (Travel Authorization)</a></p>
   {% endif %}

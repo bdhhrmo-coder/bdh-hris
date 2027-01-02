@@ -180,7 +180,7 @@ def build_document(p):
                     "PENDING")
 
     # Part III - system check
-    others = rules.balance_minutes(e, p.pass_date.year, exclude_pk=p.pk)
+    others = rules.balance_minutes(e, p.pass_date.year, exclude_pk=p.pk, on=p.pass_date)
     c = _cells(rows[13])
     _put(c[1], rules.hm(others))
     _put(c[3], str(rules.passes_in_month(e, p.pass_date.year, p.pass_date.month)))

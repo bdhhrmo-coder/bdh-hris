@@ -75,7 +75,7 @@ class MinutesTests(TestCase):
     def test_grace_period_not_excess_but_charged(self):
         d = date(2027, 2, 3)
         self.assertEqual(rules.charged_minutes(at(d, 9, 0), at(d, 11, 5)), (125, 0))
-        self.assertEqual(rules.charged_minutes(at(d, 9, 0), at(d, 11, 6)), (126, 6))
+        self.assertEqual(rules.charged_minutes(at(d, 9, 0), at(d, 11, 6)), (126, 1))  # only the time beyond the grace (Memo 010, 7.4)
 
     def test_planned_minutes_past_midnight(self):
         self.assertEqual(rules.planned_minutes(time(23, 30), time(0, 45)), 75)

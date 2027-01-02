@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Patient Safety | Dashboard{% endblock %}
+{% block extra_head %}{% include "dashboard/v2/_head.html" %}{% endblock %}
+{% block content %}
+<div class="dv2-safety">
+{% include "dashboard/v2/_top.html" with heading="Patient Safety" %}
+
+<div class="dv2-tier-title"><h2>Incidents in {{ period_label }}</h2><span>by date of incident, logged reports only</span></div>
+<div class="dv2-cards tier-4">{% for c in period_cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}</div>
+
+<div class="dv2-tier-title"><h2>Follow-up now</h2><span>as of {{ as_of|date:"M j, Y" }}, reports of any year</span></div>
+<div class="dv2-cards tier-4">{% for c in now_cards %}{% include "dashboard/v2/_card.html" %}{% endfor %}</div>
+
+<p class="dv2-readnote">More reports can mean better reporting, not less safe care. No reports does not mean no harm. A frequent category shows where to look, not who or what caused it.</p>
+
+<div class="card chart-card">
+  <div class="svg-chart-wrap">{{ trend_chart }}</div>
+  {% if untracked %}<p class="dv2-small" style="margin:0">Grey months: not tracked, not zero. Kaagapay counts incidents from {{ tracked_from|date:"M j, Y" }}.</p>{% endif %}
+</div>
+
+{% if unclassified %}<div class="dv2-gaps"><div class="dv2-gap"><span class="ico" aria-hidden="true">!</span><span>{{ unclassified }} report{{ unclassified|pluralize }} in {{ period_label }} not yet classified by the Patient Safety Officer. Shown below as "Not yet classified".</span><span></span></div></div>{% endif %}
+
+{% for t in tables %}
+<div class="card">
+  <h2 class="mt-0">{{ t.title }}</h2>
+  <div class="dv2-dist">
+    <div class="svg-chart-wrap">{{ t.chart }}</div>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="{{ t.title }}, compared"><table class="dv2-table">
+      <thead><tr><th scope="col">{{ t.title|cut:"By "|capfirst }}</th>{% for h in heads %}<th scope="col" class="num">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in t.rows %}<tr><td>{{ r.name }}</td>{% for n in r.counts %}<td class="num">{{ n|default_if_none:"—" }}</td>{% endfor %}</tr>{% endfor %}
+      <tr class="dv2-total"><td>Total</td>{% for n in t.total %}<td class="num">{{ n|default_if_none:"—" }}</td>{% endfor %}</tr></tbody>
+    </table>
+    <p class="dv2-small">{% if t.none %}No reports in the {{ t.none }} other{{ t.none|pluralize:" choice, choices" }} of this list. {% endif %}A dash means not tracked, not zero.</p></div>
+  </div>
+</div>
+{% endfor %}
+
+<div class="dv2-two">
+  <div class="card">
+    <h2 class="mt-0">Open reviews now</h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Open reviews now"><table class="dv2-table">
+      <thead><tr><th scope="col">Review level</th>{% for h in review_heads %}<th scope="col" class="num">{{ h }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in reviews.rows %}<tr><td>{{ r.name }}</td>{% for n in r.counts %}<td class="num">{{ n }}</td>{% endfor %}</tr>{% endfor %}
+      <tr class="dv2-total"><td>Total</td>{% for n in reviews.total %}<td class="num">{{ n }}</td>{% endfor %}</tr></tbody>
+    </table></div>
+    <p class="dv2-small">Corrective and preventive actions are not recorded in Kaagapay. They are followed in the SIR and Action Tracker.</p>
+  </div>
+  <div class="card">
+    <h2 class="mt-0">Repeated in the same area</h2>
+    {% if repeated %}<div class="table-scroll" tabindex="0" role="region" aria-label="Repeated in the same area"><table class="dv2-table">
+      <thead><tr><th scope="col">Category</th><th scope="col">Area</th><th scope="col" class="num">Reports</th><th scope="col">Latest</th></tr></thead>
+      <tbody>{% for r in repeated %}<tr><td>{{ r.category }}</td><td>{{ r.area }}</td><td class="num">{{ r.count }}</td><td>{{ r.latest|date:"M j, Y" }}</td></tr>{% endfor %}</tbody>
+    </table></div>{% else %}<p class="muted">None.</p>{% endif %}
+    <p class="dv2-small">The same category {{ repeated_from }} or more times in one area, {{ since|date:"M j, Y" }} to today.</p>
+  </div>
+</div>
+
+<p class="dv2-small no-print"><a class="btn-secondary btn-sm" href="?{{ query }}{% if query %}&amp;{% endif %}format=xlsx" title="The download is recorded in the access log">Download counts as Excel</a> Select a card to see its reports. For the monthly tables and the printed report, open the <a href="{% url 'incidents:summary' %}?year={{ f_year }}">Incident Summary</a>.</p>
+</div>
+{% endblock %}

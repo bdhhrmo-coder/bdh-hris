@@ -8,6 +8,7 @@ class AccountsConfig(AppConfig):
     def ready(self):
         # Part A (2026-11-27): note on each new action row whether its actor
         # acted as OIC (display only; see accounts/processors.py).
-        from . import processors
+        from . import page_cache, processors
 
         processors.connect()
+        page_cache.connect()

@@ -181,14 +181,12 @@ class SlipAndCalendarTests(TestCase):
         vr = standalone(c, c.labhead, self.day)
         url = reverse("vehicles:slip", args=[vr.pk])
         self.client.force_login(c.labhead.user)
-        self.assertEqual(self.client.get(url).status_code, 404)  # not yet assigned
+        self.assertEqual(self.client.get(url).status_code, 404)  # not yet approved
         services.approve(vr, c.ao, c.ao.user)
         services.assign(vr, c.disp, c.disp.user, c.van, c.drv)
-        r = self.client.get(url)
-        self.assertContains(r, "Vehicle Trip Slip")
-        self.assertContains(r, vr.reference)
-        self.assertContains(r, "Van 1")
-        self.assertNotContains(r, "Form No")
+        r = self.client.get(url)  # fix-r5 item 7: the slip is now the F06 PDF (more in test_f06)
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertIn(vr.reference, r["Content-Disposition"])
         self.assertContains(self.client.get(reverse("vehicles:detail", args=[vr.pk])), "Print trip slip")
         self.client.force_login(c.nurse.user)  # not on the trip, not a supervisor of the requester
         self.assertEqual(self.client.get(url).status_code, 404)

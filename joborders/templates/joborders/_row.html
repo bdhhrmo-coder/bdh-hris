@@ -1,0 +1,18 @@
+{% load ui badges boards %}{# One job order on a list (fix-r5 item 3: in its own tbody so the board can swap it after an action). #}{% with j=row.0|default:row %}
+<tbody id="{{ act_board|default:'jo' }}-{{ j.reference|slugify }}">
+{% if gone %}
+  <tr class="board-msg-row"><td colspan="{% if show_due %}7{% else %}6{% endif %}" role="status"><span class="board-ok">{{ board_msg }}</span> <a href="{% url 'joborders:detail' j.pk %}">Open {{ j.reference }}</a></td></tr>
+{% else %}
+  <tr>
+    <td><a href="{% url 'joborders:detail' j.pk %}">{{ j.reference }}</a></td>
+    <td>{% if j.is_pm %}{{ j.pm_scheduled_date|date:"M d, Y" }} <small class="muted">(PM)</small>{% else %}{% filed j short=1 %}{% endif %}</td>
+    <td>{{ j.office }}</td>
+    <td>{{ j.service_type.name }}{% if j.location %}<br><small class="muted">{{ j.location }}</small>{% endif %}</td>
+    <td>{% if j.priority == "EMERGENCY" %}<strong class="jo-clock-overdue">Emergency</strong>{% else %}{{ j.get_priority_display }}{% endif %}</td>
+    {% if show_due %}<td>{% if row.2 %}{{ row.2|date:"M d, g:i A" }}{% endif %}{% if row.1 == "overdue" %}<br><small class="jo-clock-overdue">Overdue</small>{% elif row.1 == "paused" %}<br><small class="muted">On hold (clock paused)</small>{% endif %}</td>{% endif %}
+    <td>{% stage_badge j %}{% if j.technician %}<br><small class="muted">Technician: {{ j.technician|short_name }}</small>{% endif %}{% last_action j as la %}{% if la %}<br><small class="muted">{{ la }}</small>{% endif %}</td>
+  </tr>
+  {% if board_msg or board_error %}<tr class="board-msg-row"><td colspan="{% if show_due %}7{% else %}6{% endif %}" role="status">{% if board_error %}<span class="board-err">{{ board_error }}</span>{% else %}<span class="board-ok">{{ board_msg }}</span>{% endif %}</td></tr>{% endif %}
+  {% if act_board %}{% row_actions j as ra %}{% if show_due %}{% include "components/board_row_actions.html" with ra=ra board=act_board cols=7 %}{% else %}{% include "components/board_row_actions.html" with ra=ra board=act_board cols=6 %}{% endif %}{% endif %}
+{% endif %}
+</tbody>{% endwith %}

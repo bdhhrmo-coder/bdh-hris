@@ -102,7 +102,7 @@ and role assignments from inside the app afterward.
 .venv\Scripts\python serve.py
 ```
 
-You should see `BDH HRIS: serving on http://0.0.0.0:8000 (4 threads)`.
+You should see `BDH HRIS: serving on http://0.0.0.0:8000 (8 threads)`.
 From another machine on the same network, browse to
 `http://<server-hostname-or-ip>:8000/hris/login/` and confirm the login page
 loads with the BDH logo and styling (not a plain, unstyled page - if it
@@ -282,27 +282,35 @@ keep the server on Manila time.
 project folder (Task Scheduler starts in `C:\Windows\System32`), runs the
 command, and appends its output and exit code to
 `logs\scheduled-jobs.log`. `manage.py` loads `.env` from its own folder, so
-the jobs use the same database as the service. Register them once, from an
-elevated prompt:
+the jobs use the same database as the service.
+
+Register all of them with one script, from an **elevated** (Run as
+Administrator) PowerShell prompt. Run it again after any update that adds a
+job; a job with the same name is replaced, so nothing is doubled:
 
 ```powershell
-schtasks /create /tn "BDH HRIS CTO year-end"          /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_year_end"            /sc daily /st 00:30 /ru SYSTEM
-schtasks /create /tn "BDH HRIS CTO separation lapse"  /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_separation_lapse"    /sc daily /st 00:45 /ru SYSTEM
-schtasks /create /tn "BDH HRIS CTO carry-over reminders" /tr "C:\BDH-HRIS\scripts\run_manage.bat cto_carryover_reminders" /sc daily /st 07:00 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Performance finalize"   /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_finalize"           /sc daily /st 01:00 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Performance reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat pm_reminders"          /sc daily /st 07:15 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Forced Leave reminder" /tr "C:\BDH-HRIS\scripts\run_manage.bat forced_leave_reminder" /sc daily /st 07:20 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Job Orders daily"     /tr "C:\BDH-HRIS\scripts\run_manage.bat jo_daily"              /sc daily /st 06:30 /ru SYSTEM
-schtasks /create /tn "BDH HRIS License reminders"   /tr "C:\BDH-HRIS\scripts\run_manage.bat license_reminders"     /sc daily /st 06:45 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Per diem reminders"  /tr "C:\BDH-HRIS\scripts\run_manage.bat per_diem_reminders"    /sc daily /st 06:50 /ru SYSTEM
-schtasks /create /tn "BDH HRIS Purge form drafts"   /tr "C:\BDH-HRIS\scripts\run_manage.bat formkit_purge_drafts"  /sc daily /st 06:55 /ru SYSTEM
+cd C:\BDH-HRIS\deploy\windows
+powershell -ExecutionPolicy Bypass -File .\register_jobs.ps1
 ```
+
+To see when each job (and the nightly backup) last ran and whether it worked,
+changing nothing:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\register_jobs.ps1 -Status
+```
+
+`OK` = worked; `Not run yet` is normal on the first day; for `FAILED`, open
+`logs\scheduled-jobs.log`. This replaces the earlier list of
+`schtasks /create` lines, which failed when the project folder has a space in
+its name and skipped a job when the server was off at that hour.
 
 | Job | Command | When | What it does |
 |---|---|---|---|
 | CTO year-end | `cto_year_end` | **Daily, 00:30**; does nothing until Dec 17 each year | For credit whose Dec 15 use deadline has passed (and whose Dec 16 reason deadline has passed): carries it over if the COH approved a reason, holds it (not usable) while a reason waits on the COH, otherwise forfeits it and tells the employee. Also closes out credit whose deadline passed in an earlier year (e.g. a separating employee whose status was cleared after Dec 17). Skips separating employees. Running daily makes it self-heal if the server was off on Dec 17. |
 | Separation lapse | `cto_separation_lapse` | Daily, **00:45** | For employees whose last day of service has passed: lapses their remaining CTO credit and any CTO claim still in the approval chain. Safe to run again. |
 | Performance finalize | `pm_finalize` | Daily, **01:00** | COSP evaluation periods are planned from the contracts and opened 5 days before they end (raters are notified then). Performance results past the 5-working-day contest window become Final; deductions past their review window become Final; development-plan check-ins still not recorded 5 working days after their date are marked missed and an X7 incident is filed against the supervisor (it then follows the normal route). Also runs when the results pages open. |
+| Dashboard month figures | `dashboard_snapshot --if-missing` | Daily, **01:15**; saves once a month | Saves the finished month's Dashboard figures for the Trends page, the first night it runs in a new month. Does nothing if the month is already saved or `BDH_HRIS_DASHBOARD_V2` is off. |
 | Performance reminders | `pm_reminders` | Daily, **07:15** | One in-app reminder per rater at 50% and 80% of the rating time and 2 days before the due date; check-in reminders to the supervisor and employee 2 days before. |
 | Forced Leave reminder | `forced_leave_reminder` | Daily, **07:20**; acts only on Dec 1 | Tells the HR Administrators how many Regular staff with 10 or more VL days have taken fewer than 5 Forced Leave days this year, with a link to the Leave Balance Report (filter "Only staff short of Forced Leave"). Nothing is deducted. Test any day with `--now`. |
 | Job Orders daily | `jo_daily` | Daily, **06:30** | Does nothing before the Job Order start date (`BDH_HRIS_JOB_ORDER_START`). Then: creates the preventive maintenance job orders whose date has come (already approved, for GSU / ICTU to assign); tells the AO and GSU / ICTU once about each job order past its target; reminds the office on working days 2 and 5 after work is marked done (it never closes a job order by itself). Safe to run again. |
@@ -323,6 +331,49 @@ step checks those old tables: if they hold any rows, `migrate` stops with a
 message and no CTO data is changed. In that case take a backup and talk to
 the project owner. Existing CTO credit is entered as opening lines
 (HR Administration -> CTO Opening Balances), not migrated.
+
+## 8b. Speed check (load test)
+
+**Test PC only.** One command; it refuses to run unless `.env` says `BDH_HRIS_TEST_SYSTEM=1`. It makes its own
+database (`hris_loadtest_check`) with 200 made-up staff, removes it at the end, and never touches the usual one:
+
+```powershell
+.venv\Scripts\python.exe scripts\load_check.py --admin-user postgres
+```
+
+It asks for the `postgres` password, then takes about 5 minutes: 5 people printing at once, 30 and 60 people signing in,
+opening pages, filing, approving, printing and opening reports, and two people acting on the same request at the same
+second. **Pass:** the last line says `LOAD CHECK: PASSED` (95 of 100 pages within 5 seconds, errors under 0.5%, every
+simultaneous action counted once).
+
+## 8c. Server check (go-live validation and daily monitoring)
+
+**Go-live validation, test PC only**, about 15 to 20 minutes, from an elevated (Run as Administrator) PowerShell in the
+project folder:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\server_check.ps1 -Full -AdminUser postgres
+```
+
+It writes down the PC's specifications, checks `.env` and the number of threads really running, restarts the service,
+registers the 11 daily jobs twice and runs each of them twice, makes a backup and restores it into a separate database,
+and runs the speed check above. Send the report it names on its last line (`logs\server_check_<date>.txt`); it holds no
+passwords, keys or employee data.
+
+**Every working morning on the live server** (first month; then weekly), one minute, reads only:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\server_check.ps1
+```
+
+| The last lines say | Do this |
+|---|---|
+| `ALL OK` | Nothing |
+| Service or login page | `Restart-Service BDH-HRIS`; if it does not stay up, read the end of `logs\service-stderr.log` |
+| A daily job | Read its lines in `logs\scheduled-jobs.log`, fix the cause, then Task Scheduler -> the job -> Run. Running a job again is safe |
+| Backup | Run `scripts\run_backup.bat` and read `backup.log`. No update to the system until a backup works |
+| Space on drive | Copy old backups to another drive, then clear them |
+| Errors | Send the last lines of `logs\service-stderr.log` (date and time are on each line) |
 
 ## 9. Day-to-day operations
 
@@ -355,13 +406,27 @@ git pull
 nssm restart BDH-HRIS
 ```
 
-**Restoring from a backup** (disaster recovery - test this once in a
-non-production environment so it isn't the first time you're doing it
-during an actual incident):
+**Restoring from a backup** goes into a **new, empty** database. The damaged one is kept until everything is checked.
+(`scripts\restore_test.py` proves that a backup can be restored without changing anything; run it once a month.)
 
 ```powershell
-psql -h localhost -U bdh_hris -d bdh_hris -f "D:\BDH-HRIS-Backups\hris_backup_2026-09-26_020000.sql"
+Stop-Service BDH-HRIS
+createdb -h localhost -U postgres -O bdh_hris -T template0 -E UTF8 bdh_hris_restored
+psql -h localhost -U bdh_hris -d bdh_hris_restored -v ON_ERROR_STOP=1 -f "D:\BDH-HRIS-Backups\hris_backup_<date>.sql"
+# In .env: BDH_HRIS_DB_NAME=bdh_hris_restored   (write down the old name)
+Start-Service BDH-HRIS
 ```
+
+Copy back `secure_media` from the same night, run `manage.py check_hr_documents`, sign in and look at one leave and one
+balance. Work entered after that backup is not in it: tell the offices from which time to enter it again.
+
+**Going back to the version before an update (rollback):**
+
+1. *Before anyone has used the new version* (the same evening): stop the service, `git checkout <old branch or commit>`,
+   restore the backup made just before the update (above), then `collectstatic --noinput` and start the service.
+   `collectstatic` is needed in both directions, or pages show an error.
+2. *After real work was entered in the new version:* do not restore the old backup, because that work would be lost. Fix
+   the fault in the new version. If it cannot wait, stop the service and use the paper forms.
 
 ## 9a. Version number (fixed rule, owner decision 2026-12-09)
 
@@ -446,6 +511,8 @@ open items the project owner already flagged:
 - [ ] Rebooted the server once and confirmed the BDH-HRIS service comes
       back up on its own, with no one needing to log in and start it
 - [ ] Set the server's power plan to **never sleep**
+- [ ] On the test PC, `server_check.ps1 -Full` ended with `ALL OK` (section 8c); on the live server, the check without
+      `-Full` did too
 - [ ] Deleted every test account (`test.*`) and any sample data before
       loading real employees
 

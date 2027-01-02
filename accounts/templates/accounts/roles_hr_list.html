@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}User Accounts and Roles{% endblock %}
+{% block content %}
+<h1>User Accounts and Roles</h1>
+<p class="muted">Add or end a person's role. Accounts, passwords, Employee IDs and active status stay with the System Administrator.</p>
+<div class="card">
+  <form method="get" class="filter-bar">
+    <label for="q">Search <input type="text" id="q" name="q" value="{{ query }}" placeholder="Name or Employee ID"></label>
+    <label for="role">Role
+      <select id="role" name="role"><option value="">All</option>
+        {% for code, name in roles %}<option value="{{ code }}"{% if code == selected_role %} selected{% endif %}>{{ name }}</option>{% endfor %}
+      </select></label>
+    <button type="submit">Filter</button>
+  </form>
+</div>
+<div class="card"><div class="table-scroll">
+<table>
+  <tr><th>Employee ID</th><th>Name</th><th>Position</th><th>Roles</th><th></th></tr>
+  {% for e in people %}
+  <tr>
+    <td>{{ e.employee_id }}</td><td>{{ e.full_name }}</td><td>{{ e.position|default:"—" }}</td>
+    <td>{% for ra in e.live_roles %}<div>{{ ra.scope_label }}{% if ra.is_oic %} (OIC){% endif %}{% if ra.start_date and ra.start_date > today %} <span class="muted">from {{ ra.start_date|date:"M d, Y" }}</span>{% endif %}</div>{% empty %}<span class="muted">No role line</span>{% endfor %}</td>
+    <td><a href="{% url 'roles_hr_detail' e.pk %}" class="btn btn-sm">Update roles</a></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5" class="empty-note">No results found.</td></tr>
+  {% endfor %}
+</table>
+</div></div>
+{% endblock %}

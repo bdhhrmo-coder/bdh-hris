@@ -8,6 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 
+from accounts.one_at_a_time import one_at_a_time
 from documents.requirements import requirement_status_for
 from employees.models import Employee
 
@@ -27,6 +28,7 @@ from .claims import (
     claimable_ot_lines,
     correct_day_type,
     create_exception_claim,
+    preview_with_caps,
     submission_errors,
     submit_claim,
 )
@@ -36,6 +38,7 @@ from .forms import (
     ExceptionClaimForm,
     ManualClaimLineForm,
     OpeningLineForm,
+    SeparationDateForm,
     SeparationForm,
     OTClaimLineForm,
 )
@@ -52,7 +55,7 @@ from .models import (
 )
 from .notifications import notify_status_change
 from .opening import add_opening_line, can_enter_opening, entry_is_open, opening_entry_actors, void_opening_line
-from . import carryover
+from . import caps, carryover
 from .separation import can_set_separation, is_separating, set_separation
 from .permissions import (
     UNIT_STEP,
@@ -181,13 +184,20 @@ def claim_detail(request, pk):
             line_form = OTClaimLineForm(ot_lines=claimable_ot_lines(claim.employee))
         else:
             line_form = ManualClaimLineForm()
-    lines = list(claim.lines.select_related("ot_line"))
+    # Until it is approved, the page shows what would be credited today, caps applied (cto/caps.py).
+    if claim.status in (RoutedRecord.DRAFT, RoutedRecord.PENDING, RoutedRecord.RETURNED):
+        lines = preview_with_caps(claim, today)
+    else:
+        lines = list(claim.lines.select_related("ot_line"))
     for line in lines:
         line.filing_deadline = filing_deadline_for(line.work_date)
     return render(request, "cto/claim_detail.html", {
         "claim": claim,
         "lines": lines,
         "line_form": line_form,
+        "caps": caps.summary(claim, lines, claim.approved_on or today) if lines else None,
+        "other_pending": (CTOClaim.objects.filter(employee=claim.employee, status=RoutedRecord.PENDING)
+                          .exclude(pk=claim.pk) if claim.status == RoutedRecord.PENDING else []),
         "editable": editable,
         "submission_errors": submission_errors(claim, today) if editable else [],
         "requirement_status": requirement_status_for(claim),
@@ -200,6 +210,7 @@ def claim_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(CTOClaim)
 def claim_action(request, pk):
     if request.method != "POST":
         return redirect("cto:claim_detail", pk=pk)
@@ -260,8 +271,9 @@ def _fk_embedded(which, form):
     """Kaagapay form framework (key "cto_hr"): the short HR form in the shared look; same fields and POST."""
     from formkit.spec import embedded
 
-    from .formspec_hr import OPENING_SPEC, SEPARATION_SPEC
-    ctx = embedded("cto_hr", OPENING_SPEC if which == "opening" else SEPARATION_SPEC, form)
+    from .formspec_hr import OPENING_SPEC, SEPARATION_DATE_SPEC, SEPARATION_SPEC
+    spec = {"opening": OPENING_SPEC, "separation": SEPARATION_SPEC, "separation_date": SEPARATION_DATE_SPEC}[which]
+    ctx = embedded("cto_hr", spec, form)
     return {"fk_form": ctx} if ctx else {}
 
 
@@ -365,8 +377,27 @@ def separation(request):
     actor = _employee_or_403(request)
     if not can_set_separation(actor):
         raise PermissionDenied("Only HR can set a separation status.")
-    form = SeparationForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
+    # Second form on the page: the actual date of separation, HR only (owner 2026-12-23, employees/separation.py).
+    from employees.separation import can_record_separation_date, set_separation_date
+    may_date = can_record_separation_date(actor)
+    is_date = request.method == "POST" and request.POST.get("what") == "date"
+    if is_date and not may_date:
+        raise PermissionDenied("Only HR can record a separation date.")
+    form = SeparationForm(None if is_date else request.POST or None)
+    date_form = SeparationDateForm(request.POST if is_date else None, prefix="date") if may_date else None
+    if is_date and date_form.is_valid():
+        d = date_form.cleaned_data
+        try:
+            changed = set_separation_date(actor, d["employee"], d["separation_date"], d["reason"], request.user)
+        except ValidationError as exc:
+            date_form.add_error(None, exc)
+        else:
+            if changed:
+                messages.success(request, f"Separation date saved for {d['employee'].full_name}.")
+            else:
+                messages.info(request, "No change: that date is already on record.")
+            return redirect("cto:separation")
+    if request.method == "POST" and not is_date and form.is_valid():
         try:
             set_separation(actor, form.cleaned_data["employee"], form.cleaned_data["separation_status"],
                            form.cleaned_data["last_day_of_service"], form.cleaned_data["reason"], request.user)
@@ -379,6 +410,11 @@ def separation(request):
         "form": form,
         "separating": _with_recorder(Employee.objects.exclude(separation_status="").order_by("last_day_of_service")),
         **_fk_embedded("separation", form),
+        "date_form": date_form,
+        "fk_date_form": _fk_embedded("separation_date", date_form).get("fk_form") if date_form else None,
+        "separated": (Employee.objects.filter(separation_date__isnull=False).select_related("user")
+                      .order_by("-separation_date")[:50]
+                      if may_date else []),
     })
 
 
@@ -402,7 +438,15 @@ def my_cto(request):
     from leave.balance_panels import cto_panel
 
     employee = _employee_or_403(request)
+    today = timezone.localdate()
+    hours = caps.unused_hours(employee)
     return render(request, "cto/my_cto.html", {
+        "caps_on": caps.in_force(today),
+        "cap_hours": caps.hours_text(hours),
+        "cap_level": caps.level(hours),
+        "month_hours": caps.hours_text(caps.month_hours(employee, today.year, today.month)),
+        "monthly_cap": settings.CTO_MONTHLY_CAP_HOURS,
+        "balance_cap": settings.CTO_BALANCE_CAP_HOURS,
         "balance": compute_available_cto_balance(employee),
         "cto_panel": cto_panel(employee),
         "applications": employee.cto_usage_applications.all(),
@@ -500,6 +544,7 @@ def cto_queue(request):
 
 
 @login_required
+@one_at_a_time(CTOUsageApplication)
 def cto_action(request, pk):
     """Single POST endpoint for every CTO usage routing step. Approval needs
     no balance check: the days were held against credit lines at filing.
@@ -597,6 +642,7 @@ def cto_detail(request, pk):
 
 
 @login_required
+@one_at_a_time(CTOUsageApplication)
 def cto_cancel(request, pk):
     """The filer cancels their own pending CTO application; the credit held
     for it is released (Part 2, owner 2026-11-19)."""

@@ -51,15 +51,15 @@ class HomeCardsTests(TestCase):
         lab = Section.objects.get(name="Laboratory Section")
         self.assertEqual(self.labels(person("hcsup", R.SUPERVISOR, section=lab)),
                          ["My HR Summary", "Announcements", "My Pending Actions", "My Requests",
-                          "My Duty Schedule", "For my role", "Calendar", "Scheduled Activities",
-                          "HR Services"])
+                          "My Duty Schedule", "Calendar", "Scheduled Activities",
+                          "HR Services", "For my role"])
 
     def test_hr_ao_coh(self):
         for role in (R.HR_ADMINISTRATOR, R.ADMINISTRATIVE_OFFICER, R.CHIEF_OF_HOSPITAL):
             self.assertEqual(self.labels(person(f"hc{role[:8].lower()}", role)),
                              ["My HR Summary", "Announcements", "My Pending Actions", "My Requests",
-                          "My Duty Schedule", "For my role", "Calendar", "Scheduled Activities",
-                          "HR Services"])
+                          "My Duty Schedule", "Calendar", "Scheduled Activities",
+                          "HR Services", "For my role"])
 
     def test_ictu_and_system_admin(self):
         self.client.force_login(person("hcsys", R.SYSTEM_ADMINISTRATOR).user)

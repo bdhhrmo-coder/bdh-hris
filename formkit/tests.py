@@ -153,3 +153,80 @@ class CompletionRingTests(TestCase):
             self.assertNotIn(word, js + shell)
         self.assertIn("if (total >= 15) this.long = true;", js)
         self.assertIn("prefers-reduced-motion", (root / "static/css/formkit.css").read_text())
+
+
+class ReviewStepAlwaysCurrentTests(TestCase):
+    """Fix 2026-12-23: the review step kept the first date picked (Jan 23) after it was changed (Jan 19), because
+    it redrew only when the completion % moved, and it dropped rows that share a label. The redraw itself runs in
+    the browser; these checks keep the two causes from coming back."""
+
+    def test_review_redraws_on_every_change_not_only_when_the_percent_moves(self):
+        from django.contrib.staticfiles import finders
+        with open(finders.find("js/formkit.js"), encoding="utf-8") as f:
+            js = f.read()
+        compute = js.split("    compute() {")[1].split("    clearError(")[0]
+        self.assertIn("this.rev += 1;", compute)
+        for name in ("missingList() {", "    review() {"):
+            body = js.split(name)[1][:200]
+            self.assertIn("void this.rev;", body)
+        self.assertNotIn("void this.pct", js)
+
+    def test_rows_sharing_a_label_are_all_listed(self):
+        from django.template.loader import get_template
+        with open(get_template("formkit/_review.html").origin.name, encoding="utf-8") as f:
+            html = f.read()
+        self.assertNotIn(':key="row.label"', html)
+        self.assertNotIn(':key="m.fid"', html)
+
+
+@override_settings(INCIDENTS_START_DATE=None)
+class FormFirstLayoutTests(TestCase):
+    """The wide form-first layout (owner 2026-12-24, CLAUDE.md §37): on for every form, look only."""
+
+    def setUp(self):
+        self.emp = make_employee("widereg", "WD-1", date_hired=date(2018, 1, 1))
+        self.client.force_login(self.emp.user)
+        self.incident = reverse("incidents:new")
+
+    def html(self, url, *keys):
+        with override_settings(FORMKIT_WIDE_FORMS=keys):
+            return self.client.get(url).content.decode()
+
+    def test_every_form_is_on_by_default(self):
+        """Owner 2026-12-24: all forms before go-live, not in phases."""
+        from django.conf import settings
+        self.assertEqual(settings.FORMKIT_WIDE_FORMS, ("all",))
+        on = self.client.get(self.incident).content.decode()
+        self.assertIn('class="fk fk-formfirst"', on)
+        self.assertIn('aria-controls="fk-side-body"', on)
+        for url in ("leave:leave_apply", "exchange:exchange_apply", "cto:cto_apply"):
+            self.assertIn("fk-formfirst", self.client.get(reverse(url)).content.decode(), url)
+
+    def test_one_form_can_go_back_on_its_own(self):
+        leave = reverse("leave:leave_apply")
+        self.assertNotIn("fk-formfirst", self.html(leave, "all", "-leave"))
+        self.assertIn("fk-formfirst", self.html(self.incident, "all", "-leave"))
+
+    def test_leave_balance_shows_once_and_first_in_the_summary(self):
+        leave = reverse("leave:leave_apply")
+        for keys in ((), ("all",)):
+            self.assertEqual(self.html(leave, *keys).count("<h3>My balance</h3>"), 1, keys)
+        wide = self.html(leave, "all")
+        self.assertLess(wide.index("<h3>My balance</h3>"), wide.index('<dl class="fk-facts">\n          <div><dt>Reference</dt>'))
+
+    def test_same_fields_labels_and_required_marks_on_or_off(self):
+        import re
+        from formkit.testing import field_names
+
+        def read(html):
+            return (field_names(html), re.findall(r'data-fk-field="([^"]*)" data-fk-label="([^"]*)"', html),
+                    html.count("data-fk-required"), re.findall(r'data-fk-section="([^"]*)"', html))
+        for url, key in ((self.incident, "incident"), (reverse("leave:leave_apply"), "leave"),
+                         (reverse("exchange:exchange_apply"), "exchange")):
+            self.assertEqual(read(self.html(url)), read(self.html(url, key)), key)
+            self.assertIn("fk-formfirst", self.html(url, key))
+
+    def test_blank_setting_brings_the_earlier_layout_back(self):
+        off = self.html(self.incident)
+        self.assertNotIn("fk-formfirst", off)
+        self.assertNotIn("fk-side-switch", off)

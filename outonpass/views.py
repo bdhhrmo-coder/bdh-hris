@@ -242,7 +242,8 @@ def act(request, pk):
             problems = []
             if routing.is_supervisor_step(p):
                 if not data["confirmed_coverage"]:
-                    problems.append("Confirm that the unit can be covered.")
+                    problems.append("Confirm that the unit can be covered and that no more than 2 of its employees "
+                                    "will be out at the same time.")
                 if not data["confirmed_no_surge"]:
                     problems.append("Confirm that there is no surge or Code activation.")
                 if p.kind == P.THIRD and not data["covering_staff"].strip():
@@ -330,7 +331,7 @@ def tap(request, pk):
             gate.tap_in(p, request.user)
             msg = f"Welcome back. Tapped in at {timezone.localtime(p.tapped_in_at):%I:%M %p}; " \
                   f"{rules.hm(p.minutes_charged)} charged."
-            if p.excess_minutes or p.over_balance_minutes:
+            if p.uncovered_minutes:
                 msg += " Part of this time is not covered by the pass; HR will see it."
             messages.success(request, msg)
     return redirect("outonpass:detail", pk)
@@ -502,6 +503,18 @@ def monthly_report(request):
     if not _can_view_report(acting):
         raise PermissionDenied("The Out-on-Pass report is for HR, the AO and the Chief of Hospital.")
     today = timezone.localdate()
+    if request.GET.get("balances") in ("xlsx", "pdf"):
+        # Year-end balances of all staff, kept as a print or PDF (Memorandum No. 010, s. 2026, 12.3).
+        try:
+            year = int(request.GET.get("year", today.year))
+            date(year, 1, 1)
+        except ValueError:
+            year = today.year
+        table = report.balances_table(year)
+        name = f"out_on_pass_balances_{year}"
+        if request.GET["balances"] == "xlsx":
+            return _xlsx_response(name, [(f"Balances {year}", table[1], table[2])])
+        return _pdf_response(name, f"{branding.short()} &mdash; Out-on-Pass Balances, {year}", [table])
     try:
         year, month = (int(x) for x in request.GET.get("month", f"{today:%Y-%m}").split("-"))
         date(year, month, 1)
