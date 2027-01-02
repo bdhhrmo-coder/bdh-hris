@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ p.vacancy_id }} Appointment Recommendation{% endblock %}
+{% block content %}
+<div class="no-print split-row spread"><p><a href="{% url 'recruitment:selection' p.pk %}">&larr; Deliberation and selection</a></p><button type="button" onclick="window.print()">Print</button></div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head"><img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">APPOINTMENT RECOMMENDATION FORM</h1><p class="mt-0 field-help">BDH-ADM-HR-01F07</p></div></header>
+  {% if s.status == "RETURNED" or s.status == "CANCELLED" %}<p class="msg error">{{ s.get_status_display }}. Not valid for appointment.</p>{% endif %}
+  <table>
+    <tr><th style="width:35%">Recommended appointee</th><td>{{ s.application.applicant.full_name }} ({{ s.application.control_no }})</td></tr>
+    <tr><th>Position title / Item No.</th><td>{{ p.position_title }}{% if p.item_no %} / {{ p.item_no }}{% endif %}</td></tr>
+    <tr><th>Salary / job grade</th><td>{% if p.salary_grade %}SG {{ p.salary_grade }}{% endif %}{% if p.salary %} {{ p.salary }}{% endif %}{% if not p.salary and not p.salary_grade %}—{% endif %}</td></tr>
+    <tr><th>Nature of appointment</th><td>{{ s.get_nature_display }}{% if s.nature_other %}: {{ s.nature_other }}{% endif %}</td></tr>
+    <tr><th>Rank in CAR</th><td>{{ line.rank|default:"—" }}</td></tr>
+    <tr><th>Total score (CAR)</th><td>{{ line.total|default:"—" }}</td></tr>
+    <tr><th>Recommended effectivity date</th><td>{{ s.effective_on|date:"F j, Y" }}</td></tr>
+  </table>
+  <h2>Basis for recommendation</h2>
+  <p>{% if s.basis == "TOP" %}&#9746;{% else %}&#9744;{% endif %} Applicant is the top-ranked candidate in the Comparative Assessment Result.<br>
+     {% if s.basis == "DEEP" %}&#9746;{% else %}&#9744;{% endif %} Applicant is not top-ranked but is being recommended pursuant to deep selection / comparative ranking (justification below).<br>
+     {% if s.basis == "NEXT_IN_RANK" %}&#9746;{% else %}&#9744;{% endif %} Applicant is a qualified next-in-rank employee.</p>
+  {% if s.justification %}<p>Justification: {{ s.justification|linebreaksbr }}</p>{% endif %}
+  <h2>Compliance checklist</h2>
+  <p>{% for label, ok, note in checks %}{% if ok %}&#9746;{% else %}&#9744;{% endif %} {{ label }}{% if note %} ({{ note }}){% endif %}<br>{% endfor %}</p>
+  <p>Recommendation: The Administrative Officer recommends the above-named applicant for appointment to the position indicated, subject to the approval of the Chief of Hospital{% if plantilla %} and appointment by the Governor{% endif %}.</p>
+  <table class="mt-1"><tr><th>Recommended by (Administrative Officer)</th><th>Approved by (Chief of Hospital)</th></tr><tr>
+    <td>{% if stamps.recommended %}<div class="nov-stamp">Digitally processed: {{ stamps.recommended.name }}<br>{{ stamps.recommended.position }}<br>{{ stamps.recommended.when|date:"M j, Y g:i A" }}</div>{% else %}PENDING{% endif %}</td>
+    <td>{% if stamps.approved %}<div class="nov-stamp">Digitally approved: {{ stamps.approved.name }}<br>{{ stamps.approved.position }}<br>{{ stamps.approved.when|date:"M j, Y g:i A" }}</div>{% else %}PENDING{% endif %}</td></tr></table>
+  {% if plantilla and s.forwarded_on %}<p>Forwarded to the Capitol {{ s.forwarded_on|date:"F j, Y" }}{% if s.forward_ref %}, ref. {{ s.forward_ref }}{% endif %}.{% if s.capitol_on %} {{ s.get_status_display }} {{ s.capitol_on|date:"F j, Y" }}{% if s.capitol_ref %}, ref. {{ s.capitol_ref }}{% endif %}.{% endif %}</p>{% endif %}
+  <p class="field-help">Processed electronically through Kaagapay. Printed {{ printed_at|date:"M j, Y g:i A" }}.</p>
+</div>
+{% endblock %}

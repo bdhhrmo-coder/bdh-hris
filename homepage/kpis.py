@@ -332,6 +332,8 @@ def waiting_for_me(acting_employee, user):
     items.append(("Recruitment requests", rec_waiting(acting_employee, user), "recruitment:requests"))
     from recruitment.postings import waiting_count as nov_waiting  # Phase 2: the COH approves the notice (P2)
     items.append(("Notices of Vacancy", nov_waiting(acting_employee, user), "recruitment:postings"))
+    from recruitment.selection import waiting_count as sel_waiting  # Phase 4 part 2: AO recommends, COH approves
+    items.append(("Recruitment selections", sel_waiting(acting_employee, user), "recruitment:selections"))
     return [i for i in items if i[1]]
 
 

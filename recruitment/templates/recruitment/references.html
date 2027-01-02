@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ app.control_no }} Reference check{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:application' app.pk %}">&larr; {{ app.control_no }}</a></p>
+<h1>Reference check: {{ app.applicant.full_name }}</h1>
+<p class="muted">{{ app.posting.position_title }} ({{ app.posting.vacancy_id }}). Result so far: <strong>{{ status }}</strong>.</p>
+
+<div class="card"><h2 class="mt-0">Written consent to verify</h2>
+{% if consent %}<p><span class="badge badge-approved">On file</span> Signed {{ app.consent_on|date:"M j, Y" }}. Kept: {{ app.consent_record }}.</p>
+{% elif app.consent_withdrawn_on %}<p><span class="badge badge-not-approved">Withdrawn</span> on {{ app.consent_withdrawn_on|date:"M j, Y" }} (signed {{ app.consent_on|date:"M j, Y" }}). No further reference checks.</p>
+{% else %}<p><span class="badge badge-pending">Not on file</span> Do not contact references until the applicant's signed consent is on file (F17).</p>{% endif %}
+<p class="field-help">Record the consent whatever form carried it (for example the Reference List and Consent, or a separate consent form).</p>
+{% if may %}
+{% if not consent %}<form method="post" action="{% url 'recruitment:reference_act' app.pk %}" class="split-row">{% csrf_token %}
+  <label>Date signed <input type="date" name="consent_on" max="{{ today|date:'Y-m-d' }}" required></label>
+  <label>Where the signed consent is kept <input type="text" name="consent_record" maxlength="150" size="40" required placeholder="e.g. F10, in the application folder"></label>
+  <button type="submit" name="what" value="consent">Record consent</button></form>
+{% else %}<details><summary>The applicant withdrew the consent in writing</summary>
+<form method="post" action="{% url 'recruitment:reference_act' app.pk %}" class="split-row">{% csrf_token %}
+  <label>Date withdrawn <input type="date" name="withdrawn_on" max="{{ today|date:'Y-m-d' }}" required></label>
+  <button type="submit" name="what" value="consent_withdraw" class="btn-danger">Record withdrawal</button></form></details>{% endif %}
+{% endif %}
+</div>
+
+<div class="card"><h2 class="mt-0">References contacted (F17)</h2>
+{% for rc in checks %}<div class="mt-1{% if rc.voided %} muted{% endif %}">
+  <h3 class="mt-0">{{ rc.reference_name }} <span class="muted">({{ rc.relationship }}{% if rc.organization %}, {{ rc.organization }}{% endif %})</span>
+    {% if rc.voided %}<span class="badge">Voided</span>{% elif rc.result == "FAVORABLE" %}<span class="badge badge-approved">Favorable</span>{% elif rc.resolution %}<span class="badge badge-approved">Concerns resolved</span>{% else %}<span class="badge badge-not-approved">Concerns</span>{% endif %}</h3>
+  <p class="field-help">Contacted {{ rc.contacted_at|date:"M j, Y g:i A" }} by {{ rc.checked_by|short_name }}. <a href="{% url 'recruitment:reference_print' rc.pk %}">Print F17</a></p>
+  {% if rc.concern %}<p>Concerns: {{ rc.concern }}</p>{% endif %}
+  {% if rc.resolution %}<p>HRMPSB: {{ rc.resolution }} <span class="muted">(recorded by {{ rc.resolved_by|short_name }})</span></p>{% endif %}
+  {% if rc.voided %}<p>Voided: {{ rc.void_reason }} <span class="muted">({{ rc.voided_by|short_name }})</span></p>{% endif %}
+  <details><summary>Answers</summary><ol>{% for q, a in rc.qa %}<li>{{ q }}<br><strong>{{ a|default:"—" }}</strong></li>{% endfor %}</ol></details>
+  {% if may and not rc.voided %}<div class="split-row">
+    {% if rc.result == "CONCERNS" and not rc.resolution %}<details><summary>Record the HRMPSB's resolution</summary>
+      <form method="post" action="{% url 'recruitment:reference_act' app.pk %}" x-data="{ rem: '' }">{% csrf_token %}<input type="hidden" name="check" value="{{ rc.pk }}">
+      <label>How the HRMPSB resolved it (required) <input type="text" name="remark" x-model="rem" maxlength="500" size="60"></label>
+      <button type="submit" name="what" value="resolve" :disabled="!rem.trim()">Save</button></form></details>{% endif %}
+    <details><summary>Void (wrong entry)</summary>
+      <form method="post" action="{% url 'recruitment:reference_act' app.pk %}" x-data="{ rem: '' }">{% csrf_token %}<input type="hidden" name="check" value="{{ rc.pk }}">
+      <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="300" size="50"></label>
+      <button type="submit" name="what" value="void" class="btn-danger" :disabled="!rem.trim()">Void</button></form></details>
+  </div>{% endif %}
+</div>{% empty %}<p class="empty-note">No reference checked yet.</p>{% endfor %}
+</div>
+
+{% if may and consent %}<div class="card"><h2 class="mt-0">Record a reference check</h2>
+<p class="field-help">One reference at a time, from the call or the written reply. A saved check is locked; a wrong one is voided with a reason.</p>
+<form method="post" action="{% url 'recruitment:reference_act' app.pk %}" x-data="{ result: '' }">{% csrf_token %}
+  <div class="split-row">
+    <label>Reference name <input type="text" name="reference_name" maxlength="150" required></label>
+    <label>Relationship to applicant <input type="text" name="relationship" maxlength="100" required placeholder="e.g. former supervisor"></label>
+    <label>Organization <input type="text" name="organization" maxlength="150"></label>
+    <label>Position / title <input type="text" name="position" maxlength="150"></label>
+    <label>Contact number / email <input type="text" name="contact" maxlength="150"></label>
+    <label>Date of contact <input type="date" name="contact_date" max="{{ today|date:'Y-m-d' }}" required></label>
+    <label>Time <input type="time" name="contact_time" required></label>
+  </div>
+  {% for i, q in questions %}<label style="display:block">{{ i }}. {{ q }} <textarea name="q{{ i }}" rows="2" maxlength="600" style="width:100%"></textarea></label>{% endfor %}
+  <h3>Overall assessment</h3>
+  {% for k, l in results %}<label style="display:block"><input type="radio" name="result" value="{{ k }}" x-model="result" required> {{ l }}</label>{% endfor %}
+  <label x-show="result === 'CONCERNS'">Specify the concerns (required) <input type="text" name="concern" maxlength="500" size="70"></label>
+  <button type="submit" name="what" value="add">Save reference check</button>
+</form></div>{% endif %}
+{% endblock %}

@@ -304,4 +304,8 @@ def notices(app):
     text = screening.result_text(app)
     if text:
         out.append(("result", "Result of the preliminary evaluation", text))
+    from . import selection
+    text = selection.result_text(app)
+    if text:
+        out.append(("selection", "Result of the selection", text))
     return out

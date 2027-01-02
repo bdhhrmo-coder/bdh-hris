@@ -59,6 +59,9 @@
 {% endif %}
 </div>
 
+{% if screening.result == "QUALIFIED" %}<div class="card"><h2 class="mt-0">Reference check (F17)</h2>
+<p>Written consent and the references contacted: <a class="btn btn-secondary" href="{% url 'recruitment:references' app.pk %}">Open the reference check</a></p></div>{% endif %}
+
 <div class="card"><h2 class="mt-0">Notice to the applicant</h2>
 <p class="muted">Copy the text into an email to {{ app.applicant.email|default:"the applicant" }}{% if not app.applicant.email and app.applicant.mobile %} or send it by text to {{ app.applicant.mobile }}{% endif %}. Kaagapay does not send it.</p>
 {% for key, title, text in notices %}<div x-data="{ copied: false }" class="mt-1">

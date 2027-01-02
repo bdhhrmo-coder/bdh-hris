@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ p.vacancy_id }} {% if form == "f13" %}HRMPSB Deliberation Minutes{% elif form == "f15" %}Comparative Assessment Result{% else %}HRMPSB Resolution{% endif %}{% endblock %}
+{% block content %}
+<div class="no-print split-row spread"><p><a href="{% url 'recruitment:selection' p.pk %}">&larr; Deliberation and selection</a></p><button type="button" onclick="window.print()">Print</button></div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head"><img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">{% if form == "f13" %}HRMPSB DELIBERATION MINUTES{% elif form == "f15" %}COMPARATIVE ASSESSMENT RESULT (CAR){% else %}HRMPSB RESOLUTION{% endif %}</h1>
+      <p class="mt-0 field-help">{% if form == "f13" %}BDH-ADM-HR-01F13{% elif form == "f15" %}BDH-ADM-HR-01F15{% else %}BDH-ADM-HR-01F06{% endif %}</p></div></header>
+{% if form == "f13" %}
+  <table>
+    <tr><th style="width:30%">Date and time</th><td>{{ d.held_on|date:"F j, Y" }}, {{ d.start|time:"g:i A" }}</td></tr>
+    <tr><th>Venue</th><td>{{ d.venue }}</td></tr>
+    <tr><th>Position(s) deliberated</th><td>{{ p.position_title }}{% if p.item_no %}, Item No. {{ p.item_no }}{% endif %} ({{ p.vacancy_id }})</td></tr>
+    <tr><th>Presiding officer</th><td>{{ d.presiding.name|default:"—" }}</td></tr>
+    <tr><th>Secretariat / minutes taker</th><td>{{ d.minutes_by|default:"—" }}</td></tr>
+  </table>
+  <h2>Attendance</h2>
+  <table><tr><th>Name</th><th>Designation</th><th>Present (&#10003;)</th><th>Absent / reason</th></tr>
+  {% for r in rows %}<tr><td>{{ r.m.name }}</td><td>{{ r.m.get_role_display }}</td><td>{% if r.present %}&#10003;{% endif %}</td><td>{% if not r.present %}{{ r.reason|default:"Absent" }}{% endif %}</td></tr>{% endfor %}</table>
+  <p>Quorum (majority of members) present? {% if d.quorum %}&#9746; Yes &#9744; No{% else %}&#9744; Yes &#9746; No (deliberation invalid, Section VI(B)(1) of the BDH MSP){% endif %} <span class="field-help">({{ present.0 }} of {{ present.1 }} Chairperson and Members present)</span></p>
+  <h2>Proceedings</h2>
+  <ol><li>Call to order and confirmation of quorum.</li>
+    <li>Secretariat presented the list of applicants, the preliminary evaluation results, and the Qualification Matrix for the vacancy.</li>
+    <li>Secretariat presented the Comparative Assessment Matrix, including the interview scores.</li>
+    <li>Members discussed and deliberated on the comparative qualifications of applicants.</li>
+    <li>HRMPSB agreed on the cut-off score ({{ d.cut_off|default:"—" }}) and "comparatively at par" range ({{ d.at_par|default:"—" }}) applied.</li>
+    <li>HRMPSB finalized the ranking, reflected in the Comparative Assessment Result and HRMPSB Resolution No. {{ d.resolution_no|default:"____" }}.</li>
+    <li>Other matters discussed: {{ d.other_matters|default:"None."|linebreaksbr }}</li></ol>
+  <table class="mt-1"><tr><th>Minutes recorded by: HRMPSB Secretariat</th><th>Certified correct by: HRMPSB Chairperson</th></tr><tr><td><br><br>{{ d.minutes_by }}</td><td><br><br>{% for r in rows %}{% if r.m.role == "CHAIR" %}{{ r.m.name }}{% endif %}{% endfor %}</td></tr></table>
+{% elif form == "f15" %}
+  <table>
+    <tr><th style="width:40%">Position title / Item No.</th><td>{{ p.position_title }}{% if p.item_no %} / {{ p.item_no }}{% endif %} ({{ p.vacancy_id }})</td></tr>
+    <tr><th>Total no. of applicants screened</th><td>{{ screened }}</td></tr>
+    <tr><th>No. qualified for comparative assessment</th><td>{{ qualified }}</td></tr>
+    <tr><th>Cut-off score applied</th><td>{{ d.cut_off|default:"—" }}</td></tr>
+    <tr><th>"Comparatively at par" range applied</th><td>{{ d.at_par|default:"—" }}</td></tr>
+  </table>
+  <h2>Final ranking (top 5 or fewer)</h2>
+  <table><tr><th>Rank</th><th>Name of candidate</th><th>Total score</th><th>Next-in-rank? (Y/N)</th><th>Comparatively at par? (Y/N)</th></tr>
+  {% for x in lines %}<tr><td>{{ x.rank }}</td><td>{{ x.application.applicant.full_name }}</td><td>{{ x.total }}</td><td>{{ x.next_in_rank|yesno:"Y,N" }}</td><td>{{ x.at_par|yesno:"Y,N" }}</td></tr>{% endfor %}</table>
+  <h2>HRMPSB recommendation</h2>
+  <p>The HRMPSB respectfully submits the foregoing ranking to the Chief of Hospital for selection and appointment, in the exercise of sound discretion, from among the top five (5) ranking candidates or fewer.</p>
+  <p>Date submitted to Chief of Hospital: {{ d.submitted_on|date:"F j, Y"|default:"_______________" }} &nbsp; Received by (Office of the Chief of Hospital): _______________</p>
+  {% include "recruitment/_board_signatures.html" %}
+{% else %}
+  <p class="center"><strong>HRMPSB RESOLUTION NO. {{ d.resolution_no|default:"_____" }}, SERIES OF {{ d.resolution_on|date:"Y"|default:"______" }}</strong><br>RE: Ranking of Candidates for the Position of {{ p.position_title }}{% if p.item_no %}, Item No. {{ p.item_no }}{% endif %}</p>
+  <p>WHEREAS, the above position was published and posted in accordance with Section V of the BDH Agency Merit Selection Plan;</p>
+  <p>WHEREAS, the HRMPSB convened on {{ d.held_on|date:"F j, Y" }} to deliberate on the qualifications of the applicants for the above position, with the following members present:</p>
+  <table><tr><th>Name</th><th>Designation in HRMPSB</th><th>Present (&#10003;)</th></tr>{% for r in rows %}<tr><td>{{ r.m.name }}</td><td>{{ r.m.get_role_display }}</td><td>{% if r.present %}&#10003;{% endif %}</td></tr>{% endfor %}</table>
+  <p>WHEREAS, after thorough evaluation and deliberation applying the point system under Section VIII of the BDH Agency Merit Selection Plan, the HRMPSB arrived at the following ranking:</p>
+  <table><tr><th>Rank</th><th>Name of candidate</th><th>Total score</th><th>Remarks</th></tr>{% for x in lines %}<tr><td>{{ x.rank }}</td><td>{{ x.application.applicant.full_name }}</td><td>{{ x.total }}</td><td>{{ x.remarks }}</td></tr>{% endfor %}</table>
+  <p>NOW, THEREFORE, BE IT RESOLVED, as it is hereby resolved, that the HRMPSB submits the foregoing ranking of candidates to the Chief of Hospital for appointment to the position of {{ p.position_title }}.</p>
+  <p>RESOLVED FURTHER, that the HRMPSB Secretariat be directed to notify all applicants of the result of this deliberation.</p>
+  <p>APPROVED this {% if d.resolution_on %}{{ d.resolution_on|date:"jS" }} day of {{ d.resolution_on|date:"F, Y" }}{% else %}_____ day of _____________, 20____{% endif %}.</p>
+  {% include "recruitment/_board_signatures.html" %}
+{% endif %}
+  <p class="field-help">Printed from Kaagapay {{ printed_at|date:"M j, Y g:i A" }}. Signed on paper by the HRMPSB.</p>
+</div>
+{% endblock %}

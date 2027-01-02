@@ -81,6 +81,8 @@ MENU = [
          "Requests to fill a vacancy, to recommend or approve.", ""),
         ("Notices of Vacancy", "recruitment:postings", "megaphone", "rec_nov_approver",
          "Notices of Vacancy for the COH to approve.", ""),
+        ("Recruitment Selections", "recruitment:selections", "user-round", "rec_approver",
+         "Selections to recommend (AO) or approve (COH).", ""),
         ("Profile Changes", "employees:profile_edit_request_queue", "clipboard-check", "can_review_profile_requests",
          "Staff requests to change their records.", ""),
         ("Officer-in-Charge (OIC)", "oic_home", "calendar-clock", "can_designate_oic",
@@ -125,6 +127,8 @@ MENU = [
          "Prepare, approve and post notices of vacancy.", ""),
         ("Applicants", "recruitment:applicants", "users", "rec_applicants",
          "Applications received, document checklists and notices.", ""),
+        ("Selections", "recruitment:selections", "award", "rec_applicants",
+         "HRMPSB rankings and appointment recommendations (F07).", ""),
     ]),
     ("activities", "Activities", "calendar-days", "Meetings, trainings and approved trips.", [
         ("Activity Calendar", "activities:calendar", "calendar-days", "all",
@@ -206,7 +210,7 @@ QUEUE_COUNT_URLS = {"leave:leave_queue", "cto:cto_queue", "exchange:exchange_que
                     "attendance:correction_queue", "official_requests:request_queue",
                     "outonpass:queue", "performance:reviews", "joborders:approvals", "joborders:queue",
                     "vehicles:approvals", "vehicles:board", "vehicles:ambulance", "cto:reductions",
-                    "recruitment:requests", "recruitment:postings"}
+                    "recruitment:requests", "recruitment:postings", "recruitment:selections"}
 
 
 def _flags(request, acting):

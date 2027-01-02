@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ app.control_no }} Reference Check{% endblock %}
+{% block content %}
+<div class="no-print split-row spread"><p><a href="{% url 'recruitment:references' app.pk %}">&larr; Reference check</a></p><button type="button" onclick="window.print()">Print</button></div>
+<div class="card week-sheet nov-sheet">
+  <header class="week-sheet-head"><img src="{% static 'images/bdh-logo.png' %}" alt="" width="56" height="56">
+    <div><p class="mt-0">Bataraza District Hospital<br>Barangay Marangas, Bataraza, Palawan</p>
+      <h1 class="mt-0">REFERENCE CHECK FORM</h1><p class="mt-0 field-help">BDH-ADM-HR-01F17</p></div></header>
+  <table>
+    <tr><th style="width:32%">Applicant name</th><td>{{ app.applicant.full_name }} ({{ app.control_no }})</td></tr>
+    <tr><th>Position applied for</th><td>{{ app.posting.position_title }} ({{ app.posting.vacancy_id }})</td></tr>
+    <tr><th>Written consent on file?</th><td>{% if app.consent_on %}Yes, signed {{ app.consent_on|date:"F j, Y" }} ({{ app.consent_record }}){% if app.consent_withdrawn_on %}; withdrawn {{ app.consent_withdrawn_on|date:"F j, Y" }}{% endif %}{% else %}No{% endif %}</td></tr>
+  </table>
+  <h2>Reference information</h2>
+  <table>
+    <tr><th style="width:32%">Reference name</th><td>{{ rc.reference_name }}</td></tr>
+    <tr><th>Relationship to applicant</th><td>{{ rc.relationship }}</td></tr>
+    <tr><th>Organization</th><td>{{ rc.organization|default:"—" }}</td></tr>
+    <tr><th>Position / title</th><td>{{ rc.position|default:"—" }}</td></tr>
+    <tr><th>Contact number / email</th><td>{{ rc.contact|default:"—" }}</td></tr>
+    <tr><th>Date and time of contact</th><td>{{ rc.contacted_at|date:"F j, Y g:i A" }}</td></tr>
+  </table>
+  <h2>Reference check questions</h2>
+  <table>{% for q, a in rc.qa %}<tr><td style="width:45%">{{ forloop.counter }}. {{ q }}</td><td>{{ a|default:"—" }}</td></tr>{% endfor %}</table>
+  <h2>Overall assessment</h2>
+  <p>{% if rc.result == "FAVORABLE" %}&#9746;{% else %}&#9744;{% endif %} Reference check is FAVORABLE: no material concerns raised.<br>
+     {% if rc.result == "CONCERNS" %}&#9746;{% else %}&#9744;{% endif %} Reference check raised CONCERNS requiring further evaluation by the HRMPSB{% if rc.concern %}: {{ rc.concern }}{% endif %}</p>
+  {% if rc.resolution %}<p>Resolved by the HRMPSB: {{ rc.resolution }}</p>{% endif %}
+  {% if rc.voided %}<p><strong>VOIDED:</strong> {{ rc.void_reason }}</p>{% endif %}
+  <table class="mt-1"><tr><th>Conducted by</th><th>Date</th></tr><tr><td>{{ rc.checked_by|short_name }} (recorded in Kaagapay)</td><td>{{ rc.checked_at|date:"F j, Y" }}</td></tr></table>
+  <p class="field-help">Printed from Kaagapay {{ printed_at|date:"M j, Y g:i A" }}.</p>
+</div>
+{% endblock %}

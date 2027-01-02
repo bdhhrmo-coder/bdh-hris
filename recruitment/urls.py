@@ -5,6 +5,7 @@ from . import assessment_views as asv
 from . import plantilla_views as pv
 from . import posting_views as nv
 from . import request_views as rv
+from . import selection_views as sv
 
 app_name = "recruitment"
 
@@ -35,4 +36,12 @@ urlpatterns = [
     path("postings/<int:pk>/shortlist/print/", asv.shortlist_print, name="shortlist_print"),
     path("applications/<int:pk>/rate/<int:member>/", asv.rate, name="rate"),
     path("applications/<int:pk>/screening/print/", av.screening_print, name="screening_print"),
+    path("applications/<int:pk>/references/", sv.references, name="references"),
+    path("applications/<int:pk>/references/act/", sv.reference_act, name="reference_act"),
+    path("references/<int:pk>/print/", sv.reference_print, name="reference_print"),
+    path("postings/<int:pk>/selection/", sv.selection, name="selection"),
+    path("postings/<int:pk>/selection/act/", sv.selection_act, name="selection_act"),
+    path("postings/<int:pk>/selection/print/<str:form>/", sv.deliberation_print, name="deliberation_print"),
+    path("selections/", sv.selection_list, name="selections"),
+    path("selections/<int:pk>/print/", sv.selection_print, name="selection_print"),
 ]

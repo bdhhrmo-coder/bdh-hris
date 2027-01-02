@@ -1,0 +1,14 @@
+<form method="post" action="{% url 'recruitment:selection_act' p.pk %}" x-data="{ nature: '{{ s.nature|default:'' }}' }">{% csrf_token %}
+  {% if s %}<input type="hidden" name="selection" value="{{ s.pk }}">{% endif %}
+  <label>Candidate <select name="application" required>{% for x in lines %}<option value="{{ x.application_id }}" {% if s.application_id == x.application_id %}selected{% endif %}>Rank {{ x.rank }}: {{ x.application.control_no }} {{ x.application.applicant.full_name }} ({{ x.total }})</option>{% endfor %}</select></label>
+  <fieldset><legend>If not the best-ranked candidate still available: basis</legend>
+    {% for k, l in bases %}<label style="display:block"><input type="radio" name="basis" value="{{ k }}" {% if s.basis == k %}checked{% endif %}> {{ l }}</label>{% endfor %}
+    <label>Justification <textarea name="justification" rows="3" style="width:100%">{{ s.justification }}</textarea></label></fieldset>
+  <div class="split-row">
+    <label>Nature of appointment <select name="nature" x-model="nature" required><option value="">Choose</option>{% for k, l in natures %}<option value="{{ k }}">{{ l }}</option>{% endfor %}</select></label>
+    <label x-show="nature === 'OTHER'">Other <input type="text" name="nature_other" value="{{ s.nature_other }}" maxlength="100"></label>
+    <label>Recommended effectivity date <input type="date" name="effective_on" value="{{ s.effective_on|date:'Y-m-d' }}" required></label>
+  </div>
+  <label><input type="checkbox" name="pre_employment" value="1" {% if s.pre_employment %}checked{% endif %}> Pre-employment requirements complete (F51)</label>
+  <button type="submit" name="what" value="{{ what }}">{% if what == "prepare" %}Prepare and send to the AO{% elif s.status == "RETURNED" %}Send again to the AO{% else %}Save changes{% endif %}</button>
+</form>

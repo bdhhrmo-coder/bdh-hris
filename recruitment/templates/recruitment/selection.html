@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ p.vacancy_id }} Deliberation and selection{% endblock %}
+{% block content %}
+<p><a href="{% url 'recruitment:assessment' p.pk %}">&larr; Assessment</a> · <a href="{% url 'recruitment:posting' p.pk %}">{{ p.vacancy_id }}</a></p>
+<h1>Deliberation and selection: {{ p.position_title }}</h1>
+<p class="field-help">Kaagapay records what the HRMPSB decided. It does not work out points, the cut-off, the "comparatively at par" range or ties: type them from the board's sheets (F16, F19). {{ p.vacancies }} vacanc{{ p.vacancies|pluralize:"y,ies" }}; {% if plantilla %}plantilla: the Governor appoints{% else %}COSP: the COH's approval is final{% endif %}.</p>
+
+<div class="card"><h2 class="mt-0">1. Shortlist: reference checks</h2>
+<div class="table-scroll"><table><tr><th>Control No.</th><th>Applicant</th><th>Written consent</th><th>Reference check</th></tr>
+{% for a in shortlist %}<tr><td>{{ a.control_no }}</td><td>{{ a.applicant.full_name }}</td>
+  <td>{% if a.consent %}On file{% else %}<span class="muted">Not on file</span>{% endif %}</td>
+  <td><a href="{% url 'recruitment:references' a.pk %}">{{ a.ref_status }}</a></td></tr>
+{% empty %}<tr><td colspan="4" class="empty-note">No application is screened Qualified.</td></tr>{% endfor %}</table></div></div>
+
+<div class="card"><h2 class="mt-0">2. Deliberation (F13)</h2>
+{% if d %}<p>{{ d.held_on|date:"F j, Y" }}, {{ d.start|time:"g:i A" }}, {{ d.venue }}. {{ present }} of {{ total }} Chairperson and Members present. Quorum: <strong>{{ d.quorum|yesno:"Yes,No" }}</strong>.
+  {% if d.status == "SUBMITTED" %}<span class="badge badge-approved">Submitted to the COH {{ d.submitted_on|date:"M j, Y" }}</span>{% endif %}</p>
+  <p><a class="btn btn-secondary" href="{% url 'recruitment:deliberation_print' p.pk 'f13' %}">Print minutes (01F13)</a></p>
+{% else %}<p class="muted">Not recorded yet.</p>{% endif %}
+{% for w in delib_warnings %}<p class="msg warning">{{ w }}</p>{% endfor %}
+{% if editable %}<details {% if not d %}open{% endif %}><summary>{% if d %}Change the deliberation record{% else %}Record the deliberation{% endif %}</summary>
+<form method="post" action="{% url 'recruitment:selection_act' p.pk %}">{% csrf_token %}
+  <div class="split-row">
+    <label>Date <input type="date" name="held_on" max="{{ today|date:'Y-m-d' }}" value="{{ d.held_on|date:'Y-m-d' }}" required></label>
+    <label>Time <input type="time" name="start" value="{{ d.start|time:'H:i' }}" required></label>
+    <label>Venue <input type="text" name="venue" value="{{ d.venue }}" maxlength="150" required></label>
+    <label>Minutes taker <input type="text" name="minutes_by" value="{{ d.minutes_by }}" maxlength="150"></label>
+  </div>
+  <table><tr><th>Panel member</th><th>Role</th><th>Present</th><th>If absent: reason</th></tr>
+  {% for m in attendees %}<tr><td>{{ m.name }}</td><td>{{ m.get_role_display }}</td>
+    <td><input type="checkbox" name="present_{{ m.pk }}" value="1" {% if m.pk in present_ids %}checked{% endif %} aria-label="{{ m.name }} present"></td>
+    <td><input type="text" name="reason_{{ m.pk }}" value="{{ m.absent_reason }}" maxlength="150" aria-label="{{ m.name }}: reason for absence"></td></tr>
+  {% empty %}<tr><td colspan="4" class="empty-note">Add the panel on the Assessment page first.</td></tr>{% endfor %}</table>
+  <label>Presiding officer <select name="presiding"><option value="">Choose</option>{% for m in attendees %}<option value="{{ m.pk }}" {% if d.presiding_id == m.pk %}selected{% endif %}>{{ m.name }}</option>{% endfor %}</select></label>
+  <label><input type="checkbox" name="quorum" value="1" {% if d.quorum %}checked{% endif %}> Quorum (majority of members) present</label>
+  <p class="field-help">As agreed by the HRMPSB at this deliberation:</p>
+  <div class="split-row">
+    <label>Cut-off score applied <input type="text" name="cut_off" value="{{ d.cut_off }}" maxlength="60"></label>
+    <label>"Comparatively at par" range applied <input type="text" name="at_par" value="{{ d.at_par }}" maxlength="100"></label>
+    <label>HRMPSB Resolution No. <input type="text" name="resolution_no" value="{{ d.resolution_no }}" maxlength="40"></label>
+    <label>Resolution approved on <input type="date" name="resolution_on" value="{{ d.resolution_on|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}"></label>
+  </div>
+  <label>Other matters discussed <textarea name="other_matters" rows="3" style="width:100%">{{ d.other_matters }}</textarea></label>
+  <button type="submit" name="what" value="deliberate">Save the deliberation</button>
+</form></details>{% endif %}
+</div>
+
+{% if d %}<div class="card"><h2 class="mt-0">3. Ranking (F15 / F06)</h2>
+<p>Cut-off applied: {{ d.cut_off|default:"—" }}. "Comparatively at par" range: {{ d.at_par|default:"—" }}. Resolution No. {{ d.resolution_no|default:"—" }}{% if d.resolution_on %}, {{ d.resolution_on|date:"M j, Y" }}{% endif %}.</p>
+<div class="table-scroll"><table><tr><th>Rank</th><th>Control No.</th><th>Candidate</th><th>Total score</th><th>Next-in-rank</th><th>At par</th><th>Remarks</th>{% if editable %}<th></th>{% endif %}</tr>
+{% for x in lines %}<tr><td>{{ x.rank }}</td><td>{{ x.application.control_no }}</td><td>{{ x.application.applicant.full_name }}</td><td>{{ x.total }}</td><td>{{ x.next_in_rank|yesno:"Y,N" }}</td><td>{{ x.at_par|yesno:"Y,N" }}</td><td>{{ x.remarks }}</td>
+  {% if editable %}<td><form method="post" action="{% url 'recruitment:selection_act' p.pk %}">{% csrf_token %}<input type="hidden" name="line" value="{{ x.pk }}"><button type="submit" name="what" value="rank_remove" class="btn-secondary">Remove</button></form></td>{% endif %}</tr>
+{% empty %}<tr><td colspan="8" class="empty-note">No candidate ranked yet.</td></tr>{% endfor %}</table></div>
+{% for w in rank_warnings %}<p class="msg warning">{{ w }}</p>{% endfor %}
+<p><a class="btn btn-secondary" href="{% url 'recruitment:deliberation_print' p.pk 'f15' %}">Print result (01F15)</a> <a class="btn btn-secondary" href="{% url 'recruitment:deliberation_print' p.pk 'f06' %}">Print resolution (01F06)</a></p>
+{% if editable %}
+<details {% if not lines %}open{% endif %}><summary>Add or change a ranked candidate (up to {{ max_ranked }})</summary>
+<form method="post" action="{% url 'recruitment:selection_act' p.pk %}" class="split-row">{% csrf_token %}
+  <label>Candidate <select name="application" required><option value="">Choose</option>{% for a in shortlist %}<option value="{{ a.pk }}">{{ a.control_no }} {{ a.applicant.full_name }}</option>{% endfor %}</select></label>
+  <label>Rank <input type="number" name="rank" min="1" max="{{ max_ranked }}" required size="3"></label>
+  <label>Total score <input type="text" name="total" inputmode="decimal" required size="7" placeholder="86.35"></label>
+  <label><input type="checkbox" name="next_in_rank" value="1"> Next-in-rank</label>
+  <label><input type="checkbox" name="at_par" value="1"> Comparatively at par</label>
+  <label>Remarks <input type="text" name="remarks" maxlength="200"></label>
+  <button type="submit" name="what" value="rank">Save</button>
+</form></details>
+{% if submit_errors %}<ul class="field-help">{% for e in submit_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="{% url 'recruitment:selection_act' p.pk %}">{% csrf_token %}
+  <button type="submit" name="what" value="submit" {% if submit_errors %}disabled{% endif %}>Submit the ranking to the COH</button>
+  <span class="field-help">Locks the deliberation and the ranking.</span></form>
+{% endif %}
+{% if may_return_ranking %}<details class="mt-1"><summary>Return the ranking to HR</summary>
+<form method="post" action="{% url 'recruitment:selection_act' p.pk %}" x-data="{ rem: '' }">{% csrf_token %}
+  <label>Remark (required) <input type="text" name="remark" x-model="rem" maxlength="500" size="60"></label>
+  <button type="submit" name="what" value="return_ranking" class="btn-danger" :disabled="!rem.trim()">Return</button></form></details>{% endif %}
+</div>{% endif %}
+
+{% if d.status == "SUBMITTED" %}<div class="card"><h2 class="mt-0">4. Selection (F07)</h2>
+<p class="field-help">HR prepares, the AO recommends, the COH approves{% if plantilla %}; then HR records the forwarding to the Capitol and the Governor's action{% endif %}. A candidate who is not the best-ranked one still available{% if top %} (rank {{ top }}){% endif %} needs a justification.</p>
+{% for s in sels %}<div class="mt-1" style="border-top:1px solid var(--border-d0d7de, #d0d7de);padding-top:.5rem">
+  <h3 class="mt-0">{{ s.application.control_no }} {{ s.application.applicant.full_name }} <span class="badge {% if s.status == 'APPOINTED' or s.status == 'APPROVED' and not plantilla %}badge-approved{% elif s.status in 'RETURNED CANCELLED NOT_APPOINTED' %}badge-not-approved{% else %}badge-pending{% endif %}">{{ s.get_status_display }}</span></h3>
+  <p>{{ s.get_basis_display }}{% if s.justification %}: {{ s.justification }}{% endif %}<br>
+     {{ s.get_nature_display }}{% if s.nature_other %} ({{ s.nature_other }}){% endif %}, effective {{ s.effective_on|date:"F j, Y" }}.
+     {% if s.forwarded_on %}<br>Forwarded to the Capitol {{ s.forwarded_on|date:"M j, Y" }}{% if s.forward_ref %}, ref. {{ s.forward_ref }}{% endif %}.{% endif %}
+     {% if s.capitol_on %}<br>Governor's action {{ s.capitol_on|date:"M j, Y" }}{% if s.capitol_ref %}, ref. {{ s.capitol_ref }}{% endif %}.{% endif %}</p>
+  <details><summary>Compliance checklist</summary><ul>{% for label, ok, note in s.checks %}<li>{% if ok %}&#10003;{% else %}<strong>&#10007;</strong>{% endif %} {{ label }}{% if note %} <span class="muted">({{ note }})</span>{% endif %}</li>{% endfor %}</ul>
+    <p class="field-help">Shown to the AO and the COH; only the qualification standards and the ranking block the selection.</p></details>
+  <p><a href="{% url 'recruitment:selection_print' s.pk %}">Print recommendation (01F07)</a></p>
+  {% if s.may_recommend or s.may_approve %}<form method="post" action="{% url 'recruitment:selection_act' p.pk %}" x-data="{ rem: '' }" class="split-row">{% csrf_token %}<input type="hidden" name="selection" value="{{ s.pk }}">
+    <label>Remark <input type="text" name="remark" x-model="rem" maxlength="500" size="50"></label>
+    {% if s.may_recommend %}<button type="submit" name="what" value="recommend">Recommend</button>{% else %}<button type="submit" name="what" value="approve">Approve</button>{% endif %}
+    <button type="submit" name="what" value="return" class="btn-danger" :disabled="!rem.trim()">Return to HR</button></form>{% endif %}
+  {% if s.may_capitol %}<details><summary>{% if s.status == "APPROVED" %}Record the forwarding to the Capitol{% else %}Record the Governor's action{% endif %}</summary>
+    <form method="post" action="{% url 'recruitment:selection_act' p.pk %}" class="split-row">{% csrf_token %}<input type="hidden" name="selection" value="{{ s.pk }}">
+    <label>Date <input type="date" name="on" max="{{ today|date:'Y-m-d' }}" required></label>
+    <label>Reference <input type="text" name="ref" maxlength="120"></label>
+    <label>Remark <input type="text" name="remark" maxlength="500"></label>
+    {% if s.status == "APPROVED" %}<button type="submit" name="what" value="forward">Forwarded</button>
+    {% else %}<button type="submit" name="what" value="appoint">Appointed</button><button type="submit" name="what" value="not_appoint" class="btn-danger">Not appointed</button>{% endif %}</form></details>{% endif %}
+  {% if s.may_edit %}<details><summary>{% if s.status == "RETURNED" %}Correct and send again{% else %}Edit{% endif %}</summary>{% include "recruitment/_selection_form.html" with s=s what="edit" %}</details>{% endif %}
+  {% if s.may_cancel %}<details><summary>Cancel this selection</summary>
+    <form method="post" action="{% url 'recruitment:selection_act' p.pk %}" x-data="{ rem: '' }">{% csrf_token %}<input type="hidden" name="selection" value="{{ s.pk }}">
+    <label>Reason (required) <input type="text" name="remark" x-model="rem" maxlength="300" size="50"></label>
+    <button type="submit" name="what" value="cancel" class="btn-danger" :disabled="!rem.trim()">Cancel selection</button></form></details>{% endif %}
+</div>{% empty %}<p class="empty-note">No selection prepared yet.</p>{% endfor %}
+{% if may_prepare and slots_left > 0 %}<details class="mt-1" open><summary>Prepare a selection</summary>{% include "recruitment/_selection_form.html" with s=None what="prepare" %}</details>{% endif %}
+</div>{% endif %}
+{% endblock %}

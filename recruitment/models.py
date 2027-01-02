@@ -299,7 +299,17 @@ class VacancyPostingAction(models.Model):
               "cancel": "Cancelled", "start_moved": "Posting start moved to the approval date",
               "assess_type": "Interview context set", "panel_add": "Panel member added (F14)",
               "panel_remove": "Panel member removed", "declare": "Conflict of interest declaration recorded (F14)",
-              "schedule": "Interview schedule recorded (F04)"}
+              "schedule": "Interview schedule recorded (F04)",
+              "deliberate": "Deliberation recorded (F13)", "rank": "Ranking line recorded (F15)",
+              "rank_remove": "Ranking line removed", "rank_submit": "Ranking submitted to the COH (F15 / F06)",
+              "rank_return": "Ranking returned to HR by the COH",
+              "sel_prepare": "Selection prepared (F07)", "sel_edit": "Selection edited (F07)",
+              "sel_resubmit": "Selection sent again (F07)", "sel_recommend": "Selection recommended (AO)",
+              "sel_approve": "Selection approved (COH)", "sel_return": "Selection returned to HR",
+              "sel_forward": "Appointment forwarded to the Capitol (recorded by HR)",
+              "sel_appoint": "Appointed by the Governor (recorded by HR)",
+              "sel_not_appoint": "Not appointed by the Governor (recorded by HR)",
+              "sel_cancel": "Selection cancelled"}
 
     @property
     def label(self):
@@ -358,6 +368,11 @@ class Application(models.Model):
     checklist = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=RECEIVED)
     complete_by = models.DateField("Complete the documents by", null=True, blank=True)
+    # Phase 4 part 2: written consent to verify references and documents (F17 "Written consent on file?"). Kept
+    # independent of the form used (F10 Rev 1 or a separate consent form; Athan has not chosen yet).
+    consent_on = models.DateField("Consent signed on", null=True, blank=True)
+    consent_record = models.CharField("Where the signed consent is kept", max_length=150, blank=True)
+    consent_withdrawn_on = models.DateField("Consent withdrawn on", null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -389,7 +404,10 @@ class ApplicationAction(models.Model):
     LABELS = {"receive": "Application received", "checklist": "Documents checked", "withdraw": "Withdrawn",
               "applicant_edit": "Applicant details changed", "reopen": "Withdrawal undone",
               "screen": "Screened (F03)", "rescreen": "Screening changed",
-              "rate": "Panel rating encoded (F05)", "rate_correct": "Panel rating corrected (F05)"}
+              "rate": "Panel rating encoded (F05)", "rate_correct": "Panel rating corrected (F05)",
+              "consent": "Written consent to verify recorded", "consent_withdraw": "Consent withdrawn",
+              "refcheck": "Reference check recorded (F17)", "refcheck_void": "Reference check voided",
+              "refcheck_resolve": "Reference check concerns resolved by the HRMPSB"}
 
     @property
     def label(self):
@@ -528,3 +546,151 @@ class PanelRating(models.Model):
         from decimal import Decimal
         s = [int(x) for x in self.scores or []]
         return Decimal(sum(s)) / Decimal(len(s)) if s else None
+
+
+# --- Phase 4, part 2: reference check, deliberation, ranking, selection (2027-01-02) ------------------------
+
+class ReferenceCheck(models.Model):
+    """One reference contacted for one application (BDH-ADM-HR-01F17). Needs written consent on file. Saved =
+    locked; a wrong entry is voided with a reason, never edited or deleted."""
+
+    QUESTIONS = [
+        "Can you confirm the applicant's position, dates of employment, and key responsibilities?",
+        "How would you describe the applicant's job performance and work quality?",
+        "How would you describe the applicant's attendance, punctuality, and reliability?",
+        "How did the applicant work with colleagues, supervisors, and (if applicable) patients/clients?",
+        "What were the applicant's key strengths?",
+        "Were there any performance, conduct, or disciplinary concerns during employment?",
+        "What was the reason for separation from this employer (if applicable)?",
+        "Would you re-hire or recommend this applicant for a similar position? Why or why not?",
+    ]
+    FAVORABLE = "FAVORABLE"
+    CONCERNS = "CONCERNS"
+    RESULT_CHOICES = [(FAVORABLE, "Favorable: no material concerns raised"),
+                      (CONCERNS, "Concerns raised, for the HRMPSB to evaluate")]
+
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="reference_checks")
+    reference_name = models.CharField("Reference name", max_length=150)
+    relationship = models.CharField("Relationship to applicant", max_length=100)
+    organization = models.CharField("Organization", max_length=150, blank=True)
+    position = models.CharField("Position / title", max_length=150, blank=True)
+    contact = models.CharField("Contact number / email", max_length=150, blank=True)
+    contacted_at = models.DateTimeField("Date and time of contact")
+    answers = models.JSONField(default=list)
+    result = models.CharField(max_length=10, choices=RESULT_CHOICES)
+    concern = models.CharField("Concerns", max_length=500, blank=True)
+    resolution = models.CharField("How the HRMPSB resolved the concerns", max_length=500, blank=True)
+    resolved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                    related_name="+")
+    checked_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+    checked_at = models.DateTimeField()
+    void_reason = models.CharField(max_length=300, blank=True)
+    voided_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+                                  related_name="+")
+
+    class Meta:
+        ordering = ["contacted_at", "pk"]
+
+    @property
+    def voided(self):
+        return bool(self.void_reason)
+
+    def qa(self):
+        a = list(self.answers or []) + [""] * len(self.QUESTIONS)
+        return list(zip(self.QUESTIONS, a))
+
+
+class Deliberation(models.Model):
+    """The HRMPSB deliberation of one Notice of Vacancy (F13 minutes) and its ranking (F15 CAR, F06 resolution),
+    as the board agreed it. Kaagapay records the board's figures; it does not compute points, the cut-off or
+    the "comparatively at par" range (they wait for the recruitment manual)."""
+
+    DRAFT = "DRAFT"
+    SUBMITTED = "SUBMITTED"
+    STATUS_CHOICES = [(DRAFT, "Being recorded by HR"), (SUBMITTED, "Submitted to the COH")]
+
+    posting = models.OneToOneField(VacancyPosting, on_delete=models.PROTECT, related_name="deliberation")
+    held_on = models.DateField("Date")
+    start = models.TimeField("Time")
+    venue = models.CharField("Venue", max_length=150)
+    presiding = models.ForeignKey(PanelMember, on_delete=models.PROTECT, null=True, blank=True, related_name="+",
+                                  verbose_name="Presiding officer")
+    minutes_by = models.CharField("Secretariat / minutes taker", max_length=150, blank=True)
+    attendance = models.JSONField(default=dict, blank=True)  # {panel member pk: {"present": bool, "reason": str}}
+    quorum = models.BooleanField("Quorum (majority of members) present", default=False)
+    cut_off = models.CharField("Cut-off score applied", max_length=60, blank=True)
+    at_par = models.CharField('"Comparatively at par" range applied', max_length=100, blank=True)
+    other_matters = models.TextField("Other matters discussed", blank=True)
+    resolution_no = models.CharField("HRMPSB Resolution No.", max_length=40, blank=True)
+    resolution_on = models.DateField("Resolution approved on", null=True, blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=DRAFT)
+    submitted_on = models.DateField("Date submitted to the COH", null=True, blank=True)
+    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
+
+    def present(self, m):
+        return bool((self.attendance or {}).get(str(m.pk), {}).get("present"))
+
+    def absence_reason(self, m):
+        return (self.attendance or {}).get(str(m.pk), {}).get("reason", "")
+
+
+class RankLine(models.Model):
+    """One candidate on the final ranking (F15: top five or fewer), typed from the board's paper F16 / F19."""
+
+    deliberation = models.ForeignKey(Deliberation, on_delete=models.CASCADE, related_name="lines")
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="rank_lines")
+    rank = models.PositiveSmallIntegerField("Rank")
+    total = models.DecimalField("Total score", max_digits=6, decimal_places=2)
+    next_in_rank = models.BooleanField("Next-in-rank", default=False)
+    at_par = models.BooleanField("Comparatively at par", default=False)
+    remarks = models.CharField("Remarks", max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["rank", "-total", "pk"]
+        constraints = [models.UniqueConstraint(fields=["deliberation", "application"], name="one_rank_line_per_app")]
+
+
+class Selection(models.Model):
+    """The appointment recommendation (BDH-ADM-HR-01F07): HR prepares it from the submitted ranking, the AO
+    recommends, the COH approves. COSP: the COH's approval is final. Plantilla (D2): the Governor appoints, so
+    HR records the forwarding to the Capitol and the Governor's action."""
+
+    PREPARED = "PREPARED"
+    RECOMMENDED = "RECOMMENDED"
+    APPROVED = "APPROVED"
+    FORWARDED = "FORWARDED"
+    APPOINTED = "APPOINTED"
+    NOT_APPOINTED = "NOT_APPOINTED"
+    RETURNED = "RETURNED"
+    CANCELLED = "CANCELLED"
+    STATUS_CHOICES = [(PREPARED, "Waiting: AO"), (RECOMMENDED, "Recommended by the AO, waiting: COH"),
+                      (APPROVED, "Approved by the COH"), (FORWARDED, "Forwarded to the Capitol"),
+                      (APPOINTED, "Appointed by the Governor"), (NOT_APPOINTED, "Not appointed by the Governor"),
+                      (RETURNED, "Returned to HR"), (CANCELLED, "Cancelled")]
+    BASIS_TOP = "TOP"
+    BASIS_DEEP = "DEEP"
+    BASIS_NEXT = "NEXT_IN_RANK"
+    BASIS_CHOICES = [(BASIS_TOP, "Top-ranked candidate in the Comparative Assessment Result"),
+                     (BASIS_DEEP, "Not top-ranked: deep selection / comparative ranking (justification)"),
+                     (BASIS_NEXT, "Qualified next-in-rank employee (justification)")]
+    NATURE_CHOICES = [("ORIGINAL", "Original"), ("PROMOTION", "Promotion"), ("TRANSFER", "Transfer"),
+                      ("REAPPOINTMENT", "Reappointment"), ("COSP", "COSP engagement"), ("OTHER", "Other")]
+
+    posting = models.ForeignKey(VacancyPosting, on_delete=models.PROTECT, related_name="selections")
+    application = models.ForeignKey(Application, on_delete=models.PROTECT, related_name="selections")
+    basis = models.CharField("Basis for recommendation", max_length=12, choices=BASIS_CHOICES)
+    justification = models.TextField("Justification", blank=True)
+    nature = models.CharField("Nature of appointment", max_length=13, choices=NATURE_CHOICES)
+    nature_other = models.CharField("Other nature", max_length=100, blank=True)
+    effective_on = models.DateField("Recommended effectivity date")
+    pre_employment = models.BooleanField("Pre-employment requirements complete (F51)", default=False)
+    status = models.CharField(max_length=14, choices=STATUS_CHOICES, default=PREPARED)
+    prepared_by = models.ForeignKey("employees.Employee", on_delete=models.PROTECT, related_name="+")
+    prepared_at = models.DateTimeField(auto_now_add=True)
+    forwarded_on = models.DateField("Date forwarded to the Capitol", null=True, blank=True)
+    forward_ref = models.CharField("Transmittal reference", max_length=120, blank=True)
+    capitol_on = models.DateField("Date of the Governor's action", null=True, blank=True)
+    capitol_ref = models.CharField("Appointment / Capitol reference", max_length=120, blank=True)
+
+    class Meta:
+        ordering = ["-prepared_at", "-pk"]

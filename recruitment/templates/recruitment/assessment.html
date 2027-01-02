@@ -4,7 +4,7 @@
 {% block content %}
 <p><a href="{% url 'recruitment:posting' p.pk %}">&larr; {{ p.vacancy_id }}</a></p>
 <h1>Assessment: {{ p.position_title }}</h1>
-<p class="field-help">Panel members rate on the paper F05; HR or the secretariat encodes each sheet here. Raw ratings are shown with two decimals but never rounded. Points, ranking and the cut-off come later, once the board rules from the recruitment manual are confirmed.</p>
+<p class="field-help">Panel members rate on the paper F05; HR or the secretariat encodes each sheet here. Raw ratings are shown with two decimals but never rounded. Kaagapay does not work out points or the cut-off: the HRMPSB's ranking is recorded on the next page.</p>
 
 <div class="card"><h2 class="mt-0">1. Interview context (F05)</h2>
 {% if may and not type_locked %}
@@ -49,7 +49,7 @@
 </div>
 
 <div class="card"><h2 class="mt-0">3. Shortlist, schedule and ratings</h2>
-<p><a class="btn btn-secondary" href="{% url 'recruitment:shortlist_print' p.pk %}">Print shortlist (01F04)</a></p>
+<p><a class="btn btn-secondary" href="{% url 'recruitment:shortlist_print' p.pk %}">Print shortlist (01F04)</a> <a class="btn" href="{% url 'recruitment:selection' p.pk %}">Next: reference checks, deliberation and selection</a></p>
 <p class="muted">Shortlist = applications screened Qualified (F03). Each cell is one rater's paper F05.</p>
 <div class="table-scroll"><table>
 <tr><th>Control No.</th><th>Applicant</th><th>Interview</th>{% for m in raters %}<th>{{ m.name }}</th>{% endfor %}<th>Sheets</th><th>Average raw rating</th></tr>
